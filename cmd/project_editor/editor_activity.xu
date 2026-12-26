@@ -230,6 +230,29 @@ pub fn (f &ActivityFeed) pending_agent_count() int {
     << n
 }
 
+fn escape_activity_xun_str(s &string) string {
+    $b := strings.new_byte_builder(s.len + 2)
+    for i in 0:s.len {
+        c := (*s)[i] & 255
+        if c == 34 || c == 92 {
+            b.write_byte(92)
+            b.write_byte(c)
+        } else if c == 10 {
+            b.write_byte(92)
+            b.write_byte(110)
+        } else if c == 13 {
+            b.write_byte(92)
+            b.write_byte(114)
+        } else if c == 9 {
+            b.write_byte(92)
+            b.write_byte(116)
+        } else {
+            b.write_byte(c)
+        }
+    }
+    << b.to_string()
+}
+
 pub fn (f &ActivityFeed) to_xun() string {
     $b := strings.new_byte_builder(512)
     b.write_str("count: !i " + str(f.entries.len) + "\n")
@@ -240,9 +263,9 @@ pub fn (f &ActivityFeed) to_xun() string {
         $rv := "false"
         if e.reverted { rv = "true" }
         b.write_str("  - id: !i " + str(e.id) +
-            "\n    actor: \"" + e.actor +
-            "\"\n    op: \"" + e.op +
-            "\"\n    diff: \"" + e.diff_summary +
+            "\n    actor: \"" + escape_activity_xun_str(&e.actor) +
+            "\"\n    op: \"" + escape_activity_xun_str(&e.op) +
+            "\"\n    diff: \"" + escape_activity_xun_str(&e.diff_summary) +
             "\"\n    reverted: !b " + rv + "\n")
     }
     << b.to_string()

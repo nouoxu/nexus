@@ -322,6 +322,12 @@ WebGLAudioBank.prototype.dispose = function () {
     this._pool = Object.create(null);
     this._buffers = Object.create(null);
     this._loading = Object.create(null);
+    if (this._ctx && !this._isHostCtx && typeof this._ctx.close === "function") {
+        try {
+            var cp = this._ctx.close();
+            if (cp && typeof cp.catch === "function") cp.catch(function () {});
+        } catch (_e3) {}
+    }
     this._ctx = null;
 };
 

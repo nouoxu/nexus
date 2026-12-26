@@ -704,6 +704,10 @@ NexusRenderer3D.prototype.setTextureSlot = function (unitIndex, source, opts) {
 
 NexusRenderer3D.prototype.setOverlay = function (source) {
     this._overlaySource = source || null;
+    if (!source && this._overlayTex && this.gl && !this._contextLost) {
+        try { this.gl.deleteTexture(this._overlayTex); } catch (_e) {}
+        this._overlayTex = null;
+    }
     this._overlayDirty = Boolean(source);
 };
 

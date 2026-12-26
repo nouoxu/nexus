@@ -428,39 +428,51 @@ fn nxa1_soft_limit(x f64) f32 {
     << f32(y)
 }
 
-pub fn (m $&Nxa1Mixer) render_stereo_f32(frames int, out $&[]f32) int {
+fn nxa1_render_into(
+    sample_rate int,
+    master_gain f64,
+    muted bool,
+    voices $&[]Nxa1Voice,
+    white_noise &[]f64,
+    wood_noise &[]f64,
+    frames int,
+    out $&[]f32
+) int {
     if frames <= 0 {
         out.resize_zero(0)
         << 0
     }
     n_samples := frames * 2
     out.resize_zero(n_samples)
-    if m.muted || m.master_gain <= 0.0001 {
+    if muted || master_gain <= 0.0001 {
         << frames
     }
-    sr := f64(m.sample_rate)
-    gain := m.master_gain
+    sr := f64(sample_rate)
     for i in 0:frames {
         $acc := 0.0
-        for vi in 0:m.voices.len {
-            if m.voices[vi].active {
+        for vi in 0:voices.len {
+            if voices[vi].active {
                 $ns := 0.0
-                if m.voices[vi].kind == NXA1_VOICE_NOISE {
-                    np := m.voices[vi].noise_pos
-                    if m.voices[vi].sub_type == 1 {
-                        if np < m.white_noise.len { ns = m.white_noise[np] }
+                if voices[vi].kind == NXA1_VOICE_NOISE {
+                    np := voices[vi].noise_pos
+                    if voices[vi].sub_type == 1 {
+                        if np < white_noise.len { ns = white_noise[np] }
                     } else {
-                        if np < m.wood_noise.len { ns = m.wood_noise[np] }
+                        if np < wood_noise.len { ns = wood_noise[np] }
                     }
                 }
-                acc += nxa1_render_voice_sample($&m.voices[vi], sr, ns)
+                acc += nxa1_render_voice_sample($&voices[vi], sr, ns)
             }
         }
-        val := nxa1_soft_limit(acc * gain)
+        val := nxa1_soft_limit(acc * master_gain)
         out[i * 2] = val
         out[i * 2 + 1] = val
     }
     << frames
+}
+
+pub fn (m $&Nxa1Mixer) render_stereo_f32(frames int, out $&[]f32) int {
+    << nxa1_render_into(m.sample_rate, m.master_gain, m.muted, $&m.voices, &m.white_noise, &m.wood_noise, frames, out)
 }
 
 pub fn (m $&Nxa1Mixer) pump_stream(st &stream.Stream, target_frames int) int {
@@ -471,7 +483,6 @@ pub fn (m $&Nxa1Mixer) pump_stream(st &stream.Stream, target_frames int) int {
     $need := target_frames - q
     if need > 2048 { need = 2048 }
     if need < 128 { << 0 }
-    $buf := []f32{}
-    _ := m.render_stereo_f32(need, $&buf)
-    << st.submit_f32(&buf) >>> (err) { << 0 }
+    _ := nxa1_render_into(m.sample_rate, m.master_gain, m.muted, $&m.voices, &m.white_noise, &m.wood_noise, need, $&m.scratch)
+    << st.submit_f32(&m.scratch) >>> (err) { << 0 }
 }

@@ -566,6 +566,7 @@ fn submit_job(jobs chan GameJob, busy chan int, stop chan int, req_id int, req_o
         op: req_op + "",
         body: body + "",
         permissions: perms,
+        deadline_ns: started + budget,
         reply: reply_chan
     }
     busy <- tok
@@ -840,8 +841,8 @@ fn attach_tcp_internal(port int, expected_token string, dev_no_token bool, limit
     stop := chan int{cap: 1}
     dummy_reply := chan GameReply{cap: 1}
     dummy_step_reply := chan GameReply{cap: 1}
-    dummy_job := GameJob{id: 0, op: "", body: "", permissions: 0, reply: dummy_reply}
-    dummy_step := GameJob{id: 0, op: "", body: "", permissions: 0, reply: dummy_step_reply}
+    dummy_job := GameJob{id: 0, op: "", body: "", permissions: 0, deadline_ns: 0, reply: dummy_reply}
+    dummy_step := GameJob{id: 0, op: "", body: "", permissions: 0, deadline_ns: 0, reply: dummy_step_reply}
     xu tcp_server_worker(lfd, expected_token + "", dev_no_token, jobs, busy, stop, done, limits)
     << GameControl{
         jobs: jobs,

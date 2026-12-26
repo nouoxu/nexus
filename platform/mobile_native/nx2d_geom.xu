@@ -371,9 +371,12 @@ fn nx2d_clean_ring(xs &[]f64, ys &[]f64, out_x $&[]f64, out_y $&[]f64) {
 
 fn nx2d_signed_area2(vx &[]f64, vy &[]f64) f64 {
     n := vx.len
+    if n < 3 { << 0.0 }
+    $safe_n := n
+    if safe_n < 1 { safe_n = 1 }
     $area2 := 0.0
     for i in 0:n {
-        j := (i + 1) % n
+        j := (i + 1) % safe_n
         area2 += vx[i] * vy[j] - vx[j] * vy[i]
     }
     << area2
@@ -438,6 +441,11 @@ fn nx2d_seg_proper_intersect(ax f64, ay f64, bx f64, by f64, cx f64, cy f64, dx 
 
 fn nx2d_sample_interior_point(vx &[]f64, vy &[]f64, area2 f64, out_x $&f64, out_y $&f64) {
     n := vx.len
+    if n < 3 {
+        *out_x = 0.0
+        *out_y = 0.0
+        <<
+    }
     $sum_x := 0.0
     $sum_y := 0.0
     for i in 0:n {
@@ -453,9 +461,11 @@ fn nx2d_sample_interior_point(vx &[]f64, vy &[]f64, area2 f64, out_x $&f64, out_
     }
     $sgn := 1.0
     if area2 < 0.0 { sgn = -1.0 }
+    $safe_n := n
+    if safe_n < 1 { safe_n = 1 }
     for i in 0:n {
-        ip := (i + n - 1) % n
-        inext := (i + 1) % n
+        ip := (i + n - 1) % safe_n
+        inext := (i + 1) % safe_n
         ax := vx[ip]
         ay := vy[ip]
         bx := vx[i]
@@ -489,6 +499,12 @@ fn nx2d_sample_interior_point(vx &[]f64, vy &[]f64, area2 f64, out_x $&f64, out_
 fn nx2d_bridge_hole(ox &[]f64, oy &[]f64, hx &[]f64, hy &[]f64, out_x $&[]f64, out_y $&[]f64) {
     // Assumes (ox, oy) is CCW (area2 > 0) and (hx, hy) is CW (area2 < 0)
     hn := hx.len
+    on := ox.len
+    if hn < 3 || on < 3 { << }
+    $safe_hn := hn
+    if safe_hn < 1 { safe_hn = 1 }
+    $safe_on := on
+    if safe_on < 1 { safe_on = 1 }
     $mi := 0
     for i in 1:hn {
         if hx[i] > hx[mi] || (hx[i] == hx[mi] && hy[i] < hy[mi]) {
@@ -498,11 +514,10 @@ fn nx2d_bridge_hole(ox &[]f64, oy &[]f64, hx &[]f64, hy &[]f64, out_x $&[]f64, o
     mx := hx[mi]
     my := hy[mi]
 
-    on := ox.len
     $best_ix := 1e30
     $best_e := -1
     for i in 0:on {
-        j := (i + 1) % on
+        j := (i + 1) % safe_on
         x0 := ox[i]
         y0 := oy[i]
         x1 := ox[j]
@@ -527,7 +542,7 @@ fn nx2d_bridge_hole(ox &[]f64, oy &[]f64, hx &[]f64, hy &[]f64, out_x $&[]f64, o
 
     $bridge_idx := -1
     if best_e >= 0 {
-        j := (best_e + 1) % on
+        j := (best_e + 1) % safe_on
         $pi := best_e
         if ox[j] > ox[best_e] { pi = j }
         if math.abs(best_ix - ox[best_e]) < 1e-7 && math.abs(my - oy[best_e]) < 1e-7 {
@@ -553,8 +568,8 @@ fn nx2d_bridge_hole(ox &[]f64, oy &[]f64, hx &[]f64, hy &[]f64, out_x $&[]f64, o
             dpx := vx - px
             dpy := vy - py
             if dpx * dpx + dpy * dpy < 1e-10 { -> }
-            kp := (k + on - 1) % on
-            kn := (k + 1) % on
+            kp := (k + on - 1) % safe_on
+            kn := (k + 1) % safe_on
             if nx2d_cross(ox[kp], oy[kp], vx, vy, ox[kn], oy[kn]) > 1e-7 {
                 ->
             }
@@ -593,7 +608,7 @@ fn nx2d_bridge_hole(ox &[]f64, oy &[]f64, hx &[]f64, hy &[]f64, out_x $&[]f64, o
             d2 := dmx * dmx + dmy * dmy
             $ok := true
             for e in 0:on {
-                en := (e + 1) % on
+                en := (e + 1) % safe_on
                 if e == k || en == k { -> }
                 if nx2d_seg_proper_intersect(mx, my, ox[k], oy[k], ox[e], oy[e], ox[en], oy[en]) {
                     ok = false
@@ -601,8 +616,8 @@ fn nx2d_bridge_hole(ox &[]f64, oy &[]f64, hx &[]f64, hy &[]f64, out_x $&[]f64, o
                 }
             }
             if ok {
-                kp := (k + on - 1) % on
-                kn := (k + 1) % on
+                kp := (k + on - 1) % safe_on
+                kn := (k + 1) % safe_on
                 in_c := nx2d_in_cone_ccw(ox[k], oy[k], ox[kp], oy[kp], ox[kn], oy[kn], mx, my)
                 if d2 < best_d2 - 1e-9 || (math.abs(d2 - best_d2) <= 1e-9 && in_c && !best_cone) {
                     best_d2 = d2
@@ -621,8 +636,8 @@ fn nx2d_bridge_hole(ox &[]f64, oy &[]f64, hx &[]f64, hy &[]f64, out_x $&[]f64, o
         dx := ox[k] - bx
         dy := oy[k] - by
         if dx * dx + dy * dy < 1e-10 {
-            kp := (k + on - 1) % on
-            kn := (k + 1) % on
+            kp := (k + on - 1) % safe_on
+            kn := (k + 1) % safe_on
             if nx2d_in_cone_ccw(ox[k], oy[k], ox[kp], oy[kp], ox[kn], oy[kn], mx, my) {
                 bridge_idx = k
                 <-
@@ -637,7 +652,7 @@ fn nx2d_bridge_hole(ox &[]f64, oy &[]f64, hx &[]f64, hy &[]f64, out_x $&[]f64, o
         out_y.push(oy[i])
     }
     for step in 0:(hn + 1) {
-        hi := (mi + step) % hn
+        hi := (mi + step) % safe_hn
         out_x.push(hx[hi])
         out_y.push(hy[hi])
     }
@@ -657,11 +672,14 @@ fn nx2d_ear_clip_ccw(vx &[]f64, vy &[]f64, out_xy $&[]f64) {
     while rem.len > 3 && guard > 0 {
         guard -= 1
         m := rem.len
+        if m < 3 { <- }
+        $safe_m := m
+        if safe_m < 1 { safe_m = 1 }
         $clipped := false
         for pass_id in 0:2 {
             for i in 0:m {
-                ip := (i + m - 1) % m
-                inext := (i + 1) % m
+                ip := (i + m - 1) % safe_m
+                inext := (i + 1) % safe_m
                 ia := rem[ip]
                 ib := rem[i]
                 ic := rem[inext]
@@ -747,9 +765,11 @@ pub fn triangulate_subpath(xs &[]f64, ys &[]f64, out_xy $&[]f64) {
     // Fast O(n) convexity test
     $is_convex := true
     $sign := 0
+    $safe_n := n
+    if safe_n < 1 { safe_n = 1 }
     for i in 0:n {
-        i1 := (i + 1) % n
-        i2 := (i + 2) % n
+        i1 := (i + 1) % safe_n
+        i2 := (i + 2) % safe_n
         cr := nx2d_cross(vx[i], vy[i], vx[i1], vy[i1], vx[i2], vy[i2])
         if math.abs(cr) > 1e-6 {
             $cs := 1
@@ -1062,9 +1082,12 @@ pub fn expand_stroke_subpath(sp &Nx2dSubpath, line_width f64, join_kind int, cap
         pts_x.push(x)
         pts_y.push(y)
     }
-    if pts_x.len < 2 { << }
-    $seg_count := pts_x.len - 1
-    if sp.closed { seg_count = pts_x.len }
+    plen := pts_x.len
+    if plen < 2 { << }
+    $safe_plen := plen
+    if safe_plen < 1 { safe_plen = 1 }
+    $seg_count := plen - 1
+    if sp.closed { seg_count = plen }
 
     $use_dash := false
     $period := 0.0
@@ -1076,12 +1099,14 @@ pub fn expand_stroke_subpath(sp &Nx2dSubpath, line_width f64, join_kind int, cap
     }
 
     if use_dash {
+        $dlen_cnt := dash.len
+        if dlen_cnt < 1 { dlen_cnt = 1 }
         $phase := 0.0
         $is_on := true
         $didx := 0
         for s in 0:seg_count {
             i0 := s
-            i1 := (s + 1) % pts_x.len
+            i1 := (s + 1) % safe_plen
             dx := pts_x[i1] - pts_x[i0]
             dy := pts_y[i1] - pts_y[i0]
             seg_len := math.hypot(dx, dy)
@@ -1109,7 +1134,7 @@ pub fn expand_stroke_subpath(sp &Nx2dSubpath, line_width f64, join_kind int, cap
                 if phase >= dlen - 1e-5 {
                     phase = 0.0
                     is_on = !is_on
-                    didx = (didx + 1) % dash.len
+                    didx = (didx + 1) % dlen_cnt
                 }
             }
         }
@@ -1123,7 +1148,7 @@ pub fn expand_stroke_subpath(sp &Nx2dSubpath, line_width f64, join_kind int, cap
     $has_prev := false
     for s in 0:seg_count {
         i0 := s
-        i1 := (s + 1) % pts_x.len
+        i1 := (s + 1) % safe_plen
         ax := pts_x[i0]
         ay := pts_y[i0]
         bx := pts_x[i1]

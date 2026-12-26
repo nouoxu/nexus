@@ -2623,7 +2623,8 @@ fn soft_draw_triangles(device $&Device3D, width int, height int,
         $band_max_sv := []f64{}
         $band_all_pos_w := []bool{}
         $band_need_sh := []bool{}
-        safe_bands := soft_max_i(1, bands)
+        $safe_bands := bands
+        if safe_bands < 1 { safe_bands = 1 }
         est_per_band := prepared.len / safe_bands + 32
         $band_tidxs := [][]int{}
         band_tidxs.reserve(bands)
@@ -2667,7 +2668,7 @@ fn soft_draw_triangles(device $&Device3D, width int, height int,
                             avg_w = half_area_w >> 1
                         } else if tri_h_w == 4 {
                             avg_w = half_area_w >> 2
-                        } else {
+                        } else if tri_h_w > 0 {
                             avg_w = half_area_w / tri_h_w
                         }
                         $w_tri := soft_min_i(box_w_max, avg_w + 2)

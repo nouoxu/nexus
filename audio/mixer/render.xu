@@ -376,6 +376,14 @@ fn mix_voice_into_from(
             d := source_sample_from(clips, streams, voice.clip, next, 1) >>>
             r = f64(c) + f64(d - c) * weight
         }
+        itd_s := voice.itd_frames
+        if itd_s > 0 {
+            l = sample_clip_at_phase_from(clips, streams, &source, voice.clip, phase - itd_s * step, false, rate, 0) >>>
+        } else if itd_s < 0 {
+            $ch_r := 0
+            if source.channels == 2 { ch_r = 1 }
+            r = sample_clip_at_phase_from(clips, streams, &source, voice.clip, phase - (-itd_s) * step, false, rate, ch_r) >>>
+        }
         if !primed {
             cur_sp_l = target_sp_l
             cur_sp_r = target_sp_r

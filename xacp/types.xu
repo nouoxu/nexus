@@ -26,6 +26,7 @@ pub struct GameJob {
     pub op string
     pub body string
     pub permissions int
+    pub deadline_ns int
     pub reply chan GameReply
 }
 
@@ -145,9 +146,9 @@ pub fn inactive() GameControl {
         busy_reason: "",
         studio_controls: []StudioControlSlot{},
         has_screenshot_job: false,
-        screenshot_job: GameJob{id: 0, op: "", body: "", permissions: 0, reply: dummy_reply},
+        screenshot_job: GameJob{id: 0, op: "", body: "", permissions: 0, deadline_ns: 0, reply: dummy_reply},
         has_step_job: false,
-        step_job: GameJob{id: 0, op: "", body: "", permissions: 0, reply: dummy_step_reply},
+        step_job: GameJob{id: 0, op: "", body: "", permissions: 0, deadline_ns: 0, reply: dummy_step_reply},
         ui_nodes: []UiNodeSnapshot{},
         pending_ui_actions: []UiActionRequest{},
         pending_input_events: []InputActionEvent{},

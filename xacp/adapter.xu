@@ -157,6 +157,9 @@ fn dispatch_core(ctrl $&GameControl, job &GameJob, doc &xun.Doc, args int, tree 
     }
 
     if job.op == "ui.screenshot" {
+        if ctrl.has_screenshot_job && ctrl.screenshot_job.deadline_ns > 0 && time.now() >= ctrl.screenshot_job.deadline_ns {
+            ctrl.has_screenshot_job = false
+        }
         if ctrl.has_screenshot_job {
             << GameReply{ok: false, err_code: "request_in_flight", err_msg: "screenshot request already pending", data: ""}
         }
@@ -166,6 +169,7 @@ fn dispatch_core(ctrl $&GameControl, job &GameJob, doc &xun.Doc, args int, tree 
             op: job.op + "",
             body: job.body + "",
             permissions: job.permissions,
+            deadline_ns: job.deadline_ns,
             reply: job.reply
         }
         << GameReply{ok: true, err_code: "deferred", err_msg: "", data: ""}
@@ -209,6 +213,10 @@ fn dispatch_core(ctrl $&GameControl, job &GameJob, doc &xun.Doc, args int, tree 
                 wait = doc.as_bool(wait_node)
             }
         }
+        if wait && ctrl.has_step_job && ctrl.step_job.deadline_ns > 0 && time.now() >= ctrl.step_job.deadline_ns {
+            ctrl.has_step_job = false
+            ctrl.steps_remaining = 0
+        }
         if wait && ctrl.has_step_job {
             << GameReply{ok: false, err_code: "request_in_flight", err_msg: "deferred step request already active", data: ""}
         }
@@ -221,6 +229,7 @@ fn dispatch_core(ctrl $&GameControl, job &GameJob, doc &xun.Doc, args int, tree 
                 op: job.op + "",
                 body: job.body + "",
                 permissions: job.permissions,
+                deadline_ns: job.deadline_ns,
                 reply: job.reply
             }
             << GameReply{ok: true, err_code: "deferred", err_msg: "", data: ""}

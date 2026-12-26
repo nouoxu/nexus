@@ -1357,6 +1357,7 @@ fn soft_read_slot_packed(entry &SoftTexSlot3D, cx int, cy int) int {
 fn soft_read_bytes_texel_lut(entry &SoftTexSlot3D, tex &TextureRef3D, x int, y int, srgb_lut &[]f64) fm.Vec4 {
     w := tex.width
     h := tex.height
+    if w < 1 || h < 1 { << fm.vec4(0.0, 0.0, 0.0, 0.0) }
     $cx := x
     $cy := y
     if tex.repeat {
@@ -2011,6 +2012,7 @@ fn soft_sample_bytes_lut(tex_store &[]SoftTexSlot3D, tex &TextureRef3D, u f64, v
 fn soft_read_bytes_texel_alpha(entry &SoftTexSlot3D, tex &TextureRef3D, x int, y int) f64 {
     w := tex.width
     h := tex.height
+    if w < 1 || h < 1 { << 0.0 }
     $cx := x
     $cy := y
     if tex.repeat {
@@ -2340,8 +2342,10 @@ fn soft_fill_band_tile_mask(
         }
         << marked
     }
-    safe_gw := soft_max_i(1, gw)
-    safe_gh := soft_max_i(1, gh)
+    $safe_gw := gw
+    if safe_gw < 1 { safe_gw = 1 }
+    $safe_gh := gh
+    if safe_gh < 1 { safe_gh = 1 }
     identity_rep_uv := ux == 0.0 && uy == 0.0 && uz == 1.0 && uw == 1.0
     for ti in 0:ntris_m {
         $tri_i := ti
@@ -2679,8 +2683,10 @@ fn soft_fill_band_tile_mask_chunks(
     ylo_slab := f64(by0) - 1.5
     yhi_slab := f64(by1) + 1.5
     identity_uv := ux == 0.0 && uy == 0.0 && uz == 1.0 && uw == 1.0
-    safe_gw := soft_max_i(1, gw)
-    safe_gh := soft_max_i(1, gh)
+    $safe_gw := gw
+    if safe_gw < 1 { safe_gw = 1 }
+    $safe_gh := gh
+    if safe_gh < 1 { safe_gh = 1 }
     for ci in 0:bchunks.len {
         chk := &bchunks[ci]
         for ti in 0:chk.len {

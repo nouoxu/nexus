@@ -41,6 +41,15 @@ def find_xu_root(xu_bin: Path) -> Path:
     raise SystemExit("XU_ROOT with src/ui/host/phone not found; set XU_ROOT")
 
 
+def _safe_clean_out_dir(out_dir: Path) -> None:
+    resolved = out_dir.resolve()
+    forbidden = {Path("/").resolve(), Path.home().resolve(), ROOT.resolve(), ROOT.parent.resolve()}
+    if resolved in forbidden:
+        raise SystemExit(f"Refusing to delete unsafe output directory: {resolved}")
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+
+
 def compile_xu_phone_object(xu_app: Path, target: str, native_dir: Path) -> None:
     xu_bin = find_xu_compiler()
     xu_root = find_xu_root(xu_bin)
@@ -69,7 +78,7 @@ def compile_xu_phone_object(xu_app: Path, target: str, native_dir: Path) -> None
     existing_xp = env.get("XUPATH", "").strip()
     if existing_xp:
         xupath_parts.append(existing_xp)
-    env["XUPATH"] = ":".join(xupath_parts)
+    env["XUPATH"] = os.pathsep.join(xupath_parts)
 
     # Walk upward to find the nearest module root containing xu.xun
     mod_root = xu_app if xu_app.is_dir() else xu_app.parent
@@ -139,8 +148,7 @@ def build_ios_native_project(
         "__UNLOCK_PRODUCT_ID__": str(cfg.get("unlock_product_id", "")),
     }
 
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
+    _safe_clean_out_dir(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     render_template(ios_nat / "project.yml.tmpl", out_dir / "project.yml", mapping)
@@ -243,8 +251,7 @@ def build_android_native_project(
         "__PLAY_GAMES_APP_ID__": play_games_id,
     }
 
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
+    _safe_clean_out_dir(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     render_template(and_tpl / "settings.gradle.kts.tmpl", out_dir / "settings.gradle.kts", mapping)
@@ -913,8 +920,7 @@ def build_ios_project(
         "__UNLOCK_PRODUCT_ID__": str(cfg.get("unlock_product_id", "")),
     }
 
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
+    _safe_clean_out_dir(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     render_template(ios_tpl / "project.yml.tmpl", out_dir / "project.yml", mapping)
@@ -1026,8 +1032,7 @@ def build_android_project(
         "__PLAY_GAMES_APP_ID__": play_games_id,
     }
 
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
+    _safe_clean_out_dir(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     render_template(and_tpl / "settings.gradle.kts.tmpl", out_dir / "settings.gradle.kts", mapping)

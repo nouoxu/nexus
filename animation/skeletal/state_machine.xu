@@ -755,7 +755,9 @@ pub fn (sm $&AnimationStateMachine) advance(asset &gltf.GlbGeometry, dt f64) Ani
                     }
                 }
                 if has_clip_ev {
-                    for _w in 0:(wraps - 1) {
+                    $emit_wraps := wraps - 1
+                    if emit_wraps > 64 { emit_wraps = 64 }
+                    for _w in 0:emit_wraps {
                         collect_clip_events(&sm.events, clip, 0.0, clip_dur, clip_dur, false, $&fired)
                     }
                 }

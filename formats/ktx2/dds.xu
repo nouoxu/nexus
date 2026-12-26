@@ -102,6 +102,14 @@ pub fn decode_dds_bytes(raw &[]u8) images.CompressedTextureData {
     if levels > MAX_KTX2_LEVELS {
         >> errors.new("nexus dds: mip level count out of bounds")
     }
+    pf_flags := get_u32_le_b(raw, 80)
+    if (pf_flags & 0x4) == 0 {
+        >> errors.new("nexus dds: uncompressed non-FourCC DDS is not supported")
+    }
+    caps2 := get_u32_le_b(raw, 112)
+    if (caps2 & 0x200200) != 0 {
+        >> errors.new("nexus dds: cubemap and volume DDS textures are not supported")
+    }
     fourcc := get_u32_le_b(raw, 84)
     $fmt := 0
     $cursor := DDS_HEADER_BYTES

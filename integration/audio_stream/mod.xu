@@ -15,11 +15,23 @@ pub struct MusicStream {
     cache []int
     origin_frame int
 }
+fn close_wav_reader_quiet(r $&assets.WavReader) {
+    r.close() >>> (err) { << }
+}
+
 pub fn open(mixer $&mix.Mixer, path string, capacity_frames int, looping bool) MusicStream {
-    reader := assets.open_wav_reader(path) >>>
+    $reader := assets.open_wav_reader(path) >>>
     $cache := []int{}
-    if looping && reader.frame_count() <= assets.MAX_READ_FRAMES { cache = reader.read_frames(0, reader.frame_count()) >>> }
-    source := mixer.open_stream(reader.sample_rate(), reader.channel_count(), capacity_frames) >>>
+    if looping && reader.frame_count() <= assets.MAX_READ_FRAMES {
+        cache = reader.read_frames(0, reader.frame_count()) >>> (err) {
+            close_wav_reader_quiet($&reader)
+            >> err
+        }
+    }
+    source := mixer.open_stream(reader.sample_rate(), reader.channel_count(), capacity_frames) >>> (err) {
+        close_wav_reader_quiet($&reader)
+        >> err
+    }
     << MusicStream{reader: reader, source: source, cursor: 0, looping: looping, closed: false, cache: cache, origin_frame: 0}
 }
 pub fn (stream &MusicStream) source_id() int { << stream.source }

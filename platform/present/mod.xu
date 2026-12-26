@@ -89,10 +89,16 @@ pub fn open_window(options window.Options, gpu_backend int, shader_formats int, 
     }
     validate_dimensions(options.width, options.height) >>>
     $target := window.open(&options) >>>
-    state := target.state() >>>
+    state := target.state() >>> (err) {
+        _ := close_win($&target)
+        >> err
+    }
     pw := window_pixel_width(&state, options.width)
     ph := window_pixel_height(&state, options.height)
-    validate_dimensions(pw, ph) >>>
+    validate_dimensions(pw, ph) >>> (err) {
+        _ := close_win($&target)
+        >> err
+    }
     if policy == POLICY_SOFTWARE {
         << software_session(target, pw, ph) >>>
     }
@@ -102,11 +108,13 @@ pub fn open_window(options window.Options, gpu_backend int, shader_formats int, 
     }
     $dev := gpu.open(opts) >>> (err) {
         if policy == POLICY_AUTO { << software_session(target, pw, ph) >>> }
+        _ := close_win($&target)
         >> err
     }
     $surf := dev.surface(&target, gpu.SurfaceOptions{present_mode: gpu.PRESENT_VSYNC}) >>> (err) {
         close_gpu_only($&dev)
         if policy == POLICY_AUTO { << software_session(target, pw, ph) >>> }
+        _ := close_win($&target)
         >> err
     }
     format := surf.format()

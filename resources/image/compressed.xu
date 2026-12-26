@@ -986,6 +986,73 @@ pub fn encode_etc2_rgba8(rgba &[]u8, width int, height int) []u8 {
     << out
 }
 
+fn eac_alpha_modifier(tbl int, ci int) int {
+    t := tbl & 15
+    c := ci & 7
+    if t == 0 {
+        m := [-3, -6, -9, -15, 2, 5, 8, 14]
+        << m[c]
+    }
+    if t == 1 {
+        m := [-3, -7, -10, -13, 2, 6, 9, 12]
+        << m[c]
+    }
+    if t == 2 {
+        m := [-2, -5, -8, -13, 1, 4, 7, 12]
+        << m[c]
+    }
+    if t == 3 {
+        m := [-2, -4, -6, -13, 1, 3, 5, 12]
+        << m[c]
+    }
+    if t == 4 {
+        m := [-3, -6, -8, -12, 2, 5, 7, 11]
+        << m[c]
+    }
+    if t == 5 {
+        m := [-3, -7, -9, -11, 2, 6, 8, 10]
+        << m[c]
+    }
+    if t == 6 {
+        m := [-4, -7, -8, -11, 3, 6, 7, 10]
+        << m[c]
+    }
+    if t == 7 {
+        m := [-3, -5, -8, -11, 2, 4, 7, 10]
+        << m[c]
+    }
+    if t == 8 {
+        m := [-2, -6, -8, -10, 1, 5, 7, 9]
+        << m[c]
+    }
+    if t == 9 {
+        m := [-2, -5, -8, -10, 1, 4, 7, 9]
+        << m[c]
+    }
+    if t == 10 {
+        m := [-2, -4, -8, -10, 1, 3, 7, 9]
+        << m[c]
+    }
+    if t == 11 {
+        m := [-2, -5, -7, -10, 1, 4, 6, 9]
+        << m[c]
+    }
+    if t == 12 {
+        m := [-3, -4, -7, -10, 2, 3, 6, 9]
+        << m[c]
+    }
+    if t == 13 {
+        m := [-1, -2, -3, -10, 0, 1, 2, 9]
+        << m[c]
+    }
+    if t == 14 {
+        m := [-4, -6, -8, -9, 3, 5, 7, 8]
+        << m[c]
+    }
+    m := [-3, -5, -7, -9, 2, 4, 6, 8]
+    << m[c]
+}
+
 pub fn decode_etc2_rgba8(blocks &[]u8, width int, height int) ImageBytesRGBA8 {
     expected := compressed_mip_level_bytes(TEX_COMP_ETC2_RGBA8, width, height) >>>
     if blocks.len != expected {
@@ -997,13 +1064,13 @@ pub fn decode_etc2_rgba8(blocks &[]u8, width int, height int) ImageBytesRGBA8 {
     out.resize_zero(width * height * 4)
     $tmp := []int{}
     tmp.resize_zero(64)
-    eac_tbl0 := [-3, -6, -9, -15, 2, 5, 8, 14]
     for by in 0:bh {
         for bx in 0:bw {
             off := (by * bw + bx) * 16
             base := int(blocks[off])
-            $mult := (int(blocks[off + 1]) >> 4) & 15
-            if mult == 0 { mult = 1 }
+            meta := int(blocks[off + 1])
+            mult := (meta >> 4) & 15
+            tbl := meta & 15
             $bits48 := 0
             for k in 0:6 {
                 bits48 = (bits48 << 8) | int(blocks[off + 2 + k])
@@ -1013,7 +1080,7 @@ pub fn decode_etc2_rgba8(blocks &[]u8, width int, height int) ImageBytesRGBA8 {
                 for x in 0:4 {
                     bit_idx := 45 - (x * 4 + y) * 3
                     ci := (bits48 >> bit_idx) & 7
-                    tmp[(y * 4 + x) * 4 + 3] = clamp_u8_int(base + eac_tbl0[ci] * mult)
+                    tmp[(y * 4 + x) * 4 + 3] = clamp_u8_int(base + eac_alpha_modifier(tbl, ci) * mult)
                 }
             }
             store_block_rgba($&out, width, height, bx, by, &tmp)

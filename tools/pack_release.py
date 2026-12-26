@@ -51,7 +51,8 @@ def sha256_file(path: Path) -> str:
 
 def extract_single_slice(xulib_path: Path, target: str) -> bytes:
     data = xulib_path.read_bytes()
-    assert len(data) >= 19 and data[:7] == b"XULIB\x01\0", f"Invalid XULIB header in {xulib_path}"
+    if not (len(data) >= 19 and data[:7] == b"XULIB\x01\0"):
+        raise ValueError(f"Invalid XULIB header in {xulib_path}")
     pos = 15 + struct.unpack_from("<I", data, 11)[0]
     count, = struct.unpack_from("<I", data, pos)
     pos += 4
@@ -70,8 +71,10 @@ def extract_single_slice(xulib_path: Path, target: str) -> bytes:
         pos += 32
         raw = data[offset:offset + size]
         if tname == target:
-            assert kind == b"archive" and len(raw) == size
-            assert hashlib.sha256(raw).digest() == digest
+            if kind != b"archive" or len(raw) != size:
+                raise ValueError(f"Corrupt archive entry for {target} in {xulib_path}")
+            if hashlib.sha256(raw).digest() != digest:
+                raise ValueError(f"SHA-256 mismatch for {target} in {xulib_path}")
             return raw
     raise SystemExit(f"Target slice {target} not found in {xulib_path}")
 

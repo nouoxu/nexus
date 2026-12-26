@@ -2870,7 +2870,8 @@ fn soft_merge_ssss_v_band_out(
     res_bw := soft_max_i(1, res.bx1 - res.bx0 + 1)
     $h_stride := res.h_stride
     if h_stride <= 0 { h_stride = res.hw }
-    hdr_chunk_r := soft_max_i(1, res.hdr_chunk_rows)
+    $hdr_chunk_r := res.hdr_chunk_rows
+    if hdr_chunk_r < 1 { hdr_chunk_r = 1 }
     body_h_off := res.y0 - res.hy0
     for ly in 0:r_rows {
         y := res.y0 + ly
@@ -4228,10 +4229,14 @@ pub fn (device $&Device3D) apply_soft_postprocess(proj fm.Mat4, cfg &PostProcess
                 dbx1_base_addr = ffi.addr(ffi.int_ptr(&device.soft_drawn_bx1))
             }
         }
+        $safe_scale := scale
+        if safe_scale < 1 { safe_scale = 1 }
+        $safe_bands := bands
+        if safe_bands < 1 { safe_bands = 1 }
         $tm_inflight := 0
         $mid_tm_bi := bands >> 1
         if dy1_d >= dy0_d && th > 0 {
-            $mid_ty := ((dy0_d + dy1_d) >> 1) / scale
+            $mid_ty := ((dy0_d + dy1_d) >> 1) / safe_scale
             if mid_ty < 0 { mid_ty = 0 }
             if mid_ty >= th { mid_ty = th - 1 }
             mid_tm_bi = (mid_ty * bands) / th
@@ -4254,8 +4259,8 @@ pub fn (device $&Device3D) apply_soft_postprocess(proj fm.Mat4, cfg &PostProcess
         }
         for ord_i in 0:tm_order.len {
             bi := tm_order[ord_i]
-            ty0 := (th * bi) / bands
-            ty1 := (th * (bi + 1)) / bands
+            ty0 := (th * bi) / safe_bands
+            ty1 := (th * (bi + 1)) / safe_bands
             y0 := ty0 * scale
             y1 := ty1 * scale
             by0 := soft_min_i(bh - 1, y0 / 4)

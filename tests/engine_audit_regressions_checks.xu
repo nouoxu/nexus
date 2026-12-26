@@ -20,6 +20,8 @@ assets #"github.com/xulang-org/nexus/integration/assets"
 nxnet #"github.com/xulang-org/nexus/networking"
 pcm #"github.com/xulang-org/nexus/resources/audio"
 wav #"github.com/xulang-org/nexus/formats/wav"
+timeline #"github.com/xulang-org/nexus/animation/timeline"
+images #"github.com/xulang-org/nexus/resources/image"
 
 fn test_file_snapshot_roundtrip() int {
     tmp := filepath.join([os.temp_dir(), "nexus_audit_snap_" + str(os.getpid()) + "_" + str(time.now())])
@@ -226,6 +228,121 @@ fn test_networking_peer_reclamation() int {
     << 0
 }
 
+fn test_vec2_normalized_safety() int {
+    nan_v := fm.vec2(0.0 / 0.0, 1.0).normalized()
+    assert(nan_v.x == 0.0 && nan_v.y == 0.0)
+    inf_v := fm.vec2(1.0 / 0.0, 0.0).normalized()
+    assert(inf_v.x == 0.0 && inf_v.y == 0.0)
+    big_v := fm.vec2(3e200, 4e200).normalized()
+    assert(math.abs(big_v.x - 0.6) < 1e-9 && math.abs(big_v.y - 0.8) < 1e-9)
+    << 0
+}
+
+fn test_tween_completed_value_survives_spawn() int {
+    $tm := timeline.new_tween_manager()
+    ha := tm.tween_scalar(0.0, 100.0, 0.5, fm.EASE_LINEAR, "a") >>>
+    done := tm.step(0.6, 0.6) >>>
+    assert(done.len == 1)
+    hb := tm.tween_scalar(10.0, 20.0, 1.0, fm.EASE_LINEAR, "b") >>>
+    assert(hb.id != ha.id)
+    va := tm.value(ha) >>>
+    assert(va.finished && math.abs(va.scalar - 100.0) < 1e-9)
+    << 0
+}
+
+fn test_dds_fourcc_and_caps2_guards() int {
+    le := binary.little_endian()
+    $bad_pf := []u8{}
+    bad_pf.resize_zero(128)
+    bad_pf[0] = u8(68)
+    bad_pf[1] = u8(68)
+    bad_pf[2] = u8(83)
+    bad_pf[3] = u8(32)
+    le.put_u32_bytes($&bad_pf, 4, 124) >>>
+    le.put_u32_bytes($&bad_pf, 12, 4) >>>
+    le.put_u32_bytes($&bad_pf, 16, 4) >>>
+    le.put_u32_bytes($&bad_pf, 80, 0x41) >>> // uncompressed RGB flags (no DDPF_FOURCC)
+    $rej_pf := false
+    _ := ktx2.decode_dds_bytes(&bad_pf) >>> (err) {
+        _ := err
+        rej_pf = true
+        << 0
+    }
+    assert(rej_pf)
+
+    $bad_cube := []u8{}
+    bad_cube.resize_zero(128)
+    bad_cube[0] = u8(68)
+    bad_cube[1] = u8(68)
+    bad_cube[2] = u8(83)
+    bad_cube[3] = u8(32)
+    le.put_u32_bytes($&bad_cube, 4, 124) >>>
+    le.put_u32_bytes($&bad_cube, 12, 4) >>>
+    le.put_u32_bytes($&bad_cube, 16, 4) >>>
+    le.put_u32_bytes($&bad_cube, 80, 0x4) >>>
+    le.put_u32_bytes($&bad_cube, 112, 0x200) >>> // DDSCAPS2_CUBEMAP
+    $rej_cube := false
+    _ := ktx2.decode_dds_bytes(&bad_cube) >>> (err) {
+        _ := err
+        rej_cube = true
+        << 0
+    }
+    assert(rej_cube)
+    << 0
+}
+
+fn test_eac_alpha_table_and_zero_mult() int {
+    // 1. multiplier == 0 must yield constant base codeword regardless of indices.
+    $blk0 := []u8{}
+    blk0.resize_zero(16)
+    blk0[0] = u8(123) // base_codeword
+    blk0[1] = u8(0)   // mult=0, tbl=0
+    blk0[2] = u8(255) // non-zero indices
+    blk0[3] = u8(255)
+    img0 := images.decode_etc2_rgba8(&blk0, 4, 4) >>>
+    for i in 0:16 {
+        assert(int(img0.data[i * 4 + 3]) == 123)
+    }
+
+    // 2. Non-zero modifier table 13 ([-1, -2, -3, -10, 0, 1, 2, 9]), mult=2, base=100, index=3 (-10 => 80).
+    $blk13 := []u8{}
+    blk13.resize_zero(16)
+    blk13[0] = u8(100)
+    blk13[1] = u8((2 << 4) | 13)
+    // Index 3 in MSB 3 bits (bits 47..45) => first byte 0b011_00000 = 96.
+    blk13[2] = u8(96)
+    img13 := images.decode_etc2_rgba8(&blk13, 4, 4) >>>
+    assert(int(img13.data[3]) == 80)
+    << 0
+}
+
+fn test_replication_32bit_net_id_masking() int {
+    bounds := nxnet.default_snapshot_bounds()
+    $base := nxnet.new_world_snapshot(1, 0)
+    base.entities.push(nxnet.default_entity_state(4294967296 + 7, 1, 0, fm.vec3(1.0, 2.0, 3.0)))
+    $curr := nxnet.new_world_snapshot(2, 0)
+    curr.entities.push(nxnet.default_entity_state(4294967296 + 7, 1, 0, fm.vec3(1.0, 2.0, 3.0)))
+    pkt := nxnet.encode_snapshot_delta(&curr, &base, true, &bounds) >>>
+    out := nxnet.decode_snapshot_delta(&pkt, &base, &bounds) >>>
+    assert(out.entities.len == 1 && out.entities[0].net_id == 4294967296 + 7)
+    // Empty delta header: 32+32+1+32+16+16 = 129 bits = 17 bytes.
+    assert(pkt.len == 17)
+    // Also verify base with already-masked net_id=7 matches curr with net_id=2^32+7 without spurious remove+spawn.
+    $base_masked := nxnet.new_world_snapshot(1, 0)
+    base_masked.entities.push(nxnet.default_entity_state(7, 1, 0, fm.vec3(1.0, 2.0, 3.0)))
+    pkt_m := nxnet.encode_snapshot_delta(&curr, &base_masked, true, &bounds) >>>
+    out_m := nxnet.decode_snapshot_delta(&pkt_m, &base_masked, &bounds) >>>
+    assert(out_m.entities.len == 1 && out_m.entities[0].net_id == 7)
+    assert(pkt_m.len == 17)
+    // Verify position mutation on >32-bit net_id updates baseline entity in place instead of appending a duplicate.
+    $curr_moved := nxnet.new_world_snapshot(3, 0)
+    curr_moved.entities.push(nxnet.default_entity_state(4294967296 + 7, 1, 0, fm.vec3(5.0, 2.0, 3.0)))
+    pkt_mv := nxnet.encode_snapshot_delta(&curr_moved, &base, true, &bounds) >>>
+    out_mv := nxnet.decode_snapshot_delta(&pkt_mv, &base, &bounds) >>>
+    assert(out_mv.entities.len == 1 && math.abs(out_mv.entities[0].position.x - 5.0) < 0.05)
+    << 0
+}
+
 fn run() int {
     test_file_snapshot_roundtrip() >>>
     test_scenetree_rename_and_counts() >>>
@@ -236,6 +353,11 @@ fn run() int {
     test_asset_server_dedup_and_stat_hot_reload() >>>
     test_wav_adpcm_roundtrip() >>>
     test_networking_peer_reclamation() >>>
+    test_vec2_normalized_safety() >>>
+    test_tween_completed_value_survives_spawn() >>>
+    test_dds_fourcc_and_caps2_guards() >>>
+    test_eac_alpha_table_and_zero_mult() >>>
+    test_replication_32bit_net_id_masking() >>>
     println("PASS: engine audit regression checks")
     << 0
 }

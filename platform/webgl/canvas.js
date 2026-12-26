@@ -345,12 +345,21 @@ class WebGLCanvas {
         const next = source || null;
         if (this._backdropSource === next) return;
         this._backdropSource = next;
+        if (!next && this.backdropTexture && this.gl && !this.isContextLost()) {
+            try { this.gl.deleteTexture(this.backdropTexture); } catch (_e) {}
+            this.backdropTexture = null;
+        }
         this._backdropDirty = Boolean(next);
     }
 
     setOverlay(source) {
         if (this.mesh) return;
-        this._overlaySource = source || null;
+        const next = source || null;
+        this._overlaySource = next;
+        if (!next && this.overlayTexture && this.gl && !this.isContextLost()) {
+            try { this.gl.deleteTexture(this.overlayTexture); } catch (_e) {}
+            this.overlayTexture = null;
+        }
         this._overlayDirty = Boolean(this._overlaySource);
     }
 
@@ -784,15 +793,30 @@ function playNx2dStream(ctx, packet, imageSlots) {
     const end = 8 + payloadLen;
 
     let off = 8;
+    let saveDepth = 0;
+    const unwind = (ok) => {
+        while (saveDepth > 0) {
+            ctx.restore();
+            saveDepth -= 1;
+        }
+        return ok;
+    };
+    const ok = (() => {
     while (off < end) {
         const op = packet[off];
         off += 1;
         switch (op) {
         case 0x01:
             ctx.save();
+            saveDepth += 1;
             break;
         case 0x02:
-            ctx.restore();
+            if (saveDepth > 0) {
+                ctx.restore();
+                saveDepth -= 1;
+            } else {
+                ctx.restore();
+            }
             break;
         case 0x03: {
             if (off + 24 > end) return false;
@@ -1149,10 +1173,12 @@ function playNx2dStream(ctx, packet, imageSlots) {
             break;
         }
         default:
-            return true;
+            return false;
         }
     }
     return true;
+    })();
+    return unwind(ok);
 }
 
 function _ensureNxa1Noise(audioCtx, holder, kind) {

@@ -99,6 +99,11 @@ fn clone_comb_bank(src &CombBank) CombBank {
     $offsets := []int{}
     $lp := []f64{}
     $buf := []f64{}
+    sizes.reserve(src.sizes.len)
+    cursors.reserve(src.cursors.len)
+    offsets.reserve(src.offsets.len)
+    lp.reserve(src.lp.len)
+    buf.reserve(src.buf.len)
     for v in src.sizes { sizes.push(v) }
     for v in src.cursors { cursors.push(v) }
     for v in src.offsets { offsets.push(v) }
@@ -186,6 +191,11 @@ fn clone_limiter_state(src &LimiterState) LimiterState {
     $pk := []f64{}
     $ds := []int{}
     $dv := []f64{}
+    bl.reserve(src.la_buf_l.len)
+    br.reserve(src.la_buf_r.len)
+    pk.reserve(src.la_pk.len)
+    ds.reserve(src.deq_step.len)
+    dv.reserve(src.deq_val.len)
     for v in src.la_buf_l { bl.push(v) }
     for v in src.la_buf_r { br.push(v) }
     for v in src.la_pk { pk.push(v) }
@@ -271,6 +281,8 @@ fn clone_bus_dsp(src &BusDsp) BusDsp {
     }
     $bl := []f64{}
     $br := []f64{}
+    bl.reserve(src.delay.buf_l.len)
+    br.reserve(src.delay.buf_r.len)
     for v in src.delay.buf_l { bl.push(v) }
     for v in src.delay.buf_r { br.push(v) }
     << BusDsp{
