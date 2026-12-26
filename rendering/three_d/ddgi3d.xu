@@ -214,28 +214,52 @@ pub fn (vol $&DdgiVolume3D) upload_scene(device &Device3D, scene &DdgiScene3D) i
     dev := device.gpu_device() >>>
     packed := build_packed_bvh(scene) >>>
 
+    $old_bytes := 0
     for i in 0:vol.scene_buffers.len {
-        b := $&vol.scene_buffers[i]
-        b.close() >>>
+        old_bytes += vol.scene_buffers[i].size_bytes()
     }
-    vol.scene_buffers = []gpu.Buffer{}
-
     need := packed.node_bytes.len + packed.tri_bytes.len + packed.mat_bytes.len
     stats := dev.stats() >>>
-    if stats.buffer_count + 3 > 1024 || need > 67108864 - stats.buffer_bytes {
+    if stats.buffer_count + 3 - vol.scene_buffers.len > 1024 || need - old_bytes > 67108864 - stats.buffer_bytes {
         >> errors.new("nexus DDGI: scene BVH exceeds buffer count or 64 MiB VRAM budget")
     }
 
     $b_nodes := dev.buffer(packed.node_bytes.len, gpu.BUFFER_COMPUTE_STORAGE_READ) >>>
-    $b_tris := dev.buffer(packed.tri_bytes.len, gpu.BUFFER_COMPUTE_STORAGE_READ) >>>
-    $b_mats := dev.buffer(packed.mat_bytes.len, gpu.BUFFER_COMPUTE_STORAGE_READ) >>>
-    $un := dev.upload(&b_nodes, 0, &packed.node_bytes) >>>
+    $b_tris := dev.buffer(packed.tri_bytes.len, gpu.BUFFER_COMPUTE_STORAGE_READ) >>> (err) {
+        _ := b_nodes.close()
+        >> err
+    }
+    $b_mats := dev.buffer(packed.mat_bytes.len, gpu.BUFFER_COMPUTE_STORAGE_READ) >>> (err) {
+        _ := b_tris.close()
+        _ := b_nodes.close()
+        >> err
+    }
+    $un := dev.upload(&b_nodes, 0, &packed.node_bytes) >>> (err) {
+        _ := b_mats.close()
+        _ := b_tris.close()
+        _ := b_nodes.close()
+        >> err
+    }
     un.close() >>>
-    $ut := dev.upload(&b_tris, 0, &packed.tri_bytes) >>>
+    $ut := dev.upload(&b_tris, 0, &packed.tri_bytes) >>> (err) {
+        _ := b_mats.close()
+        _ := b_tris.close()
+        _ := b_nodes.close()
+        >> err
+    }
     ut.close() >>>
-    $um := dev.upload(&b_mats, 0, &packed.mat_bytes) >>>
+    $um := dev.upload(&b_mats, 0, &packed.mat_bytes) >>> (err) {
+        _ := b_mats.close()
+        _ := b_tris.close()
+        _ := b_nodes.close()
+        >> err
+    }
     um.close() >>>
 
+    for i in 0:vol.scene_buffers.len {
+        b := $&vol.scene_buffers[i]
+        b.close() >>>
+    }
     vol.scene_buffers = [b_nodes, b_tris, b_mats]
     vol.bvh_node_count = packed.node_count
     vol.tri_count = packed.tri_count
@@ -408,6 +432,9 @@ fn (vol $&DdgiVolume3D) record_update_passes(dev_ref DeviceRef3D, enc $&gpu.Comm
     }
     if clustered.closed || !clustered.owner.matches_ref(&dev_ref) || !clustered.ready {
         >> errors.new("nexus DDGI: update requires binned ClusteredRenderer3D")
+    }
+    if vol.scene_buffers.len < 3 {
+        >> errors.new("nexus DDGI: scene BVH buffers are not uploaded")
     }
 
     rot := frame_rotation_rows(vol.frame_index)

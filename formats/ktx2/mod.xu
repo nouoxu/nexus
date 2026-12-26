@@ -168,6 +168,7 @@ pub fn decode_ktx2_bytes(raw &[]u8) images.CompressedTextureData {
     fmt := vk_to_ktx2_format(vk) >>>
     width := get_u32_le_b(raw, 20)
     height := get_u32_le_b(raw, 24)
+    depth := get_u32_le_b(raw, 28)
     layers := get_u32_le_b(raw, 32)
     faces := get_u32_le_b(raw, 36)
     $levels := get_u32_le_b(raw, 40)
@@ -175,7 +176,7 @@ pub fn decode_ktx2_bytes(raw &[]u8) images.CompressedTextureData {
     if width < 1 || height < 1 || width > images.MAX_DIMENSION || height > images.MAX_DIMENSION || width * height > images.MAX_PIXELS {
         >> errors.new("nexus ktx2: invalid KTX2 texture dimensions")
     }
-    if layers > 1 || faces != 1 {
+    if depth > 1 || layers > 1 || faces != 1 {
         >> errors.new("nexus ktx2: only 2D single-layer single-face KTX2 textures are supported")
     }
     if supercomp != 0 {
@@ -197,7 +198,7 @@ pub fn decode_ktx2_bytes(raw &[]u8) images.CompressedTextureData {
         boff := get_u64_le_b(raw, idx_off)
         blen := get_u64_le_b(raw, idx_off + 8)
         need := images.compressed_mip_level_bytes(fmt, cw, ch) >>>
-        if blen != need || boff < KTX2_HEADER_BYTES + levels * KTX2_LEVEL_INDEX_BYTES || boff + blen > raw.len {
+        if blen != need || blen < 0 || blen > raw.len || boff < KTX2_HEADER_BYTES + levels * KTX2_LEVEL_INDEX_BYTES || boff > raw.len - blen {
             >> errors.new("nexus ktx2: level payload out of bounds or size mismatch")
         }
         $buf := []u8{}

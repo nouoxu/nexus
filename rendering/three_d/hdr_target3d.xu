@@ -170,12 +170,19 @@ fn hdr_allocate_textures(dev &gpu.Device, w int, h int) []gpu.Texture {
         format: layout.RGBA16_FLOAT,
         width: w, height: h, levels: 1,
         usage: gpu.TEXTURE_COLOR_TARGET | gpu.TEXTURE_SAMPLED | gpu.TEXTURE_COMPUTE_STORAGE_WRITE
-    }) >>>
+    }) >>> (err) {
+        _ := hdr_col.close()
+        >> err
+    }
     $depth_tex := dev.texture_2d(gpu.Texture2DDesc{
         format: layout.DEPTH32_FLOAT,
         width: w, height: h, levels: 1,
         usage: gpu.TEXTURE_DEPTH_TARGET | gpu.TEXTURE_SAMPLED
-    }) >>>
+    }) >>> (err) {
+        _ := norm_rough.close()
+        _ := hdr_col.close()
+        >> err
+    }
     << [hdr_col, norm_rough, depth_tex]
 }
 
@@ -461,11 +468,12 @@ pub fn (hdr $&HdrTarget3D) resize(device &Device3D, w int, h int) int {
     check_rt_vram_budget(device, 0, needed - old_bytes,
         "nexus 3D: HDR MRT target exceeds texture count or 256 MiB RT VRAM budget") >>>
 
+    next_textures := hdr_allocate_textures(dev, w, h) >>>
     for i in 0:hdr.textures.len {
         t := $&hdr.textures[i]
         t.close() >>>
     }
-    hdr.textures = hdr_allocate_textures(dev, w, h) >>>
+    hdr.textures = next_textures
     nb := sum_texture_bytes(&hdr.textures)
     nc := hdr.textures.len
     if hdr.rt_budget.len > 0 {

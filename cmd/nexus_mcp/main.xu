@@ -125,6 +125,7 @@ fn handle_jsonrpc_message(raw &string) string {
 
 struct StdioReader {
     buf string
+    framed bool
 }
 
 fn find_header_end(buf &string) int {
@@ -144,39 +145,98 @@ fn parse_clen(s &string) int {
     }
 }
 
+fn parse_header_content_length(hdr &string) int {
+    lines := strings.split(hdr, "\r\n")
+    for li in 0:lines.len {
+        line := lines[li]
+        low := strings.to_lower(&line)
+        if strings.has_prefix(&low, "content-length:") {
+            colon := strings.index_byte(&line, 58)
+            if colon >= 0 {
+                len_s := strings.trim_space(&(line[colon + 1:line.len]))
+                << parse_clen(&len_s)
+            }
+        }
+    }
+    << -2
+}
+
+fn (r $&StdioReader) discard_bytes(count int) bool {
+    $left := count
+    if r.buf.len >= left {
+        r.buf = r.buf[left:r.buf.len]
+        << true
+    }
+    left -= r.buf.len
+    r.buf = ""
+    while left > 0 {
+        $want := left
+        if want > 65536 { want = 65536 }
+        chunk := os_fd_read(0, want) >>> (err) {
+            _ := err
+            << false
+        }
+        if chunk.len == 0 { << false }
+        left -= chunk.len
+    }
+    << true
+}
+
 fn (r $&StdioReader) read_message() string {
     while true {
         trimmed := strings.trim_left(&r.buf, " \t\r\n")
         if trimmed.len != r.buf.len {
             r.buf = trimmed
         }
-        if strings.has_prefix(&r.buf, "Content-Length:") || strings.has_prefix(&r.buf, "content-length:") {
+        low_head := strings.to_lower(&r.buf)
+        is_hdr := strings.has_prefix(&low_head, "content-length:") || strings.has_prefix(&low_head, "content-type:")
+        if is_hdr {
             hdr_end := find_header_end(&r.buf)
             if hdr_end >= 0 {
                 hdr := r.buf[0:hdr_end]
-                colon := strings.index_byte(&hdr, 58)
-                len_s := strings.trim_space(&(hdr[colon + 1:hdr.len]))
-                clen := parse_clen(&len_s)
+                clen := parse_header_content_length(&hdr)
+                r.buf = r.buf[hdr_end + 4:r.buf.len]
                 if clen < 0 || clen > 16777216 {
-                    r.buf = r.buf[hdr_end + 4:r.buf.len]
+                    if clen > 16777216 { _ := r.discard_bytes(clen) }
                     ->
                 }
-                need := hdr_end + 4 + clen
-                while r.buf.len < need {
-                    chunk := os_fd_read(0, 4096) >>> (err) {
+                r.framed = true
+                if r.buf.len >= clen {
+                    body := r.buf[0:clen]
+                    r.buf = r.buf[clen:r.buf.len]
+                    << body
+                }
+                $parts := []string{}
+                $have := r.buf.len
+                if r.buf.len > 0 {
+                    parts.push(r.buf + "")
+                    r.buf = ""
+                }
+                while have < clen {
+                    $want := clen - have
+                    if want > 65536 { want = 65536 }
+                    chunk := os_fd_read(0, want) >>> (err) {
                         _ := err
                         << ""
                     }
                     if chunk.len == 0 { << "" }
-                    r.buf = r.buf + chunk
+                    if chunk.len >= want {
+                        parts.push(chunk[0:want])
+                        if chunk.len > want {
+                            r.buf = chunk[want:chunk.len]
+                        }
+                        have = clen
+                    } else {
+                        parts.push(chunk)
+                        have += chunk.len
+                    }
                 }
-                body := r.buf[hdr_end + 4:need]
-                r.buf = r.buf[need:r.buf.len]
-                << body
+                << strings.join(parts, "")
             }
         } else {
             nl := strings.index_byte(&r.buf, 10)
             if nl >= 0 {
+                r.framed = false
                 line := strings.trim_space(&(r.buf[0:nl]))
                 r.buf = r.buf[nl + 1:r.buf.len]
                 if line.len > 0 { << line }
@@ -192,7 +252,11 @@ fn (r $&StdioReader) read_message() string {
             r.buf = ""
             << last
         }
-        r.buf = r.buf + chunk
+        if r.buf.len == 0 {
+            r.buf = chunk
+        } else {
+            r.buf = r.buf + chunk
+        }
     }
     << ""
 }
@@ -242,13 +306,21 @@ fn run() int {
         }
     }
 
-    $reader := StdioReader{buf: ""}
+    $reader := StdioReader{buf: "", framed: false}
     while true {
         msg := reader.read_message()
         if msg.len == 0 { <- }
         resp := handle_jsonrpc_message(&msg)
         if resp.len > 0 {
-            println(resp)
+            if reader.framed {
+                framed_out := "Content-Length: " + str(resp.len) + "\r\n\r\n" + resp
+                _ := os_fd_write(1, framed_out) >>> (err) {
+                    _ := err
+                    << 0
+                }
+            } else {
+                println(resp)
+            }
         }
     }
     << 0

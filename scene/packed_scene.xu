@@ -28,7 +28,20 @@ struct PackedNode {
 pub struct PackedScene { nodes []PackedNode }
 pub fn pack_scene(tree &SceneTree, root int) PackedScene {
     tree.editable(root) >>>
-    ids := tree.subtree(root) >>>
+    raw_ids := tree.subtree(root) >>>
+    $ids := []int{}
+    ids.reserve(raw_ids.len)
+    $skip_pending := []bool{}
+    skip_pending.resize_zero(tree.slots.len)
+    for i in 0:raw_ids.len {
+        idx := tree.index(raw_ids[i]) >>>
+        p := tree.slots[idx].parent
+        if tree.slots[idx].pending_free || (i > 0 && p >= 0 && skip_pending[p]) {
+            skip_pending[idx] = true
+            ->
+        }
+        ids.push(raw_ids[i])
+    }
     if ids.len > 4096 { >> errors.new("nexus: packed scene exceeds 4096 nodes") }
     $slot_to_order := []int{}
     slot_to_order.resize_zero(tree.slots.len)

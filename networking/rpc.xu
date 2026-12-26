@@ -289,8 +289,19 @@ pub fn (rl $&PeerRateLimiter) allow(peer_id int, cost f64) bool {
     if rl.peer_to_idx.has(peer_id) {
         idx = rl.peer_to_idx[peer_id]
     } else {
-        idx = rl.buckets.len
-        rl.buckets.push(PeerBucket{peer_id: peer_id, active: true, tokens: rl.capacity})
+        for i in 0:rl.buckets.len {
+            if !rl.buckets[i].active {
+                idx = i
+                rl.buckets[i].peer_id = peer_id
+                rl.buckets[i].active = true
+                rl.buckets[i].tokens = rl.capacity
+                <-
+            }
+        }
+        if idx < 0 {
+            idx = rl.buckets.len
+            rl.buckets.push(PeerBucket{peer_id: peer_id, active: true, tokens: rl.capacity})
+        }
         rl.peer_to_idx[peer_id] = idx
     }
     if !rl.buckets[idx].active {
@@ -316,6 +327,8 @@ pub fn (rl $&PeerRateLimiter) remove_peer(peer_id int) {
     idx := rl.peer_to_idx[peer_id]
     rl.buckets[idx].active = false
     rl.buckets[idx].tokens = rl.capacity
+    m := $&rl.peer_to_idx
+    m.delete(peer_id)
 }
 
 struct HeartbeatEntry {
@@ -358,6 +371,13 @@ pub fn (ht $&PeerHeartbeatTracker) touch(peer_id int) {
         ht.peers[idx].silence_s = 0.0
         <<
     }
+    for i in 0:ht.peers.len {
+        if !ht.peers[i].active {
+            ht.peers[i] = HeartbeatEntry{peer_id: peer_id, active: true, silence_s: 0.0}
+            ht.peer_to_idx[peer_id] = i
+            <<
+        }
+    }
     idx := ht.peers.len
     ht.peers.push(HeartbeatEntry{peer_id: peer_id, active: true, silence_s: 0.0})
     ht.peer_to_idx[peer_id] = idx
@@ -368,6 +388,8 @@ pub fn (ht $&PeerHeartbeatTracker) remove_peer(peer_id int) {
     idx := ht.peer_to_idx[peer_id]
     ht.peers[idx].active = false
     ht.peers[idx].silence_s = 0.0
+    m := $&ht.peer_to_idx
+    m.delete(peer_id)
 }
 
 pub fn (ht &PeerHeartbeatTracker) silence(peer_id int) f64 {

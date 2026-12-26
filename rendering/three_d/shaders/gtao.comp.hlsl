@@ -209,11 +209,11 @@ void main(uint3 dispatch_id : SV_DispatchThreadID) {
         float h2 = -acos(clamp(max_cos2, -1.0, 1.0));
         h1 = n_angle + min(h1 - n_angle, HALF_PI);
         h2 = n_angle + max(h2 - n_angle, -HALF_PI);
-        float slice_vis = clamp(integrate_arc(h1, h2, n_angle), 0.0, 1.0);
+        float slice_vis = max(integrate_arc(h1, h2, n_angle), 0.0);
         vis_sum += slice_vis * n_proj_len;
 
         float2 bv = integrate_bent_wedge(h1, h2, n_angle);
-        bent_sum += (tangent * bv.x + V * bv.y) * n_proj_len + plane_normal * (n_out * HALF_PI * slice_vis);
+        bent_sum += (tangent * bv.x + V * bv.y) * n_proj_len + plane_normal * (n_out * HALF_PI * min(slice_vis, 1.0));
     }
 
     float ao = clamp(vis_sum / float(SLICES), 0.0, 1.0);

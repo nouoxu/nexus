@@ -256,10 +256,11 @@ pub fn (mesh &SkinnedMesh3D) reference() MeshRef3D {
 fn (mesh $&SkinnedMesh3D) prepare_pose_upload(
     device &Device3D,
     pipeline &SkinPipeline3D,
-    palette &[]fm.Mat4
+    palette &[]fm.Mat4,
+    require_inactive bool
 ) fm.Aabb3 {
     device.alive() >>>
-    if device.active { >> errors.new("nexus 3D: skinning pose dispatch must run before device.begin") }
+    if require_inactive && device.active { >> errors.new("nexus 3D: skinning pose dispatch must run before device.begin") }
     if mesh.closed || pipeline.closed || !mesh.owner.matches(device) || !pipeline.owner.matches(device) {
         >> errors.new("nexus 3D: closed or foreign skinned mesh or pipeline")
     }
@@ -319,7 +320,7 @@ fn (mesh &SkinnedMesh3D) record_pose_dispatch(enc $&gpu.CommandEncoder, pipeline
 }
 
 pub fn (mesh $&SkinnedMesh3D) pose(device &Device3D, pipeline &SkinPipeline3D, palette &[]fm.Mat4) MeshRef3D {
-    new_bounds := mesh.prepare_pose_upload(device, pipeline, palette) >>>
+    new_bounds := mesh.prepare_pose_upload(device, pipeline, palette, true) >>>
     dev := device.gpu_device() >>>
     $enc := dev.command_encoder() >>>
     mesh.record_pose_dispatch($&enc, pipeline) >>>
@@ -330,7 +331,7 @@ pub fn (mesh $&SkinnedMesh3D) pose(device &Device3D, pipeline &SkinPipeline3D, p
 }
 
 pub fn (mesh $&SkinnedMesh3D) pose_graph(device $&Device3D, pipeline &SkinPipeline3D, palette &[]fm.Mat4) MeshRef3D {
-    new_bounds := mesh.prepare_pose_upload(device, pipeline, palette) >>>
+    new_bounds := mesh.prepare_pose_upload(device, pipeline, palette, false) >>>
     enc := acquire_graph_encoder(device) >>>
     mesh.record_pose_dispatch(enc, pipeline) >>>
     device.graph_pass_count += 1

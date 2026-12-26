@@ -26,17 +26,41 @@ fn read_at(file &os.File, offset int, count int) string {
 }
 pub fn open_wav_reader(path string) WavReader {
     $file := os.open(path) >>>
-    extent := file.seek(0, os.SEEK_END) >>>
-    header := read_at(&file, 0, 12) >>>
-    $parser := wav.begin_layout(&header, extent) >>>
+    extent := file.seek(0, os.SEEK_END) >>> (err) {
+        _ := file.close()
+        >> err
+    }
+    header := read_at(&file, 0, 12) >>> (err) {
+        _ := file.close()
+        >> err
+    }
+    $parser := wav.begin_layout(&header, extent) >>> (err) {
+        _ := file.close()
+        >> err
+    }
     while !parser.done() {
         position := parser.position()
-        chunk := read_at(&file, position, 8) >>>
-        required := parser.format_bytes(&chunk) >>>
-        payload := read_at(&file, position + 8, required) >>>
-        parser.accept(&chunk, &payload) >>>
+        chunk := read_at(&file, position, 8) >>> (err) {
+            _ := file.close()
+            >> err
+        }
+        required := parser.format_bytes(&chunk) >>> (err) {
+            _ := file.close()
+            >> err
+        }
+        payload := read_at(&file, position + 8, required) >>> (err) {
+            _ := file.close()
+            >> err
+        }
+        parser.accept(&chunk, &payload) >>> (err) {
+            _ := file.close()
+            >> err
+        }
     }
-    layout := parser.finish() >>>
+    layout := parser.finish() >>> (err) {
+        _ := file.close()
+        >> err
+    }
     if layout.encoding_tag() == wav.ENCODING_IMA_ADPCM {
         file.close() >>>
         >> errors.new("nexus WAV stream: compressed IMA ADPCM must be loaded via load_wav")

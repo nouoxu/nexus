@@ -140,15 +140,18 @@ pub fn (s &StaticColliderSet3D) raycast(
         rhits := s.ramp_bvh.query_ray(origin, motion)
         for ri in rhits {
             if (s.ramps[ri].layer & mask) == 0 { -> }
-            rh := raycast_aabb_norm(origin, ndir, best.distance, s.ramps[ri].bounds)
-            if rh.hit && rh.distance < best.distance {
-                best = StaticRayHit3D{
-                    hit: true,
-                    distance: rh.distance,
-                    point: rh.point,
-                    normal: rh.normal,
-                    is_triangle: false,
-                    index: ri
+            rh := ray_ramp_cast(origin, ndir, best.distance, s.ramps[ri])
+            if rh.hit {
+                d_hit := rh.time * best.distance
+                if d_hit < best.distance {
+                    best = StaticRayHit3D{
+                        hit: true,
+                        distance: d_hit,
+                        point: origin.add(ndir.scaled(d_hit)),
+                        normal: rh.normal,
+                        is_triangle: false,
+                        index: ri
+                    }
                 }
             }
         }

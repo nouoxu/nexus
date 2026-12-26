@@ -823,6 +823,24 @@ pub fn (dbg $&ScriptDebugger) debug_physics_tick_with_host_reply(
     }
     mod_ref := &mod_copy
     inst.set_tracing(true)
+    ev := dbg.debug_physics_tick_traced(scripts, tree, id, index, node_id, mod_ref, was_stepping, delta, axis, host_reply)
+    scripts.slots[index].script.machine.set_tracing(false)
+    << ev
+}
+
+fn (dbg $&ScriptDebugger) debug_physics_tick_traced(
+    scripts $&SceneScripts,
+    tree &nexus.SceneTree,
+    id int,
+    index int,
+    node_id int,
+    mod_ref &bc.Module,
+    was_stepping bool,
+    delta f64,
+    axis f64,
+    host_reply f64
+) DebugPauseEvent {
+    inst := $&scripts.slots[index].script.machine
     pidx := mod_ref.primary_index()
     $primary_name := ""
     $primary_entry := 0

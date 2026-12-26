@@ -278,7 +278,19 @@ pub fn (tree $&SceneTree) rename(id int, new_name string) int {
     } else {
         tree.check_name(parent, &new_name, index) >>>
     }
-    tree.slots[index].name = new_name + ""
+    old_name := tree.slots[index].name + ""
+    next_name := new_name + ""
+    tree.slots[index].name = next_name + ""
+    if parent >= 0 {
+        mid := tree.slots[parent].child_map_id
+        if mid >= 0 && mid < tree.child_maps.len {
+            if tree.child_maps[mid].has(old_name) && tree.child_maps[mid][old_name] == index {
+                cm := $&tree.child_maps[mid]
+                cm.delete(old_name)
+            }
+            tree.child_maps[mid][next_name] = index
+        }
+    }
     << 0
 }
 
@@ -295,13 +307,7 @@ pub fn (tree &SceneTree) children(id int) []int {
 
 pub fn (tree &SceneTree) child_count(id int) int {
     index := tree.index(id) >>>
-    $n := 0
-    $child := tree.slots[index].first_child
-    while child >= 0 {
-        n += 1
-        child = tree.slots[child].next
-    }
-    << n
+    << tree.slots[index].child_count
 }
 
 pub fn (tree &SceneTree) node_path(id int) string {
@@ -344,11 +350,7 @@ pub fn (tree &SceneTree) find_nodes_by_name(root_id int, name string) []int {
 }
 
 pub fn (tree &SceneTree) live_node_count() int {
-    $n := 0
-    for s in tree.slots {
-        if s.alive { n += 1 }
-    }
-    << n
+    << tree.live_count
 }
 
 pub fn (tree $&SceneTree) duplicate_subtree(id int, parent_id int, new_name string) int {

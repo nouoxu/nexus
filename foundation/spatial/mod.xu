@@ -4,6 +4,8 @@ fm #"github.com/xulang-org/nexus/foundation/math"
 #errors
 #math
 
+const MAX_HASH_SPAN_CELLS = 64
+
 pub struct SpatialMatch2D {
     pub id int
     pub dist_sq f64
@@ -106,6 +108,8 @@ fn (h &SpatialHash2D) cell_range(bounds fm.Rect2) CellRange2D {
     $cy1 := cymax
     if cx1 < cxmin { cx1 = cxmin }
     if cy1 < cymin { cy1 = cymin }
+    if cx1 - cxmin > MAX_HASH_SPAN_CELLS { cx1 = cxmin + MAX_HASH_SPAN_CELLS }
+    if cy1 - cymin > MAX_HASH_SPAN_CELLS { cy1 = cymin + MAX_HASH_SPAN_CELLS }
     << CellRange2D{min_x: cxmin, min_y: cymin, max_x: cx1, max_y: cy1}
 }
 
@@ -461,6 +465,9 @@ fn (h &SpatialHash3D) cell_range(bounds fm.Aabb3) CellRange3D {
     if cx1 < cxmin { cx1 = cxmin }
     if cy1 < cymin { cy1 = cymin }
     if cz1 < czmin { cz1 = czmin }
+    if cx1 - cxmin > MAX_HASH_SPAN_CELLS { cx1 = cxmin + MAX_HASH_SPAN_CELLS }
+    if cy1 - cymin > MAX_HASH_SPAN_CELLS { cy1 = cymin + MAX_HASH_SPAN_CELLS }
+    if cz1 - czmin > MAX_HASH_SPAN_CELLS { cz1 = czmin + MAX_HASH_SPAN_CELLS }
     << CellRange3D{min_x: cxmin, min_y: cymin, min_z: czmin, max_x: cx1, max_y: cy1, max_z: cz1}
 }
 

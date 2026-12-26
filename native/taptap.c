@@ -243,9 +243,11 @@ static xu_int read_str_via(fn_t_str_out fn, const xu_u8_span_mut *out, const cha
     if (!require_init()) return -1;
     if (!out || !out->data || out->len <= 0) return fail("invalid output span");
     char buf[512];
-    buf[0] = '\0';
+    memset(buf, 0, sizeof(buf));
     int raw_len = fn ? fn(buf, (int)sizeof(buf)) : snprintf(buf, sizeof(buf), "%s", fallback);
     if (raw_len < 0) return fail("taptap driver string query failed");
+    if (fn && raw_len < (int)sizeof(buf)) buf[raw_len] = '\0';
+    buf[sizeof(buf) - 1] = '\0';
     size_t slen = strnlen(buf, sizeof(buf));
     size_t n = slen < (size_t)out->len ? slen : (size_t)out->len;
     if (n > 0) memcpy(out->data, buf, n);
@@ -274,7 +276,14 @@ xu_int API(restart_if_necessary)(const xu_u8_span *client_id) {
 }
 
 xu_int API(init)(const xu_u8_span *client_id, const xu_u8_span *client_token, xu_int region, xu_int target_platform) {
+    if (initialized && p_shutdown) {
+        p_shutdown();
+        initialized = false;
+    }
     if (!load_taptap()) return -1;
+    if (region < INT32_MIN || region > INT32_MAX || target_platform < INT32_MIN || target_platform > INT32_MAX) {
+        return fail("taptap init enum out of range");
+    }
     char cid[128], ctok[256];
     if (!copy_cstr(client_id, cid, sizeof(cid)) || !copy_cstr(client_token, ctok, sizeof(ctok))) return -1;
     if (p_init(cid, ctok, (int)region, (int)target_platform) != 0) {
@@ -287,6 +296,7 @@ xu_int API(init)(const xu_u8_span *client_id, const xu_u8_span *client_token, xu
 xu_int API(shutdown)(void) {
     if (initialized && p_shutdown) p_shutdown();
     initialized = false;
+    unload_taptap();
     return 0;
 }
 
@@ -352,21 +362,21 @@ xu_int API(compliance_status)(void) {
 
 xu_int API(compliance_check_payment)(xu_int amount_cents) {
     if (!require_init()) return -1;
-    if (amount_cents <= 0) return fail("payment amount must be positive");
-    if (!p_comp_chk_pay) return 0;
+    if (amount_cents <= 0 || amount_cents > INT32_MAX) return fail("payment amount out of range");
+    if (!p_comp_chk_pay) return fail("driver missing compliance payment check");
     return p_comp_chk_pay((int)amount_cents) == 0 ? 0 : fail("payment rejected by compliance limit");
 }
 
 xu_int API(compliance_submit_payment)(xu_int amount_cents) {
     if (!require_init()) return -1;
-    if (amount_cents <= 0) return fail("payment amount must be positive");
-    if (!p_comp_sub_pay) return 0;
+    if (amount_cents <= 0 || amount_cents > INT32_MAX) return fail("payment amount out of range");
+    if (!p_comp_sub_pay) return fail("driver missing compliance submit payment");
     return p_comp_sub_pay((int)amount_cents) == 0 ? 0 : fail("compliance submit payment failed");
 }
 
 xu_int API(verify_license)(void) {
     if (!require_init()) return -1;
-    return (!p_verify_license || p_verify_license() != 0) ? 1 : 0;
+    return (p_verify_license && p_verify_license() != 0) ? 1 : 0;
 }
 
 xu_int API(has_dlc)(const xu_u8_span *sku) {
@@ -394,6 +404,9 @@ xu_int API(unlock_achievement)(const xu_u8_span *id) {
 
 xu_int API(increment_achievement)(const xu_u8_span *id, xu_int steps, xu_int max_steps) {
     if (!require_init()) return -1;
+    if (steps < 0 || steps > INT32_MAX || max_steps < 0 || max_steps > INT32_MAX) {
+        return fail("achievement steps out of range");
+    }
     char buf[128];
     if (!copy_cstr(id, buf, sizeof(buf))) return -1;
     if (!p_inc_ach) return 0;
@@ -411,7 +424,7 @@ xu_int API(cloud_write)(const xu_u8_span *name, const xu_u8_span *summary, const
     if (!require_init()) return -1;
     char nbuf[192], sbuf[256];
     if (!copy_cstr(name, nbuf, sizeof(nbuf)) || !copy_cstr(summary, sbuf, sizeof(sbuf))) return -1;
-    if (!data || data->len < 0 || data->len > 10 * 1024 * 1024) return fail("invalid cloudsave payload");
+    if (!data || data->len < 0 || data->len > 10 * 1024 * 1024 || (data->len > 0 && !data->data)) return fail("invalid cloudsave payload");
     if (!p_cloud_write) return fail("driver missing cloud_write");
     return p_cloud_write(nbuf, sbuf, data->data, (int)data->len) == 0 ? 0 : fail("cloud_write failed");
 }
@@ -445,6 +458,7 @@ xu_int API(cloud_delete)(const xu_u8_span *name) {
 
 xu_int API(leaderboard_submit)(const xu_u8_span *board_id, xu_int score) {
     if (!require_init()) return -1;
+    if (score < INT32_MIN || score > INT32_MAX) return fail("leaderboard score out of range");
     char bbuf[128];
     if (!copy_cstr(board_id, bbuf, sizeof(bbuf))) return -1;
     if (!p_lb_submit) return 0;

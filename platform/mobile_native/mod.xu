@@ -206,7 +206,7 @@ pub fn storage_get(key &string) string {
     if ffi.is_null(fp) { << "" }
     unsafe {
         ck := ffi.cstring(key)
-        buf := ffi.calloc(8192)
+        buf := ffi.calloc(8193)
         if ffi.is_null(ck) || ffi.is_null(buf) {
             if !ffi.is_null(ck) { ffi.free(ck) }
             if !ffi.is_null(buf) { ffi.free(buf) }
@@ -251,7 +251,7 @@ pub fn cloud_load() string {
     fp := sym(&"nexus_mobile_cloud_load")
     if ffi.is_null(fp) { << "" }
     unsafe {
-        buf := ffi.calloc(8192)
+        buf := ffi.calloc(8193)
         if ffi.is_null(buf) { << "" }
         n := int(c_mn_i32_pi(fp, buf, i32(8192)))
         $out := ""
@@ -453,7 +453,7 @@ pub fn font_measure(text &string, size_px f64, weight int) FontMetrics {
 
 pub fn font_rasterize(text &string, size_px f64, weight int, max_w int, max_h int) RasterGlyphs {
     fp := sym(&"nexus_font_rasterize")
-    if ffi.is_null(fp) || text.len == 0 || max_w <= 0 || max_h <= 0 {
+    if ffi.is_null(fp) || text.len == 0 || max_w <= 0 || max_h <= 0 || max_w > 4096 || max_h > 4096 {
         << RasterGlyphs{width: 0, height: 0, rgba: []u8{}, ok: false}
     }
     byte_cap := max_w * max_h * 4

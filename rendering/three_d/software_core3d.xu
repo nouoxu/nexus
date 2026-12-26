@@ -341,29 +341,31 @@ fn soft_ensure_color_luts(device $&Device3D) {
 }
 
 fn soft_lut1024(lut &[]f64, x f64) f64 {
-    if x <= 0.0 { << 0.0 }
+    if !(x > 0.0) { << 0.0 }
     if x >= 1.0 { << 1.0 }
     pos := x * 1024.0
     idx := int(pos)
+    if idx < 0 { << 0.0 }
     if idx >= 1024 { << 1.0 }
     frac := pos - f64(idx)
     << lut[idx] + (lut[idx + 1] - lut[idx]) * frac
 }
 
 fn soft_exp_neg_lut_eval(lut &[]f64, x f64) f64 {
-    if x <= 0.0 { << 1.0 }
+    if !(x > 0.0) { << 1.0 }
     if x >= 16.0 { << 0.0 }
     if lut.len != 1025 { << math.exp(-x) }
     pos := x * 64.0
     idx := int(pos)
+    if idx < 0 { << 1.0 }
     if idx >= 1024 { << lut[1024] }
     frac := pos - f64(idx)
     << lut[idx] + (lut[idx + 1] - lut[idx]) * frac
 }
 
 fn soft_fast_pow01(neg_ln_lut &[]f64, exp_lut &[]f64, x f64, p f64) f64 {
-    if x <= 0.0 { << 0.0 }
-    if x >= 1.0 || p <= 0.0 { << 1.0 }
+    if !(x > 0.0) { << 0.0 }
+    if x >= 1.0 || !(p > 0.0) { << 1.0 }
     if x <= 0.0009765625 {
         if p >= 2.31 && neg_ln_lut.len == 4097 { << 0.0 }
         << math.pow_f64(x, p)
@@ -371,6 +373,7 @@ fn soft_fast_pow01(neg_ln_lut &[]f64, exp_lut &[]f64, x f64, p f64) f64 {
     if neg_ln_lut.len != 4097 { << math.pow_f64(x, p) }
     pos := x * 4096.0
     idx := int(pos)
+    if idx < 0 { << 0.0 }
     if idx >= 4096 { << 1.0 }
     frac := pos - f64(idx)
     nln := neg_ln_lut[idx] + (neg_ln_lut[idx + 1] - neg_ln_lut[idx]) * frac
@@ -379,11 +382,12 @@ fn soft_fast_pow01(neg_ln_lut &[]f64, exp_lut &[]f64, x f64, p f64) f64 {
 
 fn soft_linear_to_srgb_lut(lut &[]f64, c f64) f64 {
     if lut.len != 4097 { << soft_linear_to_srgb(c) }
-    if c <= 0.0 { << 0.0 }
+    if !(c > 0.0) { << 0.0 }
     if c >= 1.0 { << 1.0 }
     if c <= 0.0031308 { << 12.92 * c }
     pos := c * 4096.0
     idx := int(pos)
+    if idx < 0 { << 0.0 }
     if idx >= 4096 { << 1.0 }
     frac := pos - f64(idx)
     << lut[idx] + (lut[idx + 1] - lut[idx]) * frac

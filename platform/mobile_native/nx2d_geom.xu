@@ -155,23 +155,26 @@ pub fn (p $&Nx2dPath) bezier_to(c1x f64, c1y f64, c2x f64, c2y f64, x f64, y f64
 }
 
 pub fn (p $&Nx2dPath) arc(cx f64, cy f64, r_raw f64, a0 f64, a1 f64, ccw bool) {
-    if r_raw <= 0.0001 { << }
+    if !(r_raw > 0.0001) || math.is_nan(a0) || math.is_inf(a0) || math.is_nan(a1) || math.is_inf(a1) { << }
     r := r_raw
     $delta := a1 - a0
+    if math.is_nan(delta) || math.is_inf(delta) { << }
     if math.abs(delta) >= 1e-9 {
         if ccw {
             if -delta >= NX2D_TAU {
                 delta = -NX2D_TAU
             } else {
-                while delta > 0.0 { delta -= NX2D_TAU }
-                while delta <= -NX2D_TAU { delta += NX2D_TAU }
+                delta = delta - math.ceil(delta / NX2D_TAU) * NX2D_TAU
+                if delta > 0.0 { delta -= NX2D_TAU }
+                if delta <= -NX2D_TAU { delta += NX2D_TAU }
             }
         } else {
             if delta >= NX2D_TAU {
                 delta = NX2D_TAU
             } else {
-                while delta < 0.0 { delta += NX2D_TAU }
-                while delta >= NX2D_TAU { delta -= NX2D_TAU }
+                delta = delta - math.floor(delta / NX2D_TAU) * NX2D_TAU
+                if delta < 0.0 { delta += NX2D_TAU }
+                if delta >= NX2D_TAU { delta -= NX2D_TAU }
             }
         }
     } else {

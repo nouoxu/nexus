@@ -358,7 +358,8 @@ pub fn (mgr $&StreamingManager3D) acquire_texture(
     path string, srgb bool, sampling ren.TextureSampling3D, priority f64
 ) int {
     if mgr.closed { >> errors.new("nexus streaming: manager is closed") }
-    k := "t:" + path + ":" + str(srgb) + ":" + str(sampling.mip_filter)
+    k := "t:" + path + ":" + str(srgb) + ":" + str(sampling.min_linear) + ":" + str(sampling.mag_linear) +
+        ":" + str(sampling.repeat_u) + ":" + str(sampling.repeat_v) + ":" + str(sampling.mip_filter)
     if mgr.key_to_handle.has(k) {
         h := mgr.key_to_handle[k]
         mgr.refcounts[h] += 1
@@ -621,6 +622,11 @@ fn (mgr $&StreamingManager3D) accept_mesh_msg(msg DecodedMeshMsg) int {
         mgr.entries[h].err = msg.err + ""
         << -1
     }
+    if msg.byte_size > mgr.config.max_resident_bytes {
+        mgr.entries[h].state = STREAM_STATE_FAILED
+        mgr.entries[h].err = "nexus streaming: decoded mesh exceeds max_resident_bytes"
+        << -1
+    }
     mgr.entries[h].state = STREAM_STATE_READY_CPU
     mgr.entries[h].byte_size = msg.byte_size
     box := mgr.entries[h].mesh_box
@@ -635,6 +641,11 @@ fn (mgr $&StreamingManager3D) accept_tex_msg(msg DecodedTextureMsg) int {
     if !msg.ok {
         mgr.entries[h].state = STREAM_STATE_FAILED
         mgr.entries[h].err = msg.err + ""
+        << -1
+    }
+    if msg.byte_size > mgr.config.max_resident_bytes {
+        mgr.entries[h].state = STREAM_STATE_FAILED
+        mgr.entries[h].err = "nexus streaming: decoded texture exceeds max_resident_bytes"
         << -1
     }
     mgr.entries[h].state = STREAM_STATE_READY_CPU
@@ -833,6 +844,21 @@ pub fn (mgr $&StreamingManager3D) shutdown() int {
             mgr.tex_alive[i] = false
         }
     }
+    for i in 0:mgr.entries.len {
+        mb := mgr.entries[i].mesh_box
+        select {
+            _ := <-mb {
+            }
+            else {}
+        }
+        tb := mgr.entries[i].tex_box
+        select {
+            _ := <-tb {
+            }
+            else {}
+        }
+    }
+    mgr.entries = []StreamEntry{}
     mgr.resident_meshes = []ren.Mesh3D{}
     mgr.resident_textures = []ren.Texture3D{}
     mgr.ready_handles = []int{}

@@ -225,7 +225,10 @@ fn (r $&FrameReader) read_line(first_line bool, authenticated bool, started int,
                 r.err_msg = "frame header line too long"
                 >> errors.new("frame header line too long")
             }
-            line := r.remainder[0:idx]
+            $line := r.remainder[0:idx]
+            if line.len > 0 && line[line.len - 1] == 13 {
+                line = line[0:line.len - 1]
+            }
             r.remainder = r.remainder[idx + 1:r.remainder.len]
             << line
         }
@@ -251,7 +254,19 @@ fn (r $&FrameReader) read_line(first_line bool, authenticated bool, started int,
 }
 
 fn (r $&FrameReader) read_bytes(count int, authenticated bool, started int, last_frame int, limits &ServerLimits) string {
-    while r.remainder.len < count {
+    if count <= 0 { << "" }
+    if r.remainder.len >= count {
+        body := r.remainder[0:count]
+        r.remainder = r.remainder[count:r.remainder.len]
+        << body
+    }
+    $chunks := []string{}
+    $have := r.remainder.len
+    if r.remainder.len > 0 {
+        chunks.push(r.remainder + "")
+        r.remainder = ""
+    }
+    while have < count {
         r.wait_readable(authenticated, started, last_frame, limits) >>>
         chunk := os.socket_read(r.fd, 4096) >>>
         if chunk.len == 0 {
@@ -260,11 +275,19 @@ fn (r $&FrameReader) read_bytes(count int, authenticated bool, started int, last
             >> errors.new("EOF inside frame")
         }
         r.last_arrival = time.now()
-        r.remainder = r.remainder + chunk
+        need := count - have
+        if chunk.len >= need {
+            chunks.push(chunk[0:need])
+            if chunk.len > need {
+                r.remainder = chunk[need:chunk.len]
+            }
+            have = count
+        } else {
+            chunks.push(chunk)
+            have += chunk.len
+        }
     }
-    body := r.remainder[0:count]
-    r.remainder = r.remainder[count:r.remainder.len]
-    << body
+    << strings.join(chunks, "")
 }
 
 fn (r $&FrameReader) read_frame(authenticated bool, started int, last_frame int, limits &ServerLimits) string {
@@ -761,11 +784,21 @@ fn tcp_server_worker(lfd int, expected_token string, dev_no_token bool, jobs cha
     $nonces := new_nonce_registry(limits.nonce_cache, limits.nonce_replay)
     while true {
         if should_stop(stop) { <- }
-        ready := os.socket_wait_read(lfd, 25 * time.millisecond()) >>> (err) { <- }
+        ready := os.socket_wait_read(lfd, 25 * time.millisecond()) >>> (err) {
+            _ := err
+            if should_stop(stop) { <- }
+            ->
+        }
         if ready == 0 { -> }
-        peer := net.accept(lfd) >>> (err) { <- }
+        peer := net.accept(lfd) >>> (err) {
+            _ := err
+            if should_stop(stop) { <- }
+            time.sleep(2 * time.millisecond())
+            ->
+        }
         session_rc := run_peer_session(peer, expected_token + "", dev_no_token, jobs, busy, stop, &limits, $&nonces)
         os.socket_close(peer) >>> (ce) {
+            _ := ce
             if session_rc != 0 { <- }
             ->
         }

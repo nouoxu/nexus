@@ -42,10 +42,13 @@ struct AssetRecord {
     state int
     refcount int
     pinned bool
+    queued_unload bool
     version int
     backend_handle int
     resolved_path string
     last_hash string
+    last_mtime_ns int
+    last_size int
     err string
     active bool
 }
@@ -92,6 +95,13 @@ fn vfs_within_root(root_abs &string, cand_abs &string) bool {
         << strings.has_prefix(&cand, root + "")
     }
     << strings.has_prefix(&cand, root + "/") || strings.has_prefix(&cand, root + "\\")
+}
+
+fn readlink_or_empty(path string) string {
+    << os.readlink(path + "") >>> (err) {
+        _ := err
+        << ""
+    }
 }
 
 fn file_exists(path string) bool {
@@ -184,6 +194,27 @@ pub fn (vfs &AssetVfs) resolve_path(key string) string {
     if !vfs_within_root(&vfs.root_dir, &joined) {
         >> errors.new("nexus vfs: path escapes VFS root: " + norm)
     }
+    // Check symlink escape on joined path and its ancestors up to root_dir.
+    $probe := joined + ""
+    root_clean := filepath.clean(&vfs.root_dir)
+    for _ in 0:64 {
+        if probe == root_clean || probe.len <= root_clean.len { <- }
+        link_target := readlink_or_empty(probe + "")
+        if link_target.len > 0 {
+            $resolved_link := link_target + ""
+            if !strings.has_prefix(&resolved_link, "/") && !strings.has_prefix(&resolved_link, "\\") {
+                parent_dir := filepath.dir(&probe)
+                resolved_link = filepath.join([parent_dir, resolved_link])
+            }
+            clean_link := filepath.clean(&resolved_link)
+            if !vfs_within_root(&root_clean, &clean_link) {
+                >> errors.new("nexus vfs: symlink escapes VFS root: " + norm)
+            }
+        }
+        next_probe := filepath.dir(&probe)
+        if next_probe == probe { <- }
+        probe = next_probe
+    }
     if !file_exists(joined + "") {
         >> errors.new("nexus vfs: asset not found in bundles or root: " + key)
     }
@@ -227,6 +258,14 @@ fn read_or_empty(path string) string {
     }
 }
 
+fn stat_mtime_size(path string) []int {
+    info := os.stat_ex(path + "") >>> (err) {
+        _ := err
+        << [-1, -1]
+    }
+    << [info.mod_time_ns, info.size]
+}
+
 fn resolve_or_fallback(vfs &AssetVfs, key string, fallback string) string {
     << vfs.resolve_path(key + "") >>> (err) {
         _ := err
@@ -258,16 +297,15 @@ pub fn (srv $&AssetServer) acquire(key string, kind int) AssetId {
     if srv.by_key.has(canonical) {
         idx := srv.by_key[canonical]
         if idx >= 0 && idx < srv.records.len && srv.records[idx].active && srv.records[idx].key == canonical {
+            if srv.records[idx].kind != kind && kind != ASSET_KIND_GENERIC && srv.records[idx].kind != ASSET_KIND_GENERIC {
+                >> errors.new("nexus assets: asset kind mismatch for key: " + canonical)
+            }
             srv.records[idx].refcount += 1
             << srv.records[idx].id
         }
     }
     resolved := srv.vfs.resolve_path(canonical + "") >>>
-    $hash := ""
-    raw := read_or_empty(resolved + "")
-    if raw.len > 0 {
-        hash = sha256.sum256(raw)
-    }
+    ms := stat_mtime_size(resolved + "")
     $slot := -1
     $gen := 1
     if srv.free_indices.len > 0 {
@@ -282,8 +320,8 @@ pub fn (srv $&AssetServer) acquire(key string, kind int) AssetId {
         srv.records.push(AssetRecord{
             id: AssetId{index: slot, generation: 1},
             key: "", kind: ASSET_KIND_GENERIC, state: ASSET_STATE_UNLOADED,
-            refcount: 0, pinned: false, version: 0, backend_handle: -1,
-            resolved_path: "", last_hash: "", err: "", active: false
+            refcount: 0, pinned: false, queued_unload: false, version: 0, backend_handle: -1,
+            resolved_path: "", last_hash: "", last_mtime_ns: -1, last_size: -1, err: "", active: false
         })
     }
     id := AssetId{index: slot, generation: gen}
@@ -294,10 +332,13 @@ pub fn (srv $&AssetServer) acquire(key string, kind int) AssetId {
         state: ASSET_STATE_LOADING,
         refcount: 1,
         pinned: false,
+        queued_unload: false,
         version: 1,
         backend_handle: -1,
         resolved_path: resolved,
-        last_hash: hash,
+        last_hash: "",
+        last_mtime_ns: ms[0],
+        last_size: ms[1],
         err: "",
         active: true
     }
@@ -318,7 +359,8 @@ pub fn (srv $&AssetServer) release(id AssetId) int {
     }
     srv.records[idx].refcount -= 1
     rem := srv.records[idx].refcount
-    if rem == 0 && !srv.records[idx].pinned {
+    if rem == 0 && !srv.records[idx].pinned && !srv.records[idx].queued_unload {
+        srv.records[idx].queued_unload = true
         srv.pending_unloads.push(srv.records[idx].id)
     }
     << rem
@@ -327,7 +369,8 @@ pub fn (srv $&AssetServer) release(id AssetId) int {
 pub fn (srv $&AssetServer) set_pinned(id AssetId, pinned bool) int {
     idx := srv.check_id(id) >>>
     srv.records[idx].pinned = pinned
-    if !pinned && srv.records[idx].refcount == 0 {
+    if !pinned && srv.records[idx].refcount == 0 && !srv.records[idx].queued_unload {
+        srv.records[idx].queued_unload = true
         srv.pending_unloads.push(srv.records[idx].id)
     }
     << 0
@@ -339,6 +382,7 @@ pub fn (srv $&AssetServer) drain_unloads() []AssetId {
         if !srv.is_valid(u) { -> }
         ui := u.index
         r := $&srv.records[ui]
+        r.queued_unload = false
         if r.refcount == 0 && !r.pinned {
             out.push(r.id)
             key := r.key + ""
@@ -428,14 +472,24 @@ pub fn (srv $&AssetServer) poll_hot_reloads() []AssetId {
         if !srv.records[i].active || srv.records[i].state != ASSET_STATE_READY { -> }
         key := srv.records[i].key + ""
         resolved := resolve_or_fallback(&srv.vfs, key + "", srv.records[i].resolved_path + "")
+        ms := stat_mtime_size(resolved + "")
+        if resolved == srv.records[i].resolved_path && ms[0] >= 0 &&
+            ms[0] == srv.records[i].last_mtime_ns && ms[1] == srv.records[i].last_size {
+            ->
+        }
         raw := read_or_empty(resolved + "")
         if raw.len == 0 { -> }
         digest := sha256.sum256(raw)
         if resolved != srv.records[i].resolved_path || digest != srv.records[i].last_hash {
             srv.records[i].resolved_path = resolved
             srv.records[i].last_hash = digest
+            srv.records[i].last_mtime_ns = ms[0]
+            srv.records[i].last_size = ms[1]
             srv.records[i].version += 1
             changed.push(srv.records[i].id)
+        } else {
+            srv.records[i].last_mtime_ns = ms[0]
+            srv.records[i].last_size = ms[1]
         }
     }
     << changed

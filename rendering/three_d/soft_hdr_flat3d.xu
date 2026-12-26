@@ -501,16 +501,19 @@ fn soft_read_quad_slot_aligned(entry &SoftTexSlot3D, w int, x0 int, y0 int, p00 
         i1 := i0 + w
         hi0 := i0 >> 1
         hi1 := i1 >> 1
-        if (x0 & 1) == 0 {
+        if (i0 & 1) == 0 {
             wd0 := flat[hi0]
-            wd1 := flat[hi1]
             *p00 = wd0
             *p10 = wd0 >> 32
-            *p01 = wd1
-            *p11 = wd1 >> 32
         } else {
             *p00 = flat[hi0] >> 32
             *p10 = flat[hi0 + 1]
+        }
+        if (i1 & 1) == 0 {
+            wd1 := flat[hi1]
+            *p01 = wd1
+            *p11 = wd1 >> 32
+        } else {
             *p01 = flat[hi1] >> 32
             *p11 = flat[hi1 + 1]
         }
@@ -585,26 +588,29 @@ fn soft_read_dual_quad_slot_aligned(
         i1 := i0 + w
         hi0 := i0 >> 1
         hi1 := i1 >> 1
-        if (x0 & 1) == 0 {
+        if (i0 & 1) == 0 {
             bw0 := b_flat[hi0]
-            bw1 := b_flat[hi1]
             *b00 = bw0
             *b10 = bw0 >> 32
-            *b01 = bw1
-            *b11 = bw1 >> 32
             nw0 := n_flat[hi0]
-            nw1 := n_flat[hi1]
             *n00 = nw0
             *n10 = nw0 >> 32
-            *n01 = nw1
-            *n11 = nw1 >> 32
         } else {
             *b00 = b_flat[hi0] >> 32
             *b10 = b_flat[hi0 + 1]
-            *b01 = b_flat[hi1] >> 32
-            *b11 = b_flat[hi1 + 1]
             *n00 = n_flat[hi0] >> 32
             *n10 = n_flat[hi0 + 1]
+        }
+        if (i1 & 1) == 0 {
+            bw1 := b_flat[hi1]
+            *b01 = bw1
+            *b11 = bw1 >> 32
+            nw1 := n_flat[hi1]
+            *n01 = nw1
+            *n11 = nw1 >> 32
+        } else {
+            *b01 = b_flat[hi1] >> 32
+            *b11 = b_flat[hi1 + 1]
             *n01 = n_flat[hi1] >> 32
             *n11 = n_flat[hi1 + 1]
         }

@@ -151,7 +151,10 @@ pub struct Nx2dRenderer {
     glyph_w []int
     glyph_h []int
     glyph_used []int
+    glyph_frame []int
     glyph_tick int
+    frame_id int
+    closed bool
     img_present []bool
     img_tex []gpu.Texture
     img_w []int
@@ -291,9 +294,7 @@ pub fn new_nx2d_renderer(dev &gpu.Device, color_format int, depth_format int) Nx
     $fs_entry := "main"
     $fmt := gpu.SHADER_SPIRV
     if is_metal {
-        src := nx2d_msl_src()
-        vs_code = src
-        fs_code = nx2d_msl_src()
+        vs_code = nx2d_msl_src()
         vs_entry = "nx2d_vs"
         fs_entry = "nx2d_fs"
         fmt = gpu.SHADER_MSL
@@ -301,20 +302,22 @@ pub fn new_nx2d_renderer(dev &gpu.Device, color_format int, depth_format int) Nx
         vs_code = nx2d_spv_vert()
         fs_code = nx2d_spv_frag()
     }
-    vs := dev.shader(&gpu.ShaderDesc{
+    $vs := dev.shader(&gpu.ShaderDesc{
         stage: gpu.VERTEX,
         format: fmt,
         entrypoint: vs_entry,
         samplers: 0,
         uniform_sizes: []int{}
     }, &vs_code) >>>
-    fs := dev.shader(&gpu.ShaderDesc{
+    $fs_src := &fs_code
+    if is_metal { fs_src = &vs_code }
+    $fs := dev.shader(&gpu.ShaderDesc{
         stage: gpu.FRAGMENT,
         format: fmt,
         entrypoint: fs_entry,
         samplers: 1,
         uniform_sizes: [NX2D_UBO_BYTES]
-    }, &fs_code) >>>
+    }, fs_src) >>>
     $dcmp := gpu.DEPTH_DISABLED
     if depth_format != 0 { dcmp = gpu.ALWAYS }
     pipe := dev.graphics_pipeline(&vs, &fs, &gpu.PipelineDesc{
@@ -366,7 +369,10 @@ pub fn new_nx2d_renderer(dev &gpu.Device, color_format int, depth_format int) Nx
         glyph_w: []int{},
         glyph_h: []int{},
         glyph_used: []int{},
+        glyph_frame: []int{},
         glyph_tick: 0,
+        frame_id: 0,
+        closed: false,
         img_present: img_present,
         img_tex: img_tex,
         img_w: img_w,
@@ -379,13 +385,65 @@ pub fn new_nx2d_renderer(dev &gpu.Device, color_format int, depth_format int) Nx
     }
 }
 
+fn close_nx2d_tex_quiet(t $&gpu.Texture) {
+    _ := t.close() >>> (err) {
+        _ := err
+        <<
+    }
+}
+
+fn close_nx2d_buf_quiet(b $&gpu.Buffer) {
+    _ := b.close() >>> (err) {
+        _ := err
+        <<
+    }
+}
+
+fn close_nx2d_smp_quiet(s $&gpu.Sampler) {
+    _ := s.close() >>> (err) {
+        _ := err
+        <<
+    }
+}
+
+fn close_nx2d_pipe_quiet(p $&gpu.GraphicsPipeline) {
+    _ := p.close() >>> (err) {
+        _ := err
+        <<
+    }
+}
+
 pub fn (r $&Nx2dRenderer) register_image_rgba(dev &gpu.Device, slot int, pixels &[]u8, w int, h int) int {
-    if slot < 0 || slot >= NX2D_IMG_CAP || w <= 0 || h <= 0 || pixels.len < w * h * 4 { << 0 }
+    if r.closed || slot < 0 || slot >= NX2D_IMG_CAP || w <= 0 || h <= 0 || pixels.len < w * h * 4 { << 0 }
     tex := nx2d_upload_rgba(dev, pixels, w, h) >>> (err) { << -1 }
+    close_nx2d_tex_quiet($&r.img_tex[slot])
     r.img_tex[slot] = tex
     r.img_present[slot] = true
     r.img_w[slot] = w
     r.img_h[slot] = h
+    << 0
+}
+
+pub fn (r $&Nx2dRenderer) close() int {
+    if r.closed { << 0 }
+    r.closed = true
+    for i in 0:r.glyph_tex.len {
+        close_nx2d_tex_quiet($&r.glyph_tex[i])
+    }
+    for i in 0:r.img_tex.len {
+        close_nx2d_tex_quiet($&r.img_tex[i])
+    }
+    r.glyph_tex = []gpu.Texture{}
+    r.glyph_keys = []string{}
+    r.glyph_w = []int{}
+    r.glyph_h = []int{}
+    r.glyph_used = []int{}
+    r.glyph_frame = []int{}
+    r.img_tex = []gpu.Texture{}
+    close_nx2d_buf_quiet($&r.vb)
+    close_nx2d_tex_quiet($&r.white_tex)
+    close_nx2d_smp_quiet($&r.smp)
+    close_nx2d_pipe_quiet($&r.pipe)
     << 0
 }
 
@@ -766,6 +824,7 @@ fn (r $&Nx2dRenderer) get_or_raster_glyph(dev &gpu.Device, text &string, size_px
     for i in 0:r.glyph_keys.len {
         if r.glyph_keys[i] == key {
             r.glyph_used[i] = r.glyph_tick
+            r.glyph_frame[i] = r.frame_id
             << i
         }
     }
@@ -783,21 +842,38 @@ fn (r $&Nx2dRenderer) get_or_raster_glyph(dev &gpu.Device, text &string, size_px
         r.glyph_w.push(g.width)
         r.glyph_h.push(g.height)
         r.glyph_used.push(r.glyph_tick)
+        r.glyph_frame.push(r.frame_id)
         << slot
     }
-    $evict := 0
-    $min_used := r.glyph_used[0]
-    for i in 1:r.glyph_used.len {
-        if r.glyph_used[i] < min_used {
+    $evict := -1
+    $min_used := 0
+    for i in 0:r.glyph_used.len {
+        if r.glyph_frame[i] == r.frame_id { -> }
+        if evict < 0 || r.glyph_used[i] < min_used {
             min_used = r.glyph_used[i]
             evict = i
         }
     }
+    if evict < 0 {
+        if r.glyph_tex.len < 512 {
+            slot := r.glyph_tex.len
+            r.glyph_keys.push(key)
+            r.glyph_tex.push(tex)
+            r.glyph_w.push(g.width)
+            r.glyph_h.push(g.height)
+            r.glyph_used.push(r.glyph_tick)
+            r.glyph_frame.push(r.frame_id)
+            << slot
+        }
+        evict = 0
+    }
+    close_nx2d_tex_quiet($&r.glyph_tex[evict])
     r.glyph_keys[evict] = key
     r.glyph_tex[evict] = tex
     r.glyph_w[evict] = g.width
     r.glyph_h[evict] = g.height
     r.glyph_used[evict] = r.glyph_tick
+    r.glyph_frame[evict] = r.frame_id
     << evict
 }
 
@@ -913,6 +989,8 @@ fn (r $&Nx2dRenderer) stroke_current_path(st &Nx2dState, path &Nx2dPath) {
 }
 
 pub fn (r $&Nx2dRenderer) prepare(dev &gpu.Device, pkt &[]u8, canvas_w f64, canvas_h f64, dpr f64) bool {
+    if r.closed { << false }
+    r.frame_id += 1
     r.verts.resize_zero(0)
     r.vert_count = 0
     r.batches = []Nx2dBatch{}
@@ -1309,7 +1387,9 @@ pub fn (r $&Nx2dRenderer) prepare(dev &gpu.Device, pkt &[]u8, canvas_w f64, canv
         if r.verts.len > r.vb_cap {
             $ncap := r.vb_cap
             while ncap < r.verts.len { ncap *= 2 }
-            r.vb = dev.buffer(ncap, gpu.BUFFER_VERTEX) >>>
+            next_vb := dev.buffer(ncap, gpu.BUFFER_VERTEX) >>>
+            close_nx2d_buf_quiet($&r.vb)
+            r.vb = next_vb
             r.vb_cap = ncap
         }
         uf := dev.upload(&r.vb, 0, &r.verts) >>>

@@ -92,7 +92,7 @@ fn body_world_inv_inertia_mat(body &RigidBody3D) SymMat3 {
 }
 
 fn contact_cache_key(a int, b int, kind int, cidx int) int {
-    << (((a * 512 + (b + 1)) * 8 + kind) * 65536) + cidx
+    << (((a * 2048 + (b + 1)) * 8 + kind) * 65536) + cidx
 }
 
 fn warm_hash_slot(key int, mask int) int {
