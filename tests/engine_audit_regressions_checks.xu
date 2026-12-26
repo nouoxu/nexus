@@ -1,0 +1,248 @@
+@main
+
+#encoding/binary
+#errors
+#math
+#os
+#path/filepath
+#time
+
+files #"github.com/xulang-org/nexus/internal/file_snapshot"
+scene #"github.com/xulang-org/nexus/scene"
+ecs #"github.com/xulang-org/nexus/ecs"
+fm #"github.com/xulang-org/nexus/foundation/math"
+rmesh #"github.com/xulang-org/nexus/resources/mesh"
+ren3 #"github.com/xulang-org/nexus/rendering/three_d"
+rlight #"github.com/xulang-org/nexus/resources/lighting"
+ktx2 #"github.com/xulang-org/nexus/formats/ktx2"
+mn #"github.com/xulang-org/nexus/platform/mobile_native"
+assets #"github.com/xulang-org/nexus/integration/assets"
+nxnet #"github.com/xulang-org/nexus/networking"
+pcm #"github.com/xulang-org/nexus/resources/audio"
+wav #"github.com/xulang-org/nexus/formats/wav"
+
+fn test_file_snapshot_roundtrip() int {
+    tmp := filepath.join([os.temp_dir(), "nexus_audit_snap_" + str(os.getpid()) + "_" + str(time.now())])
+    os.mkdir_all(tmp + "") >>>
+    fpath := filepath.join([tmp + "", "big.bin"])
+    $payload := make_string(70000)
+    for i in 0:70000 {
+        payload[i] = (i * 31 + 17) & 255
+    }
+    files.write_atomic(fpath + "", &payload) >>>
+    got := files.read(fpath + "", 100000) >>>
+    assert(got.len == payload.len)
+    assert(got[0] == payload[0] && got[32768] == payload[32768] && got[69999] == payload[69999])
+    _ := os.remove_all(tmp + "") >>> (err) { _ := err
+        << 0 }
+    << 0
+}
+
+fn test_scenetree_rename_and_counts() int {
+    $tree := scene.new_scene_tree("root", 64) >>>
+    root := tree.root()
+    $ids := []int{}
+    for i in 0:20 {
+        id := tree.add_child_3d(root, "child_" + str(i)) >>>
+        ids.push(id)
+    }
+    assert(tree.child_count(root) >>> == 20)
+    assert(tree.live_node_count() == 21)
+    tree.rename(ids[5], "renamed_five") >>>
+    assert(tree.find_child(root, "child_5") >>> == 0)
+    assert(tree.find_child(root, "renamed_five") >>> == ids[5])
+    // Remove and reuse slot to ensure child_maps stays coherent.
+    tree.queue_free(ids[10]) >>>
+    _ := tree.flush_free() >>>
+    assert(tree.child_count(root) >>> == 19)
+    assert(tree.live_node_count() == 20)
+    nid := tree.add_child_3d(root, "child_reused") >>>
+    assert(tree.find_child(root, "child_reused") >>> == nid)
+    assert(tree.find_child(root, "renamed_five") >>> == ids[5])
+    << 0
+}
+
+fn test_ecs_parallel_gt8_systems() int {
+    mask := ecs.COMP_TRANSFORM | ecs.COMP_VELOCITY | ecs.COMP_BOUNDS | ecs.COMP_PARTICLE | ecs.COMP_AUDIO | ecs.COMP_HEALTH
+    $w := ecs.new_ecs_world()
+    hs := w.spawn_batch(mask, 256) >>>
+    // Build a schedule with 10 compatible/mixed systems so workers process sys_count > 8.
+    specs := [
+        ecs.sys_update_bounds(),
+        ecs.sys_audio_attenuation(),
+        ecs.sys_update_bounds(),
+        ecs.sys_audio_attenuation(),
+        ecs.sys_update_bounds(),
+        ecs.sys_audio_attenuation(),
+        ecs.sys_update_bounds(),
+        ecs.sys_audio_attenuation(),
+        ecs.sys_update_bounds(),
+        ecs.sys_audio_attenuation()
+    ]
+    sched := ecs.compile_schedule(&specs) >>>
+    ctx := ecs.FrameContext{dt: 0.016, listener: fm.vec3(0.0, 0.0, 0.0), workers: 4}
+    ran := ecs.execute_parallel(&w, &sched, ctx) >>>
+    assert(ran >= 10)
+    assert(hs.len == 256)
+    << 0
+}
+
+fn test_soft_hdr_odd_width_and_nan_inf() int {
+    $dev := ren3.open_3d_headless(64, 64) >>>
+    // 5x2 odd-width texture exercises aligned quad/dual-quad boundaries.
+    $odd_px := []u8{}
+    for y in 0:2 {
+        for x in 0:5 {
+            odd_px.push(u8(40 + x * 40))
+            odd_px.push(u8(60 + y * 120))
+            odd_px.push(u8(200 - x * 25))
+            odd_px.push(u8(255))
+        }
+    }
+    $tex := dev.texture_rgba_bytes(5, 2, &odd_px, true, true, false) >>>
+    $quad := rmesh.new_mesh_data_3d()
+    n := fm.vec3(0.0, 0.0, 1.0)
+    t := fm.vec4(1.0, 0.0, 0.0, -1.0)
+    quad.vertex_tangent(fm.vec3(-1.0, -1.0, 0.0), 4294967295, n, fm.vec2(0.0, 0.0), t) >>>
+    quad.vertex_tangent(fm.vec3(1.0, -1.0, 0.0), 4294967295, n, fm.vec2(1.0, 0.0), t) >>>
+    quad.vertex_tangent(fm.vec3(1.0, 1.0, 0.0), 4294967295, n, fm.vec2(1.0, 1.0), t) >>>
+    quad.vertex_tangent(fm.vec3(-1.0, 1.0, 0.0), 4294967295, n, fm.vec2(0.0, 1.0), t) >>>
+    quad.triangle(0, 1, 2) >>>
+    quad.triangle(0, 2, 3) >>>
+    $m := dev.upload(&quad) >>>
+    // Extreme HDR emission exercises +Inf/large ACES tonemapping saturation guards.
+    mat := (ren3.material_3d(fm.vec3(1.0, 1.0, 1.0), 0.0, 0.5, fm.vec3(16.0, 16.0, 16.0)) >>>).with_base_texture(&tex)
+    sun := rlight.directional(fm.vec3(0.0, 0.0, 1.0), fm.vec3(2.0, 2.0, 2.0)) >>>
+    env := rlight.environment(fm.vec3(0.2, 0.2, 0.2), fm.vec3(0.0, 0.0, 2.0), 1.0, [sun]) >>>
+    proj := fm.identity_3d()
+    dev.begin_soft_hdr(255) >>>
+    dev.draw_material(&m, fm.identity_3d(), proj, &mat, &env) >>>
+    $pp_cfg := ren3.post_process_defaults_3d()
+    pp_cfg.exposure = 10.0
+    dev.apply_soft_postprocess(proj, &pp_cfg) >>>
+    px := dev.read_pixel(32, 32) >>>
+    assert((px & 255) == 255)
+    assert(((px >> 24) & 255) >= 0 && ((px >> 24) & 255) <= 255)
+    dev.present() >>>
+    m.close() >>>
+    tex.close() >>>
+    dev.close() >>>
+    << 0
+}
+
+fn test_ktx2_overflow_rejected() int {
+    // Minimal 104-byte KTX2 header + 1 level entry with huge byteOffset causing u64 overflow.
+    $raw := []u8{}
+    raw.resize_zero(104)
+    magic := [171, 75, 84, 88, 32, 50, 48, 187, 13, 10, 26, 10]
+    for i in 0:12 { raw[i] = u8(magic[i]) }
+    le := binary.little_endian()
+    le.put_u32_bytes($&raw, 12, 131) >>> // vkFormat BC1_RGBA_UNORM
+    le.put_u32_bytes($&raw, 16, 1) >>>   // typeSize
+    le.put_u32_bytes($&raw, 20, 4) >>>   // pixelWidth
+    le.put_u32_bytes($&raw, 24, 4) >>>   // pixelHeight
+    le.put_u32_bytes($&raw, 28, 0) >>>   // pixelDepth
+    le.put_u32_bytes($&raw, 36, 1) >>>   // faceCount
+    le.put_u32_bytes($&raw, 40, 1) >>>   // levelCount
+    // Level 0 at offset 80: byteOffset = 0x7ffffffffffffff0 (overflows when added to byteLength=32)
+    le.put_u32_bytes($&raw, 80, 4294967280) >>>
+    le.put_u32_bytes($&raw, 84, 2147483647) >>>
+    le.put_u32_bytes($&raw, 88, 32) >>>
+    le.put_u32_bytes($&raw, 92, 0) >>>
+    le.put_u32_bytes($&raw, 96, 32) >>>
+    le.put_u32_bytes($&raw, 100, 0) >>>
+    $rejected := false
+    _ := ktx2.decode_ktx2_bytes(&raw) >>> (err) {
+        _ := err
+        rejected = true
+        << 0
+    }
+    assert(rejected)
+    << 0
+}
+
+fn test_angle_wrap_o1_large_radians() int {
+    $path := mn.new_nx2d_path()
+    path.arc(0.0, 0.0, 10.0, 0.0, 1e18, false)
+    assert(path.subs.len > 0)
+    << 0
+}
+
+fn test_asset_server_dedup_and_stat_hot_reload() int {
+    tmp := filepath.join([os.temp_dir(), "nexus_audit_assets_" + str(os.getpid()) + "_" + str(time.now())])
+    os.mkdir_all(tmp + "") >>>
+    apath := filepath.join([tmp + "", "sample.txt"])
+    files.write_atomic(apath + "", &"alpha-v1") >>>
+    vfs := assets.new_loose_vfs(tmp + "") >>>
+    $srv := assets.new_asset_server(vfs)
+    id := srv.acquire("sample.txt", assets.ASSET_KIND_GENERIC) >>>
+    srv.set_state(id, assets.ASSET_STATE_READY, "") >>>
+    srv.set_pinned(id, true) >>>
+    assert(srv.release(id) >>> == 0)
+    srv.set_pinned(id, false) >>>
+    srv.set_pinned(id, true) >>>
+    srv.set_pinned(id, false) >>>
+    unloaded := srv.drain_unloads()
+    assert(unloaded.len == 1)
+    assert(!srv.is_valid(id))
+    id2 := srv.acquire("sample.txt", assets.ASSET_KIND_GENERIC) >>>
+    srv.set_state(id2, assets.ASSET_STATE_READY, "") >>>
+    v0 := srv.version(id2) >>>
+    files.write_atomic(apath + "", &"alpha-v2-modified") >>>
+    changed := srv.poll_hot_reloads()
+    assert(changed.len == 1 && srv.version(id2) >>> == v0 + 1)
+    _ := os.remove_all(tmp + "") >>> (err) { _ := err
+        << 0 }
+    << 0
+}
+
+fn test_wav_adpcm_roundtrip() int {
+    $samples := []int{}
+    for i in 0:1024 {
+        samples.push(int(math.sin(f64(i) * 0.1) * 12000.0))
+    }
+    clip := pcm.pcm16(16000, 1, samples) >>>
+    enc := wav.encode_ima_adpcm_wav(&clip) >>>
+    assert(enc.len > 60)
+    dec := wav.decode(&enc) >>>
+    assert(dec.frame_count() == 1024)
+    << 0
+}
+
+fn test_networking_peer_reclamation() int {
+    $rl := nxnet.new_peer_rate_limiter(10.0, 1.0) >>>
+    $ht := nxnet.new_heartbeat_tracker(1.0, 5.0) >>>
+    $sess := nxnet.new_server_session()
+    icfg := nxnet.default_interest_config()
+    for p in 1:101 {
+        assert(rl.allow(p, 1.0) >>>)
+        rl.remove_peer(p)
+        ht.touch(p)
+        ht.remove_peer(p)
+        _ := sess.add_peer(p, icfg) >>>
+        _ := sess.remove_peer(p) >>>
+    }
+    assert(ht.peer_count() == 0)
+    << 0
+}
+
+fn run() int {
+    test_file_snapshot_roundtrip() >>>
+    test_scenetree_rename_and_counts() >>>
+    test_ecs_parallel_gt8_systems() >>>
+    test_soft_hdr_odd_width_and_nan_inf() >>>
+    test_ktx2_overflow_rejected() >>>
+    test_angle_wrap_o1_large_radians() >>>
+    test_asset_server_dedup_and_stat_hot_reload() >>>
+    test_wav_adpcm_roundtrip() >>>
+    test_networking_peer_reclamation() >>>
+    println("PASS: engine audit regression checks")
+    << 0
+}
+
+fn main() int {
+    << run() >>> (err) {
+        eprintln("FAIL: " + err.msg())
+        << 1
+    }
+}

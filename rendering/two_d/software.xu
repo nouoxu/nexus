@@ -603,6 +603,21 @@ fn bloom_bright_extract_vec(r f64, g f64, b f64, threshold f64, soft_knee f64) f
     << fm.vec3(r * scale, g * scale, b * scale)
 }
 
+fn build_srgb_to_linear_lut_2d() []f64 {
+    $lut := []f64{}
+    lut.resize_zero(256)
+    for i in 0:256 {
+        lut[i] = srgb_to_linear_ch(f64(i) * INV_255_2D)
+    }
+    << lut
+}
+
+fn sample_srgb_linear_lut(lut &[]f64, c f64) f64 {
+    v := clamp_f(c, 0.0, 1.0)
+    idx := clamp_i(int(v * 255.0 + 0.5), 0, 255)
+    << lut[idx]
+}
+
 fn soft_apply_bloom_2d(
     pixels $&[]u8,
     width int,
@@ -625,6 +640,7 @@ fn soft_apply_bloom_2d(
     inv_bh := 1.0 / f64(bh)
     dx := 0.5 * inv_w
     dy := 0.5 * inv_h
+    srgb_lut := build_srgb_to_linear_lut_2d()
 
     // Fast snapshot of source RGBA for bilinear taps.
     $src := []u8{}
@@ -648,9 +664,9 @@ fn soft_apply_bloom_2d(
                 sv := clamp_f(v + BLOOM_TAP_SY[ti] * dy, 0.0, 1.0)
                 t := sample_texture_rgba(&src, width, height, true, su, sv)
                 br := bloom_bright_extract_vec(
-                    srgb_to_linear_ch(t.r),
-                    srgb_to_linear_ch(t.g),
-                    srgb_to_linear_ch(t.b),
+                    sample_srgb_linear_lut(&srgb_lut, t.r),
+                    sample_srgb_linear_lut(&srgb_lut, t.g),
+                    sample_srgb_linear_lut(&srgb_lut, t.b),
                     threshold, soft_knee)
                 ar += br.x
                 ag += br.y
@@ -680,9 +696,9 @@ fn soft_apply_bloom_2d(
                 bu := clamp_f(u + BLOOM_OFFSETS[k] * step_u, 0.0, 1.0)
                 t := sample_texture_rgba(&bt0, bw, bh, true, bu, v)
                 w := BLOOM_WEIGHTS[k]
-                hr += srgb_to_linear_ch(t.r) * w
-                hg += srgb_to_linear_ch(t.g) * w
-                hb += srgb_to_linear_ch(t.b) * w
+                hr += sample_srgb_linear_lut(&srgb_lut, t.r) * w
+                hg += sample_srgb_linear_lut(&srgb_lut, t.g) * w
+                hb += sample_srgb_linear_lut(&srgb_lut, t.b) * w
             }
             dst := (row_off + bx) * 4
             bt1[dst] = byte_u8(linear_to_srgb_ch(clamp_f(hr, 0.0, 1.0)))
@@ -706,14 +722,14 @@ fn soft_apply_bloom_2d(
                 bv := clamp_f(v + BLOOM_OFFSETS[k] * step_v, 0.0, 1.0)
                 t := sample_texture_rgba(&bt1, bw, bh, true, u, bv)
                 w := BLOOM_WEIGHTS[k]
-                vr += srgb_to_linear_ch(t.r) * w
-                vg += srgb_to_linear_ch(t.g) * w
-                vb += srgb_to_linear_ch(t.b) * w
+                vr += sample_srgb_linear_lut(&srgb_lut, t.r) * w
+                vg += sample_srgb_linear_lut(&srgb_lut, t.g) * w
+                vb += sample_srgb_linear_lut(&srgb_lut, t.b) * w
             }
             idx := (row_off + px) * 4
-            out_r := clamp_f(srgb_to_linear_ch(u8_to_norm(src[idx])) + vr * intensity, 0.0, 1.0)
-            out_g := clamp_f(srgb_to_linear_ch(u8_to_norm(src[idx + 1])) + vg * intensity, 0.0, 1.0)
-            out_b := clamp_f(srgb_to_linear_ch(u8_to_norm(src[idx + 2])) + vb * intensity, 0.0, 1.0)
+            out_r := clamp_f(srgb_lut[int(src[idx])] + vr * intensity, 0.0, 1.0)
+            out_g := clamp_f(srgb_lut[int(src[idx + 1])] + vg * intensity, 0.0, 1.0)
+            out_b := clamp_f(srgb_lut[int(src[idx + 2])] + vb * intensity, 0.0, 1.0)
             pixels[idx] = byte_u8(linear_to_srgb_ch(out_r))
             pixels[idx + 1] = byte_u8(linear_to_srgb_ch(out_g))
             pixels[idx + 2] = byte_u8(linear_to_srgb_ch(out_b))

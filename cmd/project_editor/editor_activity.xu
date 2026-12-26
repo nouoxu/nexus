@@ -8,6 +8,7 @@ scene_fmt #"github.com/xulang-org/nexus/formats/scene"
 #time
 
 pub const MAX_ACTIVITY_ENTRIES = 64
+pub const MAX_ACTIVITY_SNAPSHOTS = 16
 
 pub struct ActivityEntry {
     pub id int
@@ -160,6 +161,13 @@ pub fn (f $&ActivityFeed) record(actor string, op string, summary string, before
         after_snapshot: after_snap + "",
         reverted: false
     })
+    if f.entries.len > MAX_ACTIVITY_SNAPSHOTS {
+        prune_end := f.entries.len - MAX_ACTIVITY_SNAPSHOTS
+        for i in 0:prune_end {
+            if f.entries[i].before_snapshot.len > 0 { f.entries[i].before_snapshot = "" }
+            if f.entries[i].after_snapshot.len > 0 { f.entries[i].after_snapshot = "" }
+        }
+    }
     << id
 }
 

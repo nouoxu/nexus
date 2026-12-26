@@ -6,15 +6,13 @@
 
 fn alloc_u8_buf(n int) []u8 {
     $buf := []u8{}
-    buf.reserve(n)
-    for _ in 0:n { buf.push(u8(0)) }
+    if n > 0 { buf.resize_zero(n) }
     << buf
 }
 
 fn alloc_f32_buf(n int) []f32 {
     $buf := []f32{}
-    buf.reserve(n)
-    for _ in 0:n { buf.push(f32(0.0)) }
+    if n > 0 { buf.resize_zero(n) }
     << buf
 }
 

@@ -142,7 +142,7 @@ def run_check(xu_bin: str, env: dict[str, str], jobs: int = 1) -> None:
 def run_test(xu_bin: str, env: dict[str, str], jobs: int = 1, fast: bool = False) -> None:
     build_dir = ROOT / "build"
     build_dir.mkdir(parents=True, exist_ok=True)
-    bflags = ["--fast"] if fast else []
+    bflags = ["--ic", "--fast"] if fast else ["--ic"]
     run_step([sys.executable, "tests/make_glb_fixtures.py"], env, "Generate GLB fixtures")
     run_step([sys.executable, "tests/make_glb_material_fixtures.py"], env, "Generate GLB material fixtures")
     run_step([sys.executable, "tests/make_gltf_animation_fixtures.py"], env, "Generate glTF animation fixtures")
@@ -228,15 +228,40 @@ def run_test(xu_bin: str, env: dict[str, str], jobs: int = 1, fast: bool = False
         run_step([str(bc_bin)], env, "run project-bundle-cli-checks")
 
 
-def run_build_tools(xu_bin: str, env: dict[str, str], out_dir: Path, fast: bool = False) -> None:
+def run_build_tools(xu_bin: str, env: dict[str, str], out_dir: Path, fast: bool = False, jobs: int = 1) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    bflags = ["--fast"] if fast else []
-    for src, out_stem, flags, ui_pack in RELEASE_TOOLS:
+    bflags = ["--ic", "--fast"] if fast else ["--ic"]
+
+    def _build_one(item: tuple[str, str, tuple[str, ...], bool]) -> tuple[str, int, str]:
+        src, out_stem, flags, ui_pack = item
         step_env = env.copy()
         if ui_pack:
             step_env["XU_UI_PACK"] = "1"
+        extra = list(flags)
+        if "--desktop" not in flags and not fast:
+            extra += ["--size", "-s"]
         out_bin = out_dir / exe_name(out_stem)
-        run_step([xu_bin, "build", *bflags, *flags, src, "-o", str(out_bin)], step_env, f"build tool {out_stem}")
+        rc, out = run_captured([xu_bin, "build", *bflags, *extra, src, "-o", str(out_bin)], step_env)
+        return out_stem, rc, out
+
+    if jobs <= 1:
+        for item in RELEASE_TOOLS:
+            out_stem, rc, out = _build_one(item)
+            if rc != 0:
+                sys.stderr.write(out)
+                raise SystemExit(f"Tool build failed ({rc}): {out_stem}")
+            print(f"Built tool {out_stem}", flush=True)
+        return
+
+    print(f"=== Parallel tool builds ({len(RELEASE_TOOLS)} tools, jobs={jobs}, fast={fast}) ===", flush=True)
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        futures = [pool.submit(_build_one, item) for item in RELEASE_TOOLS]
+        for fut in as_completed(futures):
+            out_stem, rc, out = fut.result()
+            if rc != 0:
+                sys.stderr.write(out)
+                raise SystemExit(f"Tool build failed ({rc}): {out_stem}")
+            print(f"Built tool {out_stem}", flush=True)
 
 
 def main() -> int:
@@ -272,7 +297,7 @@ def main() -> int:
         elif mode == "test":
             run_test(xu_bin, env, jobs=jobs, fast=args.fast)
         elif mode == "build-tools":
-            run_build_tools(xu_bin, env, args.out_dir.resolve(), fast=args.fast)
+            run_build_tools(xu_bin, env, args.out_dir.resolve(), fast=args.fast, jobs=jobs)
         else:
             raise SystemExit(f"Unknown CI mode: {mode}")
     print(f"PASS: ci_run modes={','.join(modes)}")

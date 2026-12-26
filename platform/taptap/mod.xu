@@ -39,12 +39,13 @@ pub fn raw_moment_is_open() int { << nexus_taptap_native.moment_is_open() }
 pub fn raw_check_update() int { << nexus_taptap_native.check_update() }
 
 pub fn last_error() string {
-    $message := ""
     n := raw_error_len()
+    if n <= 0 { << "" }
+    $out := make_string(n)
     for i in 0:n {
-        message = message + string_from_byte(raw_error_byte(i))
+        out[i] = raw_error_byte(i) & 255
     }
-    << message
+    << out
 }
 
 pub fn checked(status int) int {
@@ -56,15 +57,17 @@ pub fn checked(status int) int {
 
 pub fn str_to_u8(s &string) []u8 {
     $out := []u8{}
+    if s.len <= 0 { << out }
+    out.resize_zero(s.len)
     for i in 0:s.len {
-        out.push(u8(s[i] & 255))
+        out[i] = u8(s[i] & 255)
     }
     << out
 }
 
 pub fn alloc_u8(count int) []u8 {
     $out := []u8{}
-    for _ in 0:count { out.push(u8(0)) }
+    if count > 0 { out.resize_zero(count) }
     << out
 }
 
@@ -72,9 +75,9 @@ pub fn u8_to_str(buf &[]u8, length int) string {
     if length <= 0 { << "" }
     $n := length
     if n > buf.len { n = buf.len }
-    $out := ""
+    $out := make_string(n)
     for i in 0:n {
-        out = out + string_from_byte(int(buf[i]))
+        out[i] = int(buf[i])
     }
     << out
 }

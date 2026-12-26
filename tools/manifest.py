@@ -198,4 +198,5 @@ HEADLESS_TESTS: tuple[tuple[str, str, tuple[str, ...], dict[str, str]], ...] = (
     ("tests/render_parity_checks.xu", "render-parity-checks", (), {}),
     ("tests/compressed_texture_streaming_checks.xu", "compressed-texture-streaming-checks", (), {}),
     ("tests/script_debugger_inspect_checks.xu", "script-debugger-inspect-checks", (), {}),
+    ("tests/engine_audit_regressions_checks.xu", "engine-audit-regressions-checks", (), {}),
 )

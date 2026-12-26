@@ -239,6 +239,18 @@
       ],
       "note": "Generic 2D and 3D spatial hash grids for deduplicated radius/box/nearest queries."
     },
+    "integration/gltf_validate": {
+      "layer": "integration",
+      "local": [
+        "assets/image",
+        "formats/gltf",
+        "resources/image"
+      ],
+      "external": [
+        "errors"
+      ],
+      "note": "Pure CPU static GLB material/texture validation decoupled from GPU/software 3D rendering."
+    },
     "integration/gltf_render": {
       "layer": "integration",
       "local": [
@@ -246,6 +258,7 @@
         "assets/image",
         "formats/gltf",
         "foundation/math",
+        "integration/gltf_validate",
         "integration/image_render/three_d",
         "integration/rendering/three_d",
         "physics3d",
@@ -1748,7 +1761,7 @@
         "assets/image",
         "formats/gltf",
         "formats/wav",
-        "integration/gltf_render",
+        "integration/gltf_validate",
         "integration/scene",
         "internal/file_snapshot",
         "resources/modeling"

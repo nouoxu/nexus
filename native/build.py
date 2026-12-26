@@ -110,8 +110,7 @@ def main():
     executable = shutil.which(args.xu)
     if not executable:
         raise SystemExit('Xu product SDK not found; set XU or pass --xu')
-    exe_path = Path(executable).resolve()
-    header_deps = list(HERE.glob('*.h')) + [Path(__file__).resolve(), exe_path]
+    header_deps = list(HERE.glob('*.h')) + [Path(__file__).resolve()]
     available = [
         ('steam.json', 'steam.c', 'nexus_steam'),
         ('console.json', 'console.c', 'nexus_console'),
@@ -140,8 +139,10 @@ def main():
                        '--target', target, '-o', str(archive)]
             if args.cc:
                 command += ['--cc', args.cc]
-            subprocess.run(command + ['-O2', '-std=c11', '-Wall', '-Wextra', '-Werror',
-                                      '-I' + temporary, str(HERE / source)], check=True)
+            c_flags = ['-O2', '-std=c11', '-Wall', '-Wextra', '-Werror']
+            if not target.startswith('windows-'):
+                c_flags += ['-ffunction-sections', '-fdata-sections']
+            subprocess.run(command + c_flags + ['-I' + temporary, str(HERE / source)], check=True)
             destination = HERE / (name + '.xulib')
             keep = existing_slices(destination, Path(temporary), target)
             subprocess.run([executable, 'native', 'pack', '--manifest', str(HERE / manifest),

@@ -40,53 +40,8 @@ fn safe_string(doc &json.Doc, node int) string {
     }
 }
 
-fn serialize_json_node(doc &json.Doc, node int, out $&strings.ByteBuilder) {
-    if doc.is_null(node) {
-        out.write_str("null")
-        <<
-    }
-    if doc.is_bool(node) {
-        if safe_bool(doc, node) { out.write_str("true") } else { out.write_str("false") }
-        <<
-    }
-    if doc.is_number(node) {
-        out.write_str(doc.text(node))
-        <<
-    }
-    if doc.is_string(node) {
-        s := safe_string(doc, node)
-        out.write_str(json.quote(&s))
-        <<
-    }
-    if doc.is_list(node) {
-        out.write_str("[")
-        for i in 0:doc.count(node) {
-            if i > 0 { out.write_str(",") }
-            serialize_json_node(doc, doc.at(node, i), out)
-        }
-        out.write_str("]")
-        <<
-    }
-    if doc.is_dict(node) {
-        out.write_str("{")
-        for i in 0:doc.count(node) {
-            if i > 0 { out.write_str(",") }
-            child := doc.at(node, i)
-            ck := doc.key(child)
-            out.write_str(json.quote(&ck))
-            out.write_str(":")
-            serialize_json_node(doc, child, out)
-        }
-        out.write_str("}")
-        <<
-    }
-    out.write_str("null")
-}
-
 fn node_to_json(doc &json.Doc, node int) string {
-    $b := strings.new_byte_builder(256)
-    serialize_json_node(doc, node, $&b)
-    << b.to_string()
+    << doc.encode(node)
 }
 
 pub fn list_tools_json() string {

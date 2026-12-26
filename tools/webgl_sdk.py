@@ -145,6 +145,8 @@ RUNTIME_MODULES: dict[str, RuntimeModuleSpec] = {
 }
 
 DEFAULT_ALL_MODULES: tuple[str, ...] = tuple(RUNTIME_MODULES.keys())
+DEFAULT_MINIGAME_2D_MODULES: tuple[str, ...] = ("canvas", "wasm", "minigame_host", "audio")
+DEFAULT_MINIGAME_3D_MODULES: tuple[str, ...] = ("canvas", "wasm", "orbit", "minigame_host", "audio", "renderer3d")
 DEFAULT_XIAOZHAN_MODULES: tuple[str, ...] = ("wasm", "xiaozhan_runtime", "audio", "renderer3d")
 DEFAULT_MOBILE_APP_MODULES: tuple[str, ...] = (
     "canvas",

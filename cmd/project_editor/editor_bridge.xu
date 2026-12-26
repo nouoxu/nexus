@@ -431,7 +431,7 @@ fn format_live_transform_cmd(ed &Editor, doc &resource.Document, seq int) string
         math.abs(ed.vp3d.gizmo_scale_mul.y - 1.0) > 1e-6 ||
         math.abs(ed.vp3d.gizmo_scale_mul.z - 1.0) > 1e-6
     has_delta := ed.vp3d.gizmo_delta.length() > 1e-9
-    $out := ""
+    $ob := strings.new_byte_builder(256)
     for k in 0:roots.len {
         sel := roots[k]
         nd := &nodes[sel]
@@ -460,10 +460,10 @@ fn format_live_transform_cmd(ed &Editor, doc &resource.Document, seq int) string
             fmt_coord(mat.c2.x), fmt_coord(mat.c2.y), fmt_coord(mat.c2.z), fmt_coord(mat.c2.w),
             fmt_coord(mat.c3.x), fmt_coord(mat.c3.y), fmt_coord(mat.c3.z), fmt_coord(mat.c3.w)
         ]
-        out = out + "{\"cmd\":\"set_transform\",\"seq\":" + str(seq) + ",\"node\":" + str(sel) +
-            ",\"mat\":[" + strings.join(vals, ",") + "]}\n"
+        ob.write_str("{\"cmd\":\"set_transform\",\"seq\":" + str(seq) + ",\"node\":" + str(sel) +
+            ",\"mat\":[" + strings.join(vals, ",") + "]}\n")
     }
-    << out
+    << ob.to_string()
 }
 
 pub fn dispatch_embed_requests(br $&EmbedBridge, ed $&Editor) {
@@ -480,7 +480,7 @@ pub fn dispatch_embed_requests(br $&EmbedBridge, ed $&Editor) {
 
     if !need_load && !need_live_xf && !need_pick && !need_render { << }
 
-    $buf := ""
+    $bb := strings.new_byte_builder(512)
     if need_load {
         doc := ed.draft.document() >>> (err) {
             ed.vp3d.last_error = "embed document decode failed: " + err.msg()
@@ -497,7 +497,7 @@ pub fn dispatch_embed_requests(br $&EmbedBridge, ed $&Editor) {
                     br.last_error = ed.vp3d.last_error + ""
                     <<
                 }
-                buf = buf + delta.cmds
+                bb.write_str(delta.cmds)
                 ed.vp3d.render_seq = delta.next_seq
                 if br.live_xf_tainted {
                     for ni in 0:doc.node_count() {
@@ -507,8 +507,8 @@ pub fn dispatch_embed_requests(br $&EmbedBridge, ed $&Editor) {
                         }
                         if nd.kind == resource.NODE_3D {
                             ed.vp3d.render_seq += 1
-                            buf = buf + "{\"cmd\":\"set_transform\",\"seq\":" + str(ed.vp3d.render_seq) + ",\"node\":" + str(ni) +
-                                ",\"mat\":" + format_embed_mat4_json(&nd.local_3d) + "}\n"
+                            bb.write_str("{\"cmd\":\"set_transform\",\"seq\":" + str(ed.vp3d.render_seq) + ",\"node\":" + str(ni) +
+                                ",\"mat\":" + format_embed_mat4_json(&nd.local_3d) + "}\n")
                         }
                     }
                     br.live_xf_tainted = false
@@ -536,7 +536,7 @@ pub fn dispatch_embed_requests(br $&EmbedBridge, ed $&Editor) {
             br.live_xf_tainted = false
             ed.vp3d.render_seq += 1
             lseq := ed.vp3d.render_seq
-            buf = buf + "{\"cmd\":\"load\",\"seq\":" + str(lseq) + ",\"scene\":" + json.quote(&staged) + "}\n"
+            bb.write_str("{\"cmd\":\"load\",\"seq\":" + str(lseq) + ",\"scene\":" + json.quote(&staged) + "}\n")
             ed.vp3d.scene_rev_sent = ed.draft.revision
             ed.vp3d.live_gizmo_dirty = false
         }
@@ -557,7 +557,7 @@ pub fn dispatch_embed_requests(br $&EmbedBridge, ed $&Editor) {
         }
         if xf_cmds.len > 0 {
             br.live_xf_tainted = true
-            buf = buf + xf_cmds
+            bb.write_str(xf_cmds)
         }
     }
 
@@ -582,13 +582,13 @@ pub fn dispatch_embed_requests(br $&EmbedBridge, ed $&Editor) {
         sx := px * f64(rw) / math.max(1.0, ed.top_view_local.width)
         sy := py * f64(rh) / math.max(1.0, ed.top_view_local.height)
         is_split := ed.stage_mode == STAGE_MODE_SPLIT
-        buf = buf + "{\"cmd\":\"pick\",\"seq\":" + str(pseq) + ",\"w\":" + str(rw) + ",\"h\":" + str(rh) +
+        bb.write_str("{\"cmd\":\"pick\",\"seq\":" + str(pseq) + ",\"w\":" + str(rw) + ",\"h\":" + str(rh) +
             ",\"x\":" + fmt_coord(sx) + ",\"y\":" + fmt_coord(sy) +
             ",\"split\":" + json_bool_lit(is_split) + ",\"sel\":" + str(ed.selected_node) +
             ",\"sub_mode\":" + str(ed.vp3d.sub_mode) + ",\"ortho_axis\":" + str(ed.vp3d.ortho_axis) +
-            ",\"cam\":" + json_cam_array(&ed.vp3d) + "}\n"
+            ",\"cam\":" + json_cam_array(&ed.vp3d) + "}\n")
         ed.vp3d.in_flight = true
-        br.cmd_ch <- buf
+        br.cmd_ch <- bb.to_string()
         <<
     }
 
@@ -604,11 +604,11 @@ pub fn dispatch_embed_requests(br $&EmbedBridge, ed $&Editor) {
         ed.vp3d.pending_capture_done = ed.vp3d.pending_capture_3d + ""
         ed.vp3d.pending_capture_3d = ""
     }
-    buf = buf + "{\"cmd\":\"render\",\"seq\":" + str(rseq) + ",\"w\":" + str(rw) + ",\"h\":" + str(rh) +
+    bb.write_str("{\"cmd\":\"render\",\"seq\":" + str(rseq) + ",\"w\":" + str(rw) + ",\"h\":" + str(rh) +
         ",\"split\":" + json_bool_lit(is_split) + ",\"grid\":" + json_bool_lit(ed.vp3d.show_grid) +
-        ",\"ortho_axis\":" + str(ed.vp3d.ortho_axis) + ",\"cam\":" + json_cam_array(&ed.vp3d) + cap_part + "}\n"
+        ",\"ortho_axis\":" + str(ed.vp3d.ortho_axis) + ",\"cam\":" + json_cam_array(&ed.vp3d) + cap_part + "}\n")
     ed.vp3d.in_flight = true
-    br.cmd_ch <- buf
+    br.cmd_ch <- bb.to_string()
 }
 
 fn sjson_bool(jdoc &json.Doc, obj int, key string, fallback bool) bool {

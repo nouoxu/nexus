@@ -83,6 +83,13 @@ fn (tree &SceneTree) require_spatial(index int, kind int) int {
     << tree.slots[index].spatial
 }
 fn (tree $&SceneTree) mark_dirty_subtree_kind(start int, target_kind int, stop_kind int) {
+    if tree.slots[start].kind == target_kind {
+        c0 := tree.slots[start].spatial
+        if (target_kind == NODE_2D && tree.dirty_2d[c0]) || (target_kind == NODE_3D && tree.dirty_3d[c0]) {
+            tree.transforms_dirty = true
+            <<
+        }
+    }
     $queue := [start]
     $head := 0
     while head < queue.len {
@@ -101,7 +108,7 @@ fn (tree $&SceneTree) mark_dirty_subtree_kind(start int, target_kind int, stop_k
                 tree.dirty_3d[comp] = true
             }
             tree.transforms_dirty = true
-            if already && node != start { -> }
+            if already { -> }
         }
         $child := tree.slots[node].first_child
         while child >= 0 {

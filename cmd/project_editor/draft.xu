@@ -199,6 +199,14 @@ pub fn (draft $&Draft) undo_edit() int {
     }
     draft.undo = next_undo
     draft.redo.push(draft.current + "")
+    if draft.redo.len > MAX_HISTORY {
+        $trimmed_redo := []string{}
+        rstart := draft.redo.len - MAX_HISTORY
+        for i in rstart:draft.redo.len {
+            trimmed_redo.push(draft.redo[i] + "")
+        }
+        draft.redo = trimmed_redo
+    }
     draft.current = prev
     draft.revision = draft.revision + 1
     draft.refresh_cache()

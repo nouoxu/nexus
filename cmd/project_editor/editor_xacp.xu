@@ -651,7 +651,10 @@ pub fn step_editor_xacp(
     actions := ctrl.drain_ui_actions()
     evs := ctrl.drain_input_events()
     before_rev := ed.draft.revision
-    before_snap := ed.draft.current + ""
+    $before_snap := ""
+    if actions.len > 0 || evs.len > 0 {
+        before_snap = ed.draft.current + ""
+    }
     for i in 0:actions.len {
         _ := apply_editor_xacp_action(&actions[i], ed, view) >>> (err) {
             _ := err
