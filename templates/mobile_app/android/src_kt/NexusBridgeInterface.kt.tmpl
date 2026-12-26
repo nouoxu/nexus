@@ -1,0 +1,125 @@
+package __ANDROID_APP_ID__
+
+import android.content.Context
+import android.webkit.JavascriptInterface
+import org.json.JSONObject
+
+class NexusBridgeInterface(
+    private val context: Context,
+    private val host: MainActivity,
+    private val runtimeConfig: NexusRuntimeConfig,
+    private val billingManager: BillingManager,
+    private val playGamesManager: PlayGamesManager,
+    private val motionManager: MotionSensorManager,
+    private val hapticsManager: HapticsManager,
+    private val photoShareManager: PhotoShareManager
+) {
+    private val prefs = context.getSharedPreferences("nexus_mobile_kv", Context.MODE_PRIVATE)
+
+    @JavascriptInterface
+    fun getCapabilitiesJson(): String = host.buildCapabilitiesJson().toString()
+
+    @JavascriptInterface
+    fun storageGetSync(key: String): String = prefs.getString(key, "") ?: ""
+
+    @JavascriptInterface
+    fun storageSetSync(key: String, value: String): Boolean {
+        prefs.edit().putString(key, value).apply()
+        return true
+    }
+
+    @JavascriptInterface
+    fun storageRemoveSync(key: String) {
+        prefs.edit().remove(key).apply()
+    }
+
+    @JavascriptInterface
+    fun storageFlush(): Boolean = prefs.edit().commit()
+
+    @JavascriptInterface
+    fun isUnlocked(): Boolean = billingManager.isUnlocked
+
+    @JavascriptInterface
+    fun triggerHaptic(style: String): Boolean = hapticsManager.trigger(style)
+
+    @JavascriptInterface
+    fun startMotion(): Boolean {
+        if (!runtimeConfig.enableGyroParallax) return false
+        return host.setMotionRequested(true)
+    }
+
+    @JavascriptInterface
+    fun stopMotion(): Boolean = host.setMotionRequested(false)
+
+    @JavascriptInterface
+    fun callAsync(reqId: Int, op: String, payloadJson: String) {
+        val payload = try {
+            if (payloadJson.isNotEmpty()) JSONObject(payloadJson) else JSONObject()
+        } catch (_: Exception) {
+            JSONObject()
+        }
+
+        when (op) {
+            "cloudLoad" -> host.resolveJs(reqId, JSONObject.quote(playGamesManager.cloudLoad()))
+            "cloudSave" -> {
+                val ok = playGamesManager.cloudSave(payload.optString("payload", ""))
+                host.resolveJs(reqId, ok.toString())
+            }
+            "loadProduct" -> {
+                billingManager.loadProduct(payload.optString("productId", "")) { json ->
+                    host.resolveJs(reqId, json.toString())
+                }
+            }
+            "purchase" -> {
+                billingManager.purchase(payload.optString("productId", "")) { json ->
+                    host.resolveJs(reqId, json.toString())
+                }
+            }
+            "restorePurchases" -> {
+                billingManager.restorePurchases { json ->
+                    host.resolveJs(reqId, json.toString())
+                }
+            }
+            "signInGameServices" -> {
+                playGamesManager.signIn { json ->
+                    host.resolveJs(reqId, json.toString())
+                }
+            }
+            "unlockAchievement" -> {
+                playGamesManager.unlockAchievement(payload.optString("logicalId", "")) { ok ->
+                    host.resolveJs(reqId, ok.toString())
+                }
+            }
+            "submitScore" -> {
+                playGamesManager.submitScore(
+                    payload.optString("boardId", ""),
+                    payload.optLong("score", 0L)
+                ) { ok ->
+                    host.resolveJs(reqId, ok.toString())
+                }
+            }
+            "showAchievements" -> {
+                playGamesManager.showAchievements { ok ->
+                    host.resolveJs(reqId, ok.toString())
+                }
+            }
+            "showLeaderboard" -> {
+                playGamesManager.showLeaderboard(payload.optString("boardId", "")) { ok ->
+                    host.resolveJs(reqId, ok.toString())
+                }
+            }
+            "savePhoto" -> {
+                val res = photoShareManager.savePhoto(payload.optString("pngBase64", ""))
+                host.resolveJs(reqId, res.toString())
+            }
+            "sharePhoto" -> {
+                val res = photoShareManager.sharePhoto(
+                    payload.optString("pngBase64", ""),
+                    payload.optString("caption", "")
+                )
+                host.resolveJs(reqId, res.toString())
+            }
+            else -> host.rejectJs(reqId, "unknown_op:$op")
+        }
+    }
+}

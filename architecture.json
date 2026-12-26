@@ -478,6 +478,17 @@
       ],
       "note": "Pure CPU TapTap / TapSDK v4 configs, CN minor anti-addiction/payment rules, CloudSave metadata, submission audit, and Android/iOS/PC manifest generators; zero OS, GPU, or native dependencies."
     },
+    "resources/mobile_store": {
+      "layer": "data",
+      "local": [],
+      "external": [
+        "encoding/json",
+        "errors",
+        "strconv",
+        "strings"
+      ],
+      "note": "Pure CPU overseas App Store (iOS/iPadOS) & Google Play mobile store config, submission compliance audit, and Info.plist/PrivacyInfo.xcprivacy/Entitlements/AndroidManifest generators; zero OS, GPU, or native dependencies."
+    },
     "platform/steam": {
       "layer": "platform",
       "local": [],
@@ -504,6 +515,35 @@
         "errors"
       ],
       "note": "Sole owner of dynamic TapTap TapSDK v4 runtime driver bridge (nexus_taptap_v1_* loaded via dlopen/LoadLibrary; zero proprietary SDK vendoring)."
+    },
+    "platform/mobile_native": {
+      "layer": "platform",
+      "local": [],
+      "external": [
+        "audio/stream",
+        "errors",
+        "ffi",
+        "gpu",
+        "gpu/layout",
+        "math",
+        "strconv",
+        "strings"
+      ],
+      "note": "Pure-Xu native mobile FFI bridge, NXA1 procedural audio mixer, and Metal/Vulkan NX2D vector/text GPU renderer."
+    },
+    "integration/mobile_ui": {
+      "layer": "integration",
+      "local": [
+        "integration/rendering/nx2d"
+      ],
+      "external": [
+        "math",
+        "ui",
+        "ui/draw",
+        "ui/layout",
+        "ui/widgets"
+      ],
+      "note": "Mobile-native adapter translating Xu stdlib ui/widgets models into Nexus NX2D command streams."
     },
     "steam": {
       "layer": "service",
@@ -1141,6 +1181,7 @@
         "resources/scene",
         "resources/steam",
         "resources/taptap",
+        "resources/mobile_store",
         "internal/file_snapshot",
         "integration/scene"
       ],
@@ -1735,6 +1776,7 @@
         "resources/scene",
         "resources/steam",
         "resources/taptap",
+        "resources/mobile_store",
         "internal/file_snapshot",
         "integration/agent",
         "integration/bundle",
@@ -2282,6 +2324,25 @@
         "os",
         "strconv",
         "strings"
+      ],
+      "toolchain": false
+    },
+    "examples/mobile_native_smoke": {
+      "local": [
+        "integration/rendering/nx2d",
+        "platform/mobile_native"
+      ],
+      "external": [
+        "audio/stream",
+        "errors",
+        "ffi",
+        "gpu",
+        "gpu/layout",
+        "math",
+        "os",
+        "strconv",
+        "window",
+        "window/events"
       ],
       "toolchain": false
     }

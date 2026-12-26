@@ -1,0 +1,147 @@
+package __ANDROID_APP_ID__
+
+import android.app.Activity
+import android.content.Context
+import com.google.android.gms.games.PlayGames
+import com.google.android.gms.games.PlayGamesSdk
+import org.json.JSONObject
+
+class PlayGamesManager(
+    private val activity: Activity,
+    private val config: NexusRuntimeConfig
+) {
+    private val cloudPrefs = activity.getSharedPreferences("nexus_cloud_save_v1", Context.MODE_PRIVATE)
+    private val gameServicesEnabled: Boolean = try {
+        val id = activity.getString(R.string.game_services_project_id).trim()
+        id.isNotEmpty() && id != "0"
+    } catch (_: Exception) {
+        false
+    }
+
+    init {
+        if (gameServicesEnabled) {
+            try {
+                PlayGamesSdk.initialize(activity)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun signIn(callback: (JSONObject) -> Unit) {
+        if (!gameServicesEnabled) {
+            callback(JSONObject().put("signedIn", false).put("playerId", ""))
+            return
+        }
+        try {
+            val client = PlayGames.getGamesSignInClient(activity)
+            client.isAuthenticated.addOnCompleteListener { authTask ->
+                val isAuth = authTask.isSuccessful && (authTask.result?.isAuthenticated == true)
+                if (isAuth) {
+                    PlayGames.getPlayersClient(activity).currentPlayer
+                        .addOnSuccessListener { p ->
+                            callback(JSONObject().put("signedIn", true).put("playerId", p.playerId))
+                        }
+                        .addOnFailureListener {
+                            callback(JSONObject().put("signedIn", true).put("playerId", ""))
+                        }
+                } else {
+                    client.signIn().addOnCompleteListener { signTask ->
+                        val ok = signTask.isSuccessful && (signTask.result?.isAuthenticated == true)
+                        callback(JSONObject().put("signedIn", ok).put("playerId", ""))
+                    }
+                }
+            }
+        } catch (_: Exception) {
+            callback(JSONObject().put("signedIn", false).put("playerId", ""))
+        }
+    }
+
+    fun unlockAchievement(logicalId: String, callback: (Boolean) -> Unit) {
+        if (!gameServicesEnabled) {
+            callback(false)
+            return
+        }
+        val mapped = config.androidAchievementId(logicalId)
+        if (mapped.isEmpty()) {
+            callback(false)
+            return
+        }
+        try {
+            PlayGames.getAchievementsClient(activity).unlock(mapped)
+            callback(true)
+        } catch (_: Exception) {
+            callback(false)
+        }
+    }
+
+    fun submitScore(logicalBoardId: String, score: Long, callback: (Boolean) -> Unit) {
+        if (!gameServicesEnabled) {
+            callback(false)
+            return
+        }
+        val mapped = config.androidLeaderboardId(logicalBoardId)
+        if (mapped.isEmpty()) {
+            callback(false)
+            return
+        }
+        try {
+            PlayGames.getLeaderboardsClient(activity).submitScore(mapped, score)
+            callback(true)
+        } catch (_: Exception) {
+            callback(false)
+        }
+    }
+
+    fun showAchievements(callback: (Boolean) -> Unit) {
+        if (!gameServicesEnabled) {
+            callback(false)
+            return
+        }
+        try {
+            PlayGames.getAchievementsClient(activity).achievementsIntent
+                .addOnSuccessListener { intent ->
+                    activity.startActivityForResult(intent, RC_ACHIEVEMENTS)
+                    callback(true)
+                }
+                .addOnFailureListener { callback(false) }
+        } catch (_: Exception) {
+            callback(false)
+        }
+    }
+
+    fun showLeaderboard(logicalBoardId: String, callback: (Boolean) -> Unit) {
+        if (!gameServicesEnabled) {
+            callback(false)
+            return
+        }
+        val mapped = config.androidLeaderboardId(logicalBoardId)
+        if (mapped.isEmpty()) {
+            callback(false)
+            return
+        }
+        try {
+            PlayGames.getLeaderboardsClient(activity).getLeaderboardIntent(mapped)
+                .addOnSuccessListener { intent ->
+                    activity.startActivityForResult(intent, RC_LEADERBOARD)
+                    callback(true)
+                }
+                .addOnFailureListener { callback(false) }
+        } catch (_: Exception) {
+            callback(false)
+        }
+    }
+
+    fun cloudLoad(): String {
+        return cloudPrefs.getString(CLOUD_KEY, "") ?: ""
+    }
+
+    fun cloudSave(payload: String): Boolean {
+        return cloudPrefs.edit().putString(CLOUD_KEY, payload).commit()
+    }
+
+    companion object {
+        private const val RC_ACHIEVEMENTS = 9003
+        private const val RC_LEADERBOARD = 9004
+        private const val CLOUD_KEY = "payload"
+    }
+}

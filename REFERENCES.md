@@ -43,6 +43,7 @@ Nexus Engine's rendering, geometry, animation, physics, navigation, AI, and audi
 - **Parallel Transport Frames**: Richard L. Bishop (American Mathematical Monthly, 1975), [*There Is More Than One Way to Frame a Curve*](https://doi.org/10.1080/00029890.1975.11993807) — implemented in `vfx/ribbon.xu`.
 - **FABRIK Inverse Kinematics**: Andreas Aristidou & Joan Lasenby (Graphical Models, 2011), [*FABRIK: A Fast, Iterative Solver for the Inverse Kinematics Problem*](https://doi.org/10.1016/j.gmod.2011.05.003) — implemented in `animation/skeletal/ik.xu`.
 - **Dual Quaternion Skinning (DQS) & Inertialization**: Ladislav Kavan, Steven Collins, Jiří Žára, Carol O'Sullivan (ACM TOG, 2008), [*Geometric Skinning with Approximate Dual Quaternion Blending*](https://doi.org/10.1145/1409625.1409627); David Bollo (GDC 2018), [*Inertialization: High-Performance Animation Transitions in 'Gears of War'*](https://www.gdcvault.com/play/1025331/Inertialization-High-Performance-) — implemented in `formats/gltf/skin_pose.xu` and `animation/skeletal/state_machine.xu`.
+- **Ear-Clipping Polygon Triangulation**: David Eberly (Geometric Tools, 2002), [*Triangulation by Ear Clipping*](https://www.geometrictools.com/Documentation/TriangulationByEarClipping.pdf) — implemented in `platform/mobile_native/nx2d_geom.xu`.
 
 ### Physics Simulation, Vehicle Dynamics & Spatial Acceleration Structures
 
@@ -62,7 +63,7 @@ Nexus Engine's rendering, geometry, animation, physics, navigation, AI, and audi
 ### Audio DSP & 3D Spatial Audio
 
 - **Artificial Reverberation (Schroeder & Moorer)**: Manfred R. Schroeder (JAES 1962, 10(3): 219–223), [*Natural Sounding Artificial Reverberation*](https://www.aes.org/e-lib/browse.cfm?elib=659); James A. Moorer (Computer Music Journal, 1979), [*About This Reverberation Business*](https://doi.org/10.2307/3680280) — implemented in `audio/mixer/dsp.xu`.
-- **Audio EQ Biquad Filter Cookbook**: Robert Bristow-Johnson (W3C Audio Working Group Note), [*Cookbook Formulae for Audio EQ Biquad Filter Coefficients*](https://www.w3.org/TR/audio-eq-cookbook/) — implemented in `audio/mixer/dsp.xu`.
+- **Audio EQ Biquad Filter Cookbook**: Robert Bristow-Johnson (W3C Audio Working Group Note), [*Cookbook Formulae for Audio EQ Biquad Filter Coefficients*](https://www.w3.org/TR/audio-eq-cookbook/) — implemented in `audio/mixer/dsp.xu` and `platform/mobile_native/nxa1_audio.xu`.
 - **Spherical-Head Interaural Time Difference (Woodworth ITD)**: Robert S. Woodworth (1938), *Experimental Psychology* (Henry Holt & Co.); and azimuthal spherical-head ITD analysis George F. Kuhn (JASA 1977), [*Model for the interaural time differences in the azimuthal plane*](https://doi.org/10.1121/1.381498) — implemented in `audio/mixer/spatial.xu`.
 
 ### Path Tracing, Denoising, Display Transform & Hair Scattering
@@ -80,6 +81,7 @@ Nexus Engine's rendering, geometry, animation, physics, navigation, AI, and audi
 - **Khronos glTF 2.0**: Khronos Group, [*glTF 2.0 Specification*](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html) — implemented in `formats/gltf/glb.xu`, `formats/gltf/encode_glb.xu`, `formats/gltf/glb_meshes.xu`, and `formats/gltf/skin_pose.xu`.
 - **Khronos KTX 2.0 & Data Format Specification v1.3 (BCn, ETC2/EAC, ASTC)**: Khronos Group, [*KTX File Format Specification v2.0*](https://registry.khronos.org/KTX/specs/2.0/ktxspec.v2.html) and [*Khronos Data Format Specification v1.3*](https://registry.khronos.org/DataFormat/specs/1.3/dataformat.1.3.html) — implemented in `resources/image/compressed.xu` and `formats/ktx2/mod.xu`.
 - **Microsoft DirectDraw Surface (DDS / DX10)**: Microsoft Corporation, [*Programming Guide for DDS*](https://learn.microsoft.com/en-us/windows/win32/direct3ddds/dx-graphics-dds-pguide) — implemented in `formats/ktx2/dds.xu`.
+- **Apple StoreKit 2 / GameKit & Google Play Billing / Play Games Native Mobile Bridges**: Apple Inc. ([*StoreKit 2*](https://developer.apple.com/documentation/storekit)), Google Developers ([*Google Play Billing Library*](https://developer.android.com/google/play/billing)) — unified zero-WebView native mobile FFI contract in `platform/mobile_native/mod.xu`, `resources/mobile_store/`, and `templates/mobile_app_native/`.
 
 ### Parametric Digital Humans & Facial Expression Standards
 

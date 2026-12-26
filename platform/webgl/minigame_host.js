@@ -7,6 +7,7 @@ function detectPlatform(explicit) {
     if (explicit) return explicit;
     if (typeof wx !== "undefined" && wx && typeof wx.createCanvas === "function") return "wechat";
     if (typeof tt !== "undefined" && tt && typeof tt.createCanvas === "function") return "douyin";
+    if (typeof globalThis !== "undefined" && globalThis && globalThis.NexusMobileNative) return "mobile-app";
     return "web";
 }
 
@@ -325,6 +326,9 @@ function swallowPromise(ret) {
 function createHostAdapter(platformName, options = {}) {
     const platform = detectPlatform(platformName);
     const api = options.api || getPlatformApi(platform);
+    const mobileNative = (platform === "mobile-app" && typeof globalThis !== "undefined" && globalThis)
+        ? (options.nativeBridge || globalThis.NexusMobileNative || null)
+        : null;
     const deviceProfile = getDeviceProfile(api);
     const memoryStorage = new Map();
     const events = [];
@@ -362,6 +366,16 @@ function createHostAdapter(platformName, options = {}) {
                     if (rect && Number.isFinite(rect.bottom)) capsuleBottom = rect.bottom;
                 } catch (_) {}
             }
+        } else if (mobileNative && typeof mobileNative.getCapabilities === "function") {
+            const mc = mobileNative.getCapabilities() || {};
+            if (typeof window !== "undefined") {
+                width = window.innerWidth || width;
+                height = window.innerHeight || height;
+                pixelRatio = window.devicePixelRatio || pixelRatio;
+            }
+            const sa = mc.safeArea || {};
+            safeTop = Number.isFinite(sa.top) ? Math.max(0, sa.top) : 0;
+            safeBottom = Number.isFinite(sa.bottom) ? Math.max(0, sa.bottom) : 0;
         } else if (typeof window !== "undefined") {
             width = window.innerWidth || width;
             height = window.innerHeight || height;
@@ -379,6 +393,10 @@ function createHostAdapter(platformName, options = {}) {
 
     function readStorage(key) {
         try {
+            if (mobileNative && typeof mobileNative.storageGetSync === "function") {
+                const mv = mobileNative.storageGetSync(key);
+                return typeof mv === "string" ? mv : (mv ? String(mv) : "");
+            }
             if (api && typeof api.getStorageSync === "function") {
                 const v = api.getStorageSync(key);
                 return typeof v === "string" ? v : (v ? String(v) : "");
@@ -394,6 +412,9 @@ function createHostAdapter(platformName, options = {}) {
         const text = String(value || "");
         memoryStorage.set(key, text);
         try {
+            if (mobileNative && typeof mobileNative.storageSetSync === "function") {
+                return Boolean(mobileNative.storageSetSync(key, text));
+            }
             if (api && typeof api.setStorageSync === "function") {
                 api.setStorageSync(key, text);
                 return true;
@@ -407,7 +428,15 @@ function createHostAdapter(platformName, options = {}) {
     }
 
     function vibrate(level = 1) {
-        if (!level || !api || typeof api.vibrateShort !== "function" || deviceProfile.isHarmonyPC) return;
+        if (!level) return;
+        if (mobileNative) {
+            const mc = typeof mobileNative.getCapabilities === "function" ? (mobileNative.getCapabilities() || {}) : {};
+            if (mc.hasHaptics === false || typeof mobileNative.triggerHaptic !== "function") return;
+            const style = level >= 3 ? "heavy" : (level === 2 ? "medium" : "light");
+            try { mobileNative.triggerHaptic(style); } catch (_) {}
+            return;
+        }
+        if (!api || typeof api.vibrateShort !== "function" || deviceProfile.isHarmonyPC) return;
         try {
             swallowPromise(api.vibrateShort({
                 type: level > 1 ? "medium" : "light",
@@ -925,6 +954,8 @@ function createHostAdapter(platformName, options = {}) {
             : (api && typeof api.getRankManager === "function" ? function () { return api.getRankManager(); } : null));
     let rankManagerInst = null;
     const missingRankKeys = new Set();
+    let rankTransferUnsupported = false;
+    const allowDevToolsRankManager = Boolean(options.allowDevToolsRankManager);
 
     function isMissingRankKeyError(err) {
         if (!err) return false;
@@ -932,7 +963,15 @@ function createHostAdapter(platformName, options = {}) {
         return /score\s*key\s*does\s*not\s*exist|invalid\s*score\s*key/i.test(msg);
     }
 
+    function isRankTransferUnsupportedError(err) {
+        if (!err) return false;
+        const msg = String(err.errMsg || err.message || err);
+        return /gameTransfer\s*:\s*fail|not\s*support/i.test(msg);
+    }
+
     function ensureRankManager() {
+        if (rankTransferUnsupported) return null;
+        if (deviceProfile.isDevTools && !allowDevToolsRankManager) return null;
         if (!getRankManagerFn) return null;
         if (rankManagerInst) return rankManagerInst;
         try {
@@ -946,6 +985,7 @@ function createHostAdapter(platformName, options = {}) {
     }
 
     function canRankScore() {
+        if (rankTransferUnsupported || (deviceProfile.isDevTools && !allowDevToolsRankManager)) return false;
         return Boolean(ensureRankManager());
     }
 
@@ -966,6 +1006,10 @@ function createHostAdapter(platformName, options = {}) {
             finish({ ok: false, reason: "invalid" });
             return;
         }
+        if (rankTransferUnsupported) {
+            finish({ ok: false, reason: "unsupported" });
+            return;
+        }
         if (missingRankKeys.has(key)) {
             finish({ ok: false, reason: "missing_key" });
             return;
@@ -980,6 +1024,11 @@ function createHostAdapter(platformName, options = {}) {
             score: numScore,
             success: function (res) { finish({ ok: true, res: res }); },
             fail: function (err) {
+                if (isRankTransferUnsupportedError(err)) {
+                    rankTransferUnsupported = true;
+                    finish({ ok: false, reason: "unsupported", err: err });
+                    return;
+                }
                 if (isMissingRankKeyError(err)) missingRankKeys.add(key);
                 finish({ ok: false, reason: "fail", err: err });
             },
@@ -991,6 +1040,11 @@ function createHostAdapter(platformName, options = {}) {
         try {
             rm.update(req);
         } catch (err) {
+            if (isRankTransferUnsupportedError(err)) {
+                rankTransferUnsupported = true;
+                finish({ ok: false, reason: "unsupported", err: err });
+                return;
+            }
             if (isMissingRankKeyError(err)) missingRankKeys.add(key);
             finish({ ok: false, reason: "error", err: err });
         }
@@ -1007,6 +1061,10 @@ function createHostAdapter(platformName, options = {}) {
             settled = true;
             done(res);
         };
+        if (rankTransferUnsupported) {
+            finish({ ok: false, scores: {}, reason: "unsupported" });
+            return;
+        }
         const rawKeys = Array.isArray(scoreKeys)
             ? scoreKeys
             : (typeof scoreKeys === "string" && scoreKeys ? [scoreKeys] : []);
@@ -1041,6 +1099,11 @@ function createHostAdapter(platformName, options = {}) {
                 finish({ ok: true, scores: scores, res: res });
             },
             fail: function (err) {
+                if (isRankTransferUnsupportedError(err)) {
+                    rankTransferUnsupported = true;
+                    finish({ ok: false, scores: {}, reason: "unsupported", err: err });
+                    return;
+                }
                 if (isMissingRankKeyError(err)) {
                     for (let i = 0; i < keys.length; i += 1) missingRankKeys.add(keys[i]);
                 }
@@ -1053,6 +1116,11 @@ function createHostAdapter(platformName, options = {}) {
         try {
             rm.getScore(req);
         } catch (err) {
+            if (isRankTransferUnsupportedError(err)) {
+                rankTransferUnsupported = true;
+                finish({ ok: false, scores: {}, reason: "unsupported", err: err });
+                return;
+            }
             if (isMissingRankKeyError(err)) {
                 for (let i = 0; i < keys.length; i += 1) missingRankKeys.add(keys[i]);
             }

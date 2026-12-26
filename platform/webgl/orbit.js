@@ -513,9 +513,9 @@ class OrbitController {
 }
 
 if (typeof globalThis !== "undefined") {
-    globalThis.NexusWebGL = Object.assign(globalThis.NexusWebGL || {}, { OrbitController });
+    globalThis.NexusWebGL = Object.assign(globalThis.NexusWebGL || {}, { OrbitController, computeCameraBasis });
 }
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { OrbitController };
+    module.exports = { OrbitController, computeCameraBasis };
 }
 })();

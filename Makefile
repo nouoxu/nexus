@@ -11,7 +11,7 @@ check-fast: layers native canvas-shaders mesh-shaders
 test-fast: layers native canvas-shaders mesh-shaders
 	$(PYTHON) tools/ci_run.py --xu "$(XU)" --modes test --fast -j $(XU_JOBS)
 
-.PHONY: release-identity-check developer-systems-r4-test developer-systems-r3-test developer-systems-r2-test modeling-test developer-ergonomics-test detail-optimizations-r3-test detail-optimizations-r2-test detail-optimizations-test gameplay-test gameplay-components-test gameplay-integration-test effects-detail-test combined-audio-effects-test combined-2d-25d-effects-gpu-test combined-3d-effects-gpu-test combined-gameplay-effects-test project-scaffold-test spatial-audio-test gamepad-test i18n-test anim-serialize-budget-test taptap-data-test taptap-test taptap-native-test native-taptap console-data-test console-test console-native-test native-console steam-data-test steam-test steam-native-test native-steam prefab-runtime-test ai-bt-nav-test input-replay-timing-test timeline-test project-bundle-cli-test ui-tree-test profiler-test bundle-test shader-cross-backend-test scene-v9-test scene-soa-test ecs-parallel-test navigation-test networking-test audio-dsp-test script-aot-test script-host-coroutines-test physics3d-joints-ragdoll-test physics3d-advanced-test gpu-skinning-test skeletal-animation-test particles-vfx-gpu-test terrain-foliage-gpu-test decals-atmosphere-gpu-test ddgi-gi-gpu-test engine-integration-gpu-test all-modern-tests clustered-lighting-gpu-test indirect-cull-hiz-gpu-test hdr-postprocess-gpu-test meshlet-visbuffer-gpu-test transparent-pbr-gpu-test streaming-lru-gpu-test xacp-test lighting-demo-test demo-lighting lighting-core-test lighting-gpu-test gpu-failure-test present-fallback-test text-2d-test ui-hud-test demo-ui-hud mesh-shaders canvas-shaders native-image window-input-smoke gpu-surface-smoke sdk gpu-compute-smoke native-probe gpu-offscreen-smoke gpu-transfer-smoke check-core test-core mesh-core-test audio-core-test audio-device-test native native-audio audio-fixtures audio-test audio-smoke demo-audio demo-audio-stream demo-audio-seek check layers test demo demo2d demo3d demo-glb demo-script demo-materials demo-textures3d demo-mipmaps3d demo-material-maps demo-normal_maps demo-generated-tangents demo-glb-materials smoke gpu-smoke gpu3d-smoke image-fixtures glb-fixtures script-tool script-fixtures script-live-smoke glb-material-fixtures scene-fixtures demo-scene-file scene-asset-fixtures demo-scene-assets scene-audio-fixtures demo-scene-audio demo-scene-av scene-script-assets scene-script-fixtures demo-scene-scripts
+.PHONY: release-identity-check developer-systems-r4-test developer-systems-r3-test developer-systems-r2-test modeling-test developer-ergonomics-test detail-optimizations-r3-test detail-optimizations-r2-test detail-optimizations-test gameplay-test gameplay-components-test gameplay-integration-test effects-detail-test combined-audio-effects-test combined-2d-25d-effects-gpu-test combined-3d-effects-gpu-test combined-gameplay-effects-test project-scaffold-test spatial-audio-test gamepad-test i18n-test anim-serialize-budget-test mobile-store-data-test mobile-store-cli-test mobile-app-runtime-test mobile-bridge-adapter-test mobile-app-builder-test mobile-store-test taptap-data-test taptap-test taptap-native-test native-taptap console-data-test console-test console-native-test native-console steam-data-test steam-test steam-native-test native-steam prefab-runtime-test ai-bt-nav-test input-replay-timing-test timeline-test project-bundle-cli-test ui-tree-test profiler-test bundle-test shader-cross-backend-test scene-v9-test scene-soa-test ecs-parallel-test navigation-test networking-test audio-dsp-test script-aot-test script-host-coroutines-test physics3d-joints-ragdoll-test physics3d-advanced-test gpu-skinning-test skeletal-animation-test particles-vfx-gpu-test terrain-foliage-gpu-test decals-atmosphere-gpu-test ddgi-gi-gpu-test engine-integration-gpu-test all-modern-tests clustered-lighting-gpu-test indirect-cull-hiz-gpu-test hdr-postprocess-gpu-test meshlet-visbuffer-gpu-test transparent-pbr-gpu-test streaming-lru-gpu-test xacp-test lighting-demo-test demo-lighting lighting-core-test lighting-gpu-test gpu-failure-test present-fallback-test text-2d-test ui-hud-test demo-ui-hud mesh-shaders canvas-shaders native-image window-input-smoke gpu-surface-smoke sdk gpu-compute-smoke native-probe gpu-offscreen-smoke gpu-transfer-smoke check-core test-core mesh-core-test audio-core-test audio-device-test native native-audio audio-fixtures audio-test audio-smoke demo-audio demo-audio-stream demo-audio-seek check layers test demo demo2d demo3d demo-glb demo-script demo-materials demo-textures3d demo-mipmaps3d demo-material-maps demo-normal_maps demo-generated-tangents demo-glb-materials smoke gpu-smoke gpu3d-smoke image-fixtures glb-fixtures script-tool script-fixtures script-live-smoke glb-material-fixtures scene-fixtures demo-scene-file scene-asset-fixtures demo-scene-assets scene-audio-fixtures demo-scene-audio demo-scene-av scene-script-assets scene-script-fixtures demo-scene-scripts
 xacp-test: sdk
 	mkdir -p build
 	$(XU) build tests/xacp_checks.xu -o build/xacp-tests
@@ -270,7 +270,7 @@ check-core: layers sdk
 
 # Pure Xu validation stays usable while a compiler/platform backend is incomplete.
 # The aggregate check/test/gpu targets still fail on real device build failures.
-test-core: modeling-cpu-test scene-v10-test physics2d-platformer-test audio-async-music-test persistent-entities-test gameplay-components-test gameplay-integration-test combined-audio-effects-test spatial-audio-test gamepad-test i18n-test anim-serialize-budget-test taptap-data-test console-data-test steam-data-test prefab-runtime-test ai-bt-nav-test input-replay-timing-test timeline-test project-bundle-cli-test ui-tree-test profiler-test bundle-test shader-cross-backend-test scene-v9-test scene-soa-test ecs-parallel-test navigation-test audio-dsp-test script-aot-test 25d-core-test shadow-core-test gltf-animation-test mesh-format-core-test lod-core-test frustum-core-test physics3d-test scene-lighting-test lighting-core-test check-core mesh-core-test glb-fixtures glb-material-fixtures script-fixtures audio-core-test scene-fixtures scene-asset-fixtures scene-audio-fixtures scene-script-fixtures
+test-core: modeling-cpu-test scene-v10-test physics2d-platformer-test audio-async-music-test persistent-entities-test gameplay-components-test gameplay-integration-test combined-audio-effects-test spatial-audio-test gamepad-test i18n-test anim-serialize-budget-test mobile-store-data-test taptap-data-test console-data-test steam-data-test prefab-runtime-test ai-bt-nav-test input-replay-timing-test timeline-test project-bundle-cli-test ui-tree-test profiler-test bundle-test shader-cross-backend-test scene-v9-test scene-soa-test ecs-parallel-test navigation-test audio-dsp-test script-aot-test 25d-core-test shadow-core-test gltf-animation-test mesh-format-core-test lod-core-test frustum-core-test physics3d-test scene-lighting-test lighting-core-test check-core mesh-core-test glb-fixtures glb-material-fixtures script-fixtures audio-core-test scene-fixtures scene-asset-fixtures scene-audio-fixtures scene-script-fixtures
 	mkdir -p build
 	$(PYTHON) tests/layer_rules_checks.py
 	$(PYTHON) tests/layer_headless_checks.py
@@ -462,6 +462,7 @@ webgl-sdk-test:
 	node tests/webgl_sdk_runtime_checks.cjs
 	node tests/webgl_sdk_esm_checks.mjs
 	$(PYTHON) tests/webgl_tools_checks.py
+	node tests/mobile_app_runtime_checks.cjs
 
 miniprogram-3d: layers sdk
 	$(PYTHON) tools/build_miniprogram.py --scene 3d --xu "$(XU)"
@@ -1079,6 +1080,27 @@ taptap-data-test: sdk
 	mkdir -p build
 	$(XU) build tests/taptap_data_checks.xu -o build/taptap-data-checks
 	./build/taptap-data-checks
+
+mobile-store-data-test: sdk
+	mkdir -p build
+	$(XU) build tests/mobile_store_data_checks.xu -o build/mobile-store-data-checks
+	./build/mobile-store-data-checks
+
+mobile-store-cli-test: sdk project-cli
+	mkdir -p build
+	$(XU) build tests/mobile_store_cli_checks.xu -o build/mobile-store-cli-checks
+	./build/mobile-store-cli-checks --project-cli build/nexus-project
+
+mobile-app-runtime-test:
+	node tests/mobile_app_runtime_checks.cjs
+
+mobile-bridge-adapter-test:
+	node tests/mobile_bridge_adapter_checks.cjs
+
+mobile-app-builder-test:
+	$(PYTHON) tests/mobile_app_builder_checks.py
+
+mobile-store-test: mobile-store-data-test mobile-store-cli-test mobile-app-runtime-test mobile-bridge-adapter-test mobile-app-builder-test
 
 taptap-test: native-taptap native-steam native-console project-cli
 	mkdir -p build

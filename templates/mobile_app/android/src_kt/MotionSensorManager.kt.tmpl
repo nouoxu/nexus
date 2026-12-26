@@ -1,0 +1,84 @@
+package __ANDROID_APP_ID__
+
+import android.app.Activity
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.Build
+import android.view.Surface
+import org.json.JSONObject
+
+class MotionSensorManager(
+    private val activity: Activity,
+    private val onSample: (JSONObject) -> Unit
+) : SensorEventListener {
+    private val sensorManager = activity.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val rotationSensor: Sensor? =
+        sensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+            ?: sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+
+    private val rotationMatrix = FloatArray(9)
+    private var active = false
+    private var lastEmitMs = 0L
+
+    val isAvailable: Boolean
+        get() = rotationSensor != null
+
+    fun start(): Boolean {
+        val sensor = rotationSensor ?: return false
+        if (active) return true
+        active = true
+        lastEmitMs = 0L
+        return sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
+    }
+
+    fun stop() {
+        if (!active) return
+        active = false
+        sensorManager.unregisterListener(this)
+    }
+
+    override fun onSensorChanged(event: SensorEvent?) {
+        if (!active || event == null) return
+        val now = System.currentTimeMillis()
+        if (now - lastEmitMs < 33L) return
+        lastEmitMs = now
+
+        SensorManager.getRotationMatrixFromVector(rotationMatrix, event.values)
+        val gx = -rotationMatrix[6].toDouble()
+        val gy = -rotationMatrix[7].toDouble()
+        val gz = -rotationMatrix[8].toDouble()
+        val safeRoll = kotlin.math.atan2(gx, maxOf(0.001, kotlin.math.hypot(gy, gz)))
+        val safePitch = kotlin.math.atan2(gy, -gz)
+
+        val sample = JSONObject()
+            .put("pitch", safePitch)
+            .put("roll", safeRoll)
+            .put("gx", gx)
+            .put("gy", gy)
+            .put("gz", gz)
+            .put("screenOrientationDeg", currentRotationDeg())
+        onSample(sample)
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+        // No-op.
+    }
+
+    @Suppress("DEPRECATION")
+    private fun currentRotationDeg(): Int {
+        val rot = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            activity.display?.rotation ?: Surface.ROTATION_0
+        } else {
+            activity.windowManager.defaultDisplay.rotation
+        }
+        return when (rot) {
+            Surface.ROTATION_90 -> 90
+            Surface.ROTATION_180 -> 180
+            Surface.ROTATION_270 -> 270
+            else -> 0
+        }
+    }
+}

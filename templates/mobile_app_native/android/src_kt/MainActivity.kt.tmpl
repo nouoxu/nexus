@@ -1,0 +1,300 @@
+package __ANDROID_APP_ID__
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.os.Bundle
+import android.util.Base64
+import android.view.MotionEvent
+import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.view.WindowManager
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.util.Locale
+
+class MainActivity : AppCompatActivity(), SurfaceHolder.Callback {
+    private lateinit var surfaceView: SurfaceView
+    private lateinit var config: NexusRuntimeConfig
+    private lateinit var haptics: HapticsManager
+    private lateinit var motion: MotionSensorManager
+    private lateinit var billing: BillingManager
+    private lateinit var playGames: PlayGamesManager
+    private lateinit var photoShare: PhotoShareManager
+    private lateinit var storeUpdate: StoreUpdateManager
+
+    private val prefs by lazy { getSharedPreferences("nexus_native_store", Context.MODE_PRIVATE) }
+    private var density: Float = 1f
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        density = resources.displayMetrics.density.coerceAtLeast(0.5f)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.decorView.setBackgroundColor(Color.parseColor("#070D19"))
+        configureImmersiveBars()
+
+        config = NexusRuntimeConfig.load(this)
+        haptics = HapticsManager(this)
+        photoShare = PhotoShareManager(this, config.appName)
+        playGames = PlayGamesManager(this, config)
+        billing = BillingManager(this, config.unlockProductId) { unlocked ->
+            nativeSetIapState(if (unlocked) 1 else 0, if (unlocked) 2 else 0, null)
+        }
+        storeUpdate = StoreUpdateManager(this) { status, ver ->
+            nativeSetUpdateState(status, ver)
+        }
+        motion = MotionSensorManager(this) { sample ->
+            nativePushMotion(
+                sample.optDouble("gx", 0.0),
+                sample.optDouble("gy", 0.0),
+                sample.optDouble("gz", -1.0),
+                sample.optInt("screenOrientationDeg", 0)
+            )
+        }
+
+        val isTablet = resources.configuration.smallestScreenWidthDp >= 600
+        nativeInit(
+            if (isTablet) 1 else 0,
+            detectLocaleCode(),
+            if (haptics.hasHaptics) 1 else 0,
+            if (motion.isAvailable) 1 else 0
+        )
+
+        surfaceView = SurfaceView(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            isLongClickable = false
+            holder.addCallback(this@MainActivity)
+            setOnTouchListener { _, ev -> handleTouch(ev) }
+        }
+        setContentView(surfaceView)
+
+        ViewCompat.setOnApplyWindowInsetsListener(surfaceView) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val d = density.coerceAtLeast(0.5f)
+            val sx = (bars.left / d).toInt()
+            val sy = (bars.top / d).toInt()
+            val sw = ((v.width - bars.left - bars.right) / d).toInt().coerceAtLeast(1)
+            val sh = ((v.height - bars.top - bars.bottom) / d).toInt().coerceAtLeast(1)
+            nativeSetSafeArea(sx, sy, sw, sh)
+            insets
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                nativePushBack()
+            }
+        })
+
+        billing.connect {
+            billing.loadProduct(config.unlockProductId) { info ->
+                nativeSetIapState(
+                    if (billing.isUnlocked) 1 else 0,
+                    0,
+                    info.optString("displayPrice", "")
+                )
+            }
+        }
+        motion.start()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        configureImmersiveBars()
+        nativeSetPaused(false)
+        motion.start()
+    }
+
+    override fun onPause() {
+        motion.stop()
+        nativeSetPaused(true)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        motion.stop()
+        billing.endConnection()
+        nativeShutdown()
+        super.onDestroy()
+    }
+
+    override fun surfaceCreated(holder: SurfaceHolder) {
+        val frame = holder.surfaceFrame
+        if (frame.width() > 0 && frame.height() > 0) {
+            nativeSurfaceReady(holder.surface, frame.width(), frame.height(), density)
+        }
+    }
+
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        if (width > 0 && height > 0) {
+            nativeSurfaceReady(holder.surface, width, height, density)
+        }
+    }
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        nativeSurfaceDestroyed()
+    }
+
+    private fun handleTouch(ev: MotionEvent): Boolean {
+        val d = density.toDouble().coerceAtLeast(0.5)
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                val idx = ev.actionIndex
+                nativePushTouch(15, ev.getPointerId(idx), ev.getX(idx) / d, ev.getY(idx) / d, ev.getPressure(idx).toDouble())
+            }
+            MotionEvent.ACTION_MOVE -> {
+                for (i in 0 until ev.pointerCount) {
+                    nativePushTouch(16, ev.getPointerId(i), ev.getX(i) / d, ev.getY(i) / d, ev.getPressure(i).toDouble())
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                val idx = ev.actionIndex
+                nativePushTouch(17, ev.getPointerId(idx), ev.getX(idx) / d, ev.getY(idx) / d, 0.0)
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                for (i in 0 until ev.pointerCount) {
+                    nativePushTouch(18, ev.getPointerId(i), ev.getX(i) / d, ev.getY(i) / d, 0.0)
+                }
+            }
+        }
+        return true
+    }
+
+    private fun configureImmersiveBars() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    private fun detectLocaleCode(): Int {
+        val tag = Locale.getDefault().toLanguageTag().lowercase(Locale.ROOT)
+        return when {
+            tag.startsWith("zh-hant") || tag.startsWith("zh-tw") || tag.startsWith("zh-hk") -> 2
+            tag.startsWith("zh") -> 0
+            tag.startsWith("ja") -> 3
+            tag.startsWith("ko") -> 4
+            tag.startsWith("de") -> 5
+            tag.startsWith("fr") -> 6
+            tag.startsWith("es") -> 7
+            else -> 1
+        }
+    }
+
+    // --- Called from native C++ host via JNI ---
+    @Suppress("unused")
+    fun onNativeHaptic(kind: Int) {
+        val style = when (kind) {
+            1 -> "medium"
+            2 -> "heavy"
+            3 -> "success"
+            4 -> "warning"
+            5 -> "error"
+            6 -> "soft"
+            else -> "light"
+        }
+        runOnUiThread { haptics.trigger(style) }
+    }
+
+    @Suppress("unused")
+    fun onNativeStorageGet(key: String): String = prefs.getString(key, "") ?: ""
+
+    @Suppress("unused")
+    fun onNativeStorageSet(key: String, value: String) {
+        prefs.edit().putString(key, value).apply()
+    }
+
+    @Suppress("unused")
+    fun onNativeCloudSave(value: String) {
+        playGames.cloudSave(value)
+    }
+
+    @Suppress("unused")
+    fun onNativeCloudLoad(): String = playGames.cloudLoad()
+
+    @Suppress("unused")
+    fun onNativeIapAction(action: Int) {
+        runOnUiThread {
+            if (action == 0) {
+                billing.purchase(config.unlockProductId) { res ->
+                    val ok = res.optBoolean("ok", false)
+                    val cancelled = res.optBoolean("cancelled", false)
+                    nativeSetIapState(if (ok) 1 else 0, if (ok) 2 else if (cancelled) 4 else 5, null)
+                }
+            } else {
+                billing.restorePurchases { res ->
+                    val ok = res.optBoolean("unlocked", res.optBoolean("ok", false))
+                    nativeSetIapState(if (ok) 1 else 0, if (ok) 3 else 4, null)
+                }
+            }
+        }
+    }
+
+    @Suppress("unused")
+    fun onNativeGamesAction(action: Int, logicalId: String) {
+        runOnUiThread {
+            if (action == 0) playGames.unlockAchievement(logicalId) {}
+            else playGames.showAchievements {}
+        }
+    }
+
+    @Suppress("unused")
+    fun onNativeMotionToggle(enabled: Boolean) {
+        runOnUiThread {
+            if (enabled) motion.start() else motion.stop()
+        }
+    }
+
+    @Suppress("unused")
+    fun onNativeShareRgba(rgba: ByteArray, w: Int, h: Int, title: String) {
+        runOnUiThread {
+            try {
+                val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                bmp.copyPixelsFromBuffer(ByteBuffer.wrap(rgba))
+                val out = ByteArrayOutputStream()
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                bmp.recycle()
+                val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                photoShare.sharePhoto(b64, title)
+            } catch (_: Exception) {
+                // Non-fatal
+            }
+        }
+    }
+
+    @Suppress("unused")
+    fun onNativeUpdateCheck() {
+        runOnUiThread { storeUpdate.checkForUpdate() }
+    }
+
+    @Suppress("unused")
+    fun onNativeUpdateOpenStore() {
+        runOnUiThread { storeUpdate.openStore() }
+    }
+
+    private external fun nativeInit(deviceClass: Int, localeCode: Int, hasHaptics: Int, hasMotion: Int)
+    private external fun nativeSurfaceReady(surface: Surface, pixelW: Int, pixelH: Int, density: Float)
+    private external fun nativeSurfaceDestroyed()
+    private external fun nativeSetSafeArea(sx: Int, sy: Int, sw: Int, sh: Int)
+    private external fun nativePushTouch(kind: Int, touchId: Int, xDp: Double, yDp: Double, pressure: Double)
+    private external fun nativePushBack()
+    private external fun nativePushMotion(gx: Double, gy: Double, gz: Double, orientationDeg: Int)
+    private external fun nativeSetPaused(paused: Boolean)
+    private external fun nativeSetIapState(unlocked: Int, status: Int, price: String?)
+    private external fun nativeSetUpdateState(status: Int, version: String?)
+    private external fun nativeShutdown()
+
+    companion object {
+        init {
+            System.loadLibrary("nexus_game")
+        }
+    }
+}

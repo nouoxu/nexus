@@ -1,0 +1,286 @@
+package __ANDROID_APP_ID__
+
+import android.app.Activity
+import android.content.Context
+import com.android.billingclient.api.AcknowledgePurchaseParams
+import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClientStateListener
+import com.android.billingclient.api.BillingFlowParams
+import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.PendingPurchasesParams
+import com.android.billingclient.api.ProductDetails
+import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.QueryProductDetailsParams
+import com.android.billingclient.api.QueryPurchasesParams
+import org.json.JSONObject
+
+class BillingManager(
+    private val activity: Activity,
+    private val defaultProductId: String,
+    private val onEntitlementChanged: (Boolean) -> Unit
+) {
+    private val prefs = activity.getSharedPreferences("nexus_mobile_store", Context.MODE_PRIVATE)
+    private var cachedProductDetails: ProductDetails? = null
+    private var pendingPurchaseCallback: ((JSONObject) -> Unit)? = null
+
+    @Volatile
+    var isUnlocked: Boolean = prefs.getBoolean(KEY_UNLOCKED, false)
+        private set
+
+    private val billingClient: BillingClient = BillingClient.newBuilder(activity)
+        .setListener { result, purchases -> handlePurchasesUpdated(result, purchases) }
+        .enablePendingPurchases(
+            PendingPurchasesParams.newBuilder()
+                .enableOneTimeProducts()
+                .build()
+        )
+        .build()
+
+    fun connect(onReady: (() -> Unit)? = null) {
+        if (billingClient.isReady) {
+            onReady?.invoke()
+            return
+        }
+        billingClient.startConnection(object : BillingClientStateListener {
+            override fun onBillingSetupFinished(result: BillingResult) {
+                if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                    refreshOwnedPurchases { }
+                }
+                onReady?.invoke()
+            }
+
+            override fun onBillingServiceDisconnected() {
+                // Next call will reconnect lazily.
+            }
+        })
+    }
+
+    fun endConnection() {
+        try {
+            billingClient.endConnection()
+        } catch (_: Exception) {
+        }
+    }
+
+    fun loadProduct(productId: String, callback: (JSONObject) -> Unit) {
+        val pid = productId.ifEmpty { defaultProductId }
+        if (pid.isEmpty()) {
+            callback(
+                JSONObject()
+                    .put("productId", "")
+                    .put("displayPrice", "")
+                    .put("currencyCode", "USD")
+                    .put("title", "Full Unlock")
+            )
+            return
+        }
+        connect {
+            queryProductDetails(pid) { details ->
+                if (details != null) {
+                    cachedProductDetails = details
+                    val offer = details.oneTimePurchaseOfferDetails
+                    callback(
+                        JSONObject()
+                            .put("productId", details.productId)
+                            .put("displayPrice", offer?.formattedPrice ?: "")
+                            .put("currencyCode", offer?.priceCurrencyCode ?: "USD")
+                            .put("title", details.name)
+                    )
+                } else {
+                    callback(
+                        JSONObject()
+                            .put("productId", pid)
+                            .put("displayPrice", "")
+                            .put("currencyCode", "USD")
+                            .put("title", "Full Unlock")
+                    )
+                }
+            }
+        }
+    }
+
+    fun purchase(productId: String, callback: (JSONObject) -> Unit) {
+        val pid = productId.ifEmpty { defaultProductId }
+        if (pid.isEmpty()) {
+            callback(
+                JSONObject()
+                    .put("status", "unavailable")
+                    .put("unlocked", isUnlocked)
+                    .put("error", "missing_product_id")
+            )
+            return
+        }
+        connect {
+            val proceedWithDetails: (ProductDetails?) -> Unit = { details ->
+                if (details == null) {
+                    callback(
+                        JSONObject()
+                            .put("status", "failed")
+                            .put("unlocked", isUnlocked)
+                            .put("error", "product_not_found")
+                    )
+                } else {
+                    pendingPurchaseCallback = callback
+                    val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
+                        .setProductDetails(details)
+                        .build()
+                    val flowParams = BillingFlowParams.newBuilder()
+                        .setProductDetailsParamsList(listOf(productParams))
+                        .build()
+                    activity.runOnUiThread {
+                        val launchResult = billingClient.launchBillingFlow(activity, flowParams)
+                        if (launchResult.responseCode != BillingClient.BillingResponseCode.OK) {
+                            pendingPurchaseCallback = null
+                            if (launchResult.responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
+                                setUnlocked(true)
+                                callback(JSONObject().put("status", "purchased").put("unlocked", true))
+                            } else {
+                                callback(
+                                    JSONObject()
+                                        .put("status", "failed")
+                                        .put("unlocked", isUnlocked)
+                                        .put("error", launchResult.debugMessage)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            val cached = cachedProductDetails
+            if (cached != null && cached.productId == pid) {
+                proceedWithDetails(cached)
+            } else {
+                queryProductDetails(pid) { details ->
+                    if (details != null) cachedProductDetails = details
+                    proceedWithDetails(details)
+                }
+            }
+        }
+    }
+
+    fun restorePurchases(callback: (JSONObject) -> Unit) {
+        connect {
+            refreshOwnedPurchases { unlockedNow ->
+                callback(
+                    JSONObject()
+                        .put("status", if (unlockedNow) "restored" else "none")
+                        .put("unlocked", unlockedNow)
+                )
+            }
+        }
+    }
+
+    private fun queryProductDetails(pid: String, callback: (ProductDetails?) -> Unit) {
+        if (!billingClient.isReady) {
+            callback(null)
+            return
+        }
+        val params = QueryProductDetailsParams.newBuilder()
+            .setProductList(
+                listOf(
+                    QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId(pid)
+                        .setProductType(BillingClient.ProductType.INAPP)
+                        .build()
+                )
+            )
+            .build()
+        billingClient.queryProductDetailsAsync(params) { result, list ->
+            if (result.responseCode == BillingClient.BillingResponseCode.OK && list.isNotEmpty()) {
+                callback(list.first())
+            } else {
+                callback(null)
+            }
+        }
+    }
+
+    private fun refreshOwnedPurchases(callback: (Boolean) -> Unit) {
+        if (!billingClient.isReady) {
+            callback(isUnlocked)
+            return
+        }
+        val params = QueryPurchasesParams.newBuilder()
+            .setProductType(BillingClient.ProductType.INAPP)
+            .build()
+        billingClient.queryPurchasesAsync(params) { result, purchases ->
+            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                callback(isUnlocked)
+                return@queryPurchasesAsync
+            }
+            var found = false
+            for (p in purchases) {
+                if (p.products.contains(defaultProductId) && p.purchaseState == Purchase.PurchaseState.PURCHASED) {
+                    found = true
+                    acknowledgeIfNeeded(p)
+                }
+            }
+            setUnlocked(found)
+            callback(found)
+        }
+    }
+
+    private fun handlePurchasesUpdated(result: BillingResult, purchases: List<Purchase>?) {
+        val cb = pendingPurchaseCallback
+        pendingPurchaseCallback = null
+
+        when (result.responseCode) {
+            BillingClient.BillingResponseCode.OK -> {
+                var unlockedNow = isUnlocked
+                purchases?.forEach { purchase ->
+                    if (purchase.products.contains(defaultProductId)) {
+                        when (purchase.purchaseState) {
+                            Purchase.PurchaseState.PURCHASED -> {
+                                unlockedNow = true
+                                acknowledgeIfNeeded(purchase)
+                            }
+                            Purchase.PurchaseState.PENDING -> {
+                                cb?.invoke(JSONObject().put("status", "pending").put("unlocked", isUnlocked))
+                                return
+                            }
+                            else -> {}
+                        }
+                    }
+                }
+                setUnlocked(unlockedNow)
+                cb?.invoke(JSONObject().put("status", if (unlockedNow) "purchased" else "none").put("unlocked", unlockedNow))
+            }
+            BillingClient.BillingResponseCode.USER_CANCELED -> {
+                cb?.invoke(JSONObject().put("status", "cancelled").put("unlocked", isUnlocked))
+            }
+            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> {
+                setUnlocked(true)
+                cb?.invoke(JSONObject().put("status", "purchased").put("unlocked", true))
+            }
+            else -> {
+                cb?.invoke(
+                    JSONObject()
+                        .put("status", "failed")
+                        .put("unlocked", isUnlocked)
+                        .put("error", result.debugMessage)
+                )
+            }
+        }
+    }
+
+    private fun acknowledgeIfNeeded(purchase: Purchase) {
+        if (purchase.isAcknowledged) return
+        val params = AcknowledgePurchaseParams.newBuilder()
+            .setPurchaseToken(purchase.purchaseToken)
+            .build()
+        billingClient.acknowledgePurchase(params) { }
+    }
+
+    private fun setUnlocked(value: Boolean) {
+        val changed = (value != isUnlocked)
+        isUnlocked = value
+        prefs.edit().putBoolean(KEY_UNLOCKED, value).apply()
+        if (changed) {
+            onEntitlementChanged(value)
+        }
+    }
+
+    companion object {
+        private const val KEY_UNLOCKED = "nx_entitlement_unlocked"
+    }
+}

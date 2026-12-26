@@ -1,0 +1,59 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "__ANDROID_APP_ID__"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "__ANDROID_APP_ID__"
+        minSdk = __ANDROID_MIN_SDK__
+        targetSdk = __ANDROID_TARGET_SDK__
+        versionCode = __BUILD_NUMBER__
+        versionName = "__APP_VERSION__"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+        debug {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+
+    androidResources {
+        noCompress += listOf("wasm", "mp3", "m4a", "ogg", "png", "jpg", "webp")
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.12.0")
+    implementation("androidx.appcompat:appcompat:1.6.1")
+    implementation("androidx.activity:activity-ktx:1.7.1")
+    implementation("androidx.webkit:webkit:1.15.0")
+    implementation("com.android.billingclient:billing-ktx:7.1.1")
+    implementation("com.google.android.gms:play-services-games-v2:20.1.2")
+}

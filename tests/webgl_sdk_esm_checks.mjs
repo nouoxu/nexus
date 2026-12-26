@@ -23,6 +23,7 @@ async function main() {
             "nexus_xiaozhan.js",
             "nexus_renderer3d.js",
             "audio.js",
+            "nexus_mobile_app.js",
             "index.js",
         ]) {
             assert.ok(files.includes(expected), "missing emitted ESM file: " + expected);
@@ -36,6 +37,9 @@ async function main() {
         assert.equal(typeof barrel.createTwoFingerTracker, "function");
         assert.equal(typeof barrel.OrbitController, "function");
         assert.equal(typeof barrel.createHostAdapter, "function");
+        assert.equal(typeof barrel.computeAdaptiveViewport, "function");
+        assert.equal(typeof barrel.createMobileBridgeClient, "function");
+        assert.equal(typeof barrel.createMotionFilter, "function");
         assert.equal(barrel.MAX_STATE_BYTES, 524288);
 
         const xz = await import(pathToFileURL(path.join(tmp, "nexus_xiaozhan.js")).href);
@@ -49,7 +53,12 @@ async function main() {
         assert.equal(typeof bank.unlock, "function");
         bank.dispose();
 
-        console.log("PASS: webgl_sdk_esm_checks (all 8 emitted ESM modules imported & verified)");
+        const mobMod = await import(pathToFileURL(path.join(tmp, "nexus_mobile_app.js")).href);
+        assert.equal(mobMod.MOBILE_BRIDGE_PROTOCOL, "NXMB1");
+        const vp = mobMod.computeAdaptiveViewport(1024, 1366, 2, {}, { deviceClass: "tablet" });
+        assert.equal(vp.isWideStage, true);
+
+        console.log("PASS: webgl_sdk_esm_checks (all 9 emitted ESM modules imported & verified)");
     } finally {
         fs.rmSync(tmp, { recursive: true, force: true });
     }

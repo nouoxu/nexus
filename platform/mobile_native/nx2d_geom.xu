@@ -1,0 +1,1155 @@
+@"github.com/xulang-org/nexus/platform/mobile_native"
+
+#math
+
+const NX2D_PI = 3.14159265358979323846
+const NX2D_TAU = 6.28318530717958647692
+
+pub const NX2D_JOIN_MITER = 0
+pub const NX2D_JOIN_ROUND = 1
+pub const NX2D_JOIN_BEVEL = 2
+
+pub const NX2D_CAP_BUTT = 0
+pub const NX2D_CAP_ROUND = 1
+pub const NX2D_CAP_SQUARE = 2
+
+pub struct Nx2dMat {
+    pub a f64
+    pub b f64
+    pub c f64
+    pub d f64
+    pub e f64
+    pub f f64
+}
+
+pub fn nx2d_mat_identity() Nx2dMat {
+    << Nx2dMat{a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0}
+}
+
+pub fn nx2d_mat_mul(m1 Nx2dMat, m2 Nx2dMat) Nx2dMat {
+    << Nx2dMat{
+        a: m1.a * m2.a + m1.c * m2.b,
+        b: m1.b * m2.a + m1.d * m2.b,
+        c: m1.a * m2.c + m1.c * m2.d,
+        d: m1.b * m2.c + m1.d * m2.d,
+        e: m1.a * m2.e + m1.c * m2.f + m1.e,
+        f: m1.b * m2.e + m1.d * m2.f + m1.f
+    }
+}
+
+pub fn nx2d_mat_translate(m Nx2dMat, x f64, y f64) Nx2dMat {
+    << nx2d_mat_mul(m, Nx2dMat{a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: x, f: y})
+}
+
+pub fn nx2d_mat_scale(m Nx2dMat, sx f64, sy f64) Nx2dMat {
+    << nx2d_mat_mul(m, Nx2dMat{a: sx, b: 0.0, c: 0.0, d: sy, e: 0.0, f: 0.0})
+}
+
+pub fn nx2d_mat_rotate(m Nx2dMat, rad f64) Nx2dMat {
+    co := math.cos(rad)
+    si := math.sin(rad)
+    << nx2d_mat_mul(m, Nx2dMat{a: co, b: si, c: -si, d: co, e: 0.0, f: 0.0})
+}
+
+pub fn nx2d_mat_apply_x(m Nx2dMat, x f64, y f64) f64 {
+    << m.a * x + m.c * y + m.e
+}
+
+pub fn nx2d_mat_apply_y(m Nx2dMat, x f64, y f64) f64 {
+    << m.b * x + m.d * y + m.f
+}
+
+pub struct Nx2dSubpath {
+    pub xs []f64
+    pub ys []f64
+    pub closed bool
+}
+
+pub struct Nx2dPath {
+    pub subs []Nx2dSubpath
+    pub cur_x f64
+    pub cur_y f64
+    pub has_cur bool
+}
+
+pub fn new_nx2d_path() Nx2dPath {
+    << Nx2dPath{subs: []Nx2dSubpath{}, cur_x: 0.0, cur_y: 0.0, has_cur: false}
+}
+
+pub fn (p $&Nx2dPath) clear() {
+    p.subs = []Nx2dSubpath{}
+    p.cur_x = 0.0
+    p.cur_y = 0.0
+    p.has_cur = false
+}
+
+pub fn (p $&Nx2dPath) move_to(x f64, y f64) {
+    $sp := Nx2dSubpath{xs: [x], ys: [y], closed: false}
+    p.subs.push(sp)
+    p.cur_x = x
+    p.cur_y = y
+    p.has_cur = true
+}
+
+pub fn (p $&Nx2dPath) line_to(x f64, y f64) {
+    if !p.has_cur || p.subs.len == 0 {
+        p.move_to(x, y)
+        <<
+    }
+    si := p.subs.len - 1
+    p.subs[si].xs.push(x)
+    p.subs[si].ys.push(y)
+    p.cur_x = x
+    p.cur_y = y
+}
+
+pub fn (p $&Nx2dPath) close() {
+    if p.subs.len == 0 { << }
+    si := p.subs.len - 1
+    p.subs[si].closed = true
+    if p.subs[si].xs.len > 0 {
+        p.cur_x = p.subs[si].xs[0]
+        p.cur_y = p.subs[si].ys[0]
+        p.has_cur = true
+    }
+}
+
+pub fn (p $&Nx2dPath) quad_to(cx f64, cy f64, x f64, y f64) {
+    if !p.has_cur || p.subs.len == 0 {
+        p.move_to(cx, cy)
+    }
+    x0 := p.cur_x
+    y0 := p.cur_y
+    len_est := math.hypot(cx - x0, cy - y0) + math.hypot(x - cx, y - cy)
+    $steps := int(math.ceil(len_est / 6.0))
+    if steps < 6 { steps = 6 }
+    if steps > 32 { steps = 32 }
+    for i in 1:(steps + 1) {
+        t := f64(i) / f64(steps)
+        mt := 1.0 - t
+        px := mt * mt * x0 + 2.0 * mt * t * cx + t * t * x
+        py := mt * mt * y0 + 2.0 * mt * t * cy + t * t * y
+        p.line_to(px, py)
+    }
+}
+
+pub fn (p $&Nx2dPath) bezier_to(c1x f64, c1y f64, c2x f64, c2y f64, x f64, y f64) {
+    if !p.has_cur || p.subs.len == 0 {
+        p.move_to(c1x, c1y)
+    }
+    x0 := p.cur_x
+    y0 := p.cur_y
+    len_est := math.hypot(c1x - x0, c1y - y0) + math.hypot(c2x - c1x, c2y - c1y) + math.hypot(x - c2x, y - c2y)
+    $steps := int(math.ceil(len_est / 6.0))
+    if steps < 8 { steps = 8 }
+    if steps > 40 { steps = 40 }
+    for i in 1:(steps + 1) {
+        t := f64(i) / f64(steps)
+        mt := 1.0 - t
+        mt2 := mt * mt
+        t2 := t * t
+        px := mt2 * mt * x0 + 3.0 * mt2 * t * c1x + 3.0 * mt * t2 * c2x + t2 * t * x
+        py := mt2 * mt * y0 + 3.0 * mt2 * t * c1y + 3.0 * mt * t2 * c2y + t2 * t * y
+        p.line_to(px, py)
+    }
+}
+
+pub fn (p $&Nx2dPath) arc(cx f64, cy f64, r_raw f64, a0 f64, a1 f64, ccw bool) {
+    if r_raw <= 0.0001 { << }
+    r := r_raw
+    $delta := a1 - a0
+    if math.abs(delta) >= 1e-9 {
+        if ccw {
+            if -delta >= NX2D_TAU {
+                delta = -NX2D_TAU
+            } else {
+                while delta > 0.0 { delta -= NX2D_TAU }
+                while delta <= -NX2D_TAU { delta += NX2D_TAU }
+            }
+        } else {
+            if delta >= NX2D_TAU {
+                delta = NX2D_TAU
+            } else {
+                while delta < 0.0 { delta += NX2D_TAU }
+                while delta >= NX2D_TAU { delta -= NX2D_TAU }
+            }
+        }
+    } else {
+        delta = 0.0
+    }
+    arc_len := r * math.abs(delta)
+    $steps := int(math.ceil(arc_len / 5.0))
+    $min_steps := int(math.ceil(math.abs(delta) / (NX2D_TAU / 24.0)))
+    if min_steps < 12 { min_steps = 12 }
+    if steps < min_steps { steps = min_steps }
+    if steps > 72 { steps = 72 }
+
+    sx := cx + math.cos(a0) * r
+    sy := cy + math.sin(a0) * r
+    if !p.has_cur || p.subs.len == 0 {
+        p.move_to(sx, sy)
+    } else {
+        p.line_to(sx, sy)
+    }
+    for i in 1:(steps + 1) {
+        ang := a0 + delta * (f64(i) / f64(steps))
+        p.line_to(cx + math.cos(ang) * r, cy + math.sin(ang) * r)
+    }
+}
+
+pub fn (p $&Nx2dPath) arc_to(x1 f64, y1 f64, x2 f64, y2 f64, r_raw f64) {
+    if !p.has_cur || p.subs.len == 0 {
+        p.move_to(x1, y1)
+        <<
+    }
+    x0 := p.cur_x
+    y0 := p.cur_y
+    v1x := x0 - x1
+    v1y := y0 - y1
+    v2x := x2 - x1
+    v2y := y2 - y1
+    l1 := math.hypot(v1x, v1y)
+    l2 := math.hypot(v2x, v2y)
+    if r_raw <= 0.0001 || l1 <= 1e-5 || l2 <= 1e-5 {
+        p.line_to(x1, y1)
+        <<
+    }
+    u1x := v1x / l1
+    u1y := v1y / l1
+    u2x := v2x / l2
+    u2y := v2y / l2
+    dot := math.max(-1.0, math.min(1.0, u1x * u2x + u1y * u2y))
+    cross := u1x * u2y - u1y * u2x
+    if math.abs(cross) < 1e-5 {
+        p.line_to(x1, y1)
+        <<
+    }
+    ang := math.acos(dot)
+    half := ang * 0.5
+    tan_h := math.tan(half)
+    if math.abs(tan_h) < 1e-5 {
+        p.line_to(x1, y1)
+        <<
+    }
+    dist := r_raw / tan_h
+    t1x := x1 + u1x * dist
+    t1y := y1 + u1y * dist
+    t2x := x1 + u2x * dist
+    t2y := y1 + u2y * dist
+    // Center along angle bisector at distance r / sin(half)
+    bx := u1x + u2x
+    by := u1y + u2y
+    bl := math.hypot(bx, by)
+    if bl < 1e-5 {
+        p.line_to(x1, y1)
+        <<
+    }
+    cdist := r_raw / math.sin(half)
+    cx := x1 + (bx / bl) * cdist
+    cy := y1 + (by / bl) * cdist
+    a0 := math.atan2(t1y - cy, t1x - cx)
+    a1 := math.atan2(t2y - cy, t2x - cx)
+    ccw := cross > 0.0
+    p.arc(cx, cy, r_raw, a0, a1, ccw)
+}
+
+pub fn (p $&Nx2dPath) rect(x f64, y f64, w f64, h f64) {
+    p.move_to(x, y)
+    p.line_to(x + w, y)
+    p.line_to(x + w, y + h)
+    p.line_to(x, y + h)
+    p.close()
+}
+
+pub fn (p $&Nx2dPath) round_rect(x f64, y f64, w f64, h f64, r_raw f64) {
+    p.clear()
+    rr := math.max(0.0, math.min(r_raw, math.min(w * 0.5, h * 0.5)))
+    if rr <= 0.1 {
+        p.rect(x, y, w, h)
+        <<
+    }
+    p.move_to(x + rr, y)
+    p.line_to(x + w - rr, y)
+    p.arc(x + w - rr, y + rr, rr, -NX2D_PI * 0.5, 0.0, false)
+    p.line_to(x + w, y + h - rr)
+    p.arc(x + w - rr, y + h - rr, rr, 0.0, NX2D_PI * 0.5, false)
+    p.line_to(x + rr, y + h)
+    p.arc(x + rr, y + h - rr, rr, NX2D_PI * 0.5, NX2D_PI, false)
+    p.line_to(x, y + rr)
+    p.arc(x + rr, y + rr, rr, NX2D_PI, NX2D_PI * 1.5, false)
+    p.close()
+}
+
+pub fn (p $&Nx2dPath) top_cap(x f64, y f64, w f64, h f64, r_raw f64) {
+    p.clear()
+    rr := math.max(0.0, math.min(r_raw, math.min(w * 0.5, h)))
+    if rr <= 0.1 {
+        p.rect(x, y, w, h)
+        <<
+    }
+    p.move_to(x, y + h)
+    p.line_to(x, y + rr)
+    p.arc(x + rr, y + rr, rr, NX2D_PI, NX2D_PI * 1.5, false)
+    p.line_to(x + w - rr, y)
+    p.arc(x + w - rr, y + rr, rr, -NX2D_PI * 0.5, 0.0, false)
+    p.line_to(x + w, y + h)
+    p.close()
+}
+
+pub fn (p $&Nx2dPath) star(cx f64, cy f64, outer_r f64, inner_r f64, points_raw int) {
+    p.clear()
+    $n := points_raw
+    if n < 3 { n = 5 }
+    step := NX2D_PI / f64(n)
+    total := n * 2
+    for i in 0:total {
+        $rad := inner_r
+        if (i & 1) == 0 { rad = outer_r }
+        ang := -NX2D_PI * 0.5 + f64(i) * step
+        px := cx + math.cos(ang) * rad
+        py := cy + math.sin(ang) * rad
+        if i == 0 {
+            p.move_to(px, py)
+        } else {
+            p.line_to(px, py)
+        }
+    }
+    p.close()
+}
+
+fn nx2d_cross(ax f64, ay f64, bx f64, by f64, cx f64, cy f64) f64 {
+    << (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+}
+
+fn nx2d_point_in_tri_ccw(px f64, py f64, ax f64, ay f64, bx f64, by f64, cx f64, cy f64) bool {
+    c1 := nx2d_cross(ax, ay, bx, by, px, py)
+    c2 := nx2d_cross(bx, by, cx, cy, px, py)
+    c3 := nx2d_cross(cx, cy, ax, ay, px, py)
+    << c1 >= -1e-7 && c2 >= -1e-7 && c3 >= -1e-7
+}
+
+fn emit_tri(out_xy $&[]f64, ax f64, ay f64, bx f64, by f64, cx f64, cy f64) {
+    out_xy.push(ax)
+    out_xy.push(ay)
+    out_xy.push(bx)
+    out_xy.push(by)
+    out_xy.push(cx)
+    out_xy.push(cy)
+}
+
+fn nx2d_clean_ring(xs &[]f64, ys &[]f64, out_x $&[]f64, out_y $&[]f64) {
+    out_x.resize_zero(0)
+    out_y.resize_zero(0)
+    $raw_n := xs.len
+    if ys.len < raw_n { raw_n = ys.len }
+    for i in 0:raw_n {
+        x := xs[i]
+        y := ys[i]
+        if out_x.len > 0 {
+            dx := x - out_x[out_x.len - 1]
+            dy := y - out_y[out_y.len - 1]
+            if dx * dx + dy * dy < 1e-8 { -> }
+        }
+        out_x.push(x)
+        out_y.push(y)
+    }
+    while out_x.len > 2 {
+        dx := out_x[out_x.len - 1] - out_x[0]
+        dy := out_y[out_y.len - 1] - out_y[0]
+        if dx * dx + dy * dy < 1e-8 {
+            nlen := out_x.len - 1
+            out_x.resize_zero(nlen)
+            out_y.resize_zero(nlen)
+        } else {
+            <-
+        }
+    }
+}
+
+fn nx2d_signed_area2(vx &[]f64, vy &[]f64) f64 {
+    n := vx.len
+    $area2 := 0.0
+    for i in 0:n {
+        j := (i + 1) % n
+        area2 += vx[i] * vy[j] - vx[j] * vy[i]
+    }
+    << area2
+}
+
+fn nx2d_reverse_f64(a $&[]f64) {
+    n := a.len
+    half := n / 2
+    for i in 0:half {
+        j := n - 1 - i
+        tmp := a[i]
+        a[i] = a[j]
+        a[j] = tmp
+    }
+}
+
+fn nx2d_point_in_poly(px f64, py f64, vx &[]f64, vy &[]f64) bool {
+    $inside := false
+    n := vx.len
+    if n < 3 { << false }
+    $j := n - 1
+    for i in 0:n {
+        yi := vy[i]
+        yj := vy[j]
+        if (yi > py) != (yj > py) {
+            x_int := vx[i] + (py - yi) * (vx[j] - vx[i]) / (yj - yi)
+            if px < x_int {
+                inside = !inside
+            }
+        }
+        j = i
+    }
+    << inside
+}
+
+fn nx2d_point_in_tri_any(px f64, py f64, ax f64, ay f64, bx f64, by f64, cx f64, cy f64) bool {
+    s := nx2d_cross(ax, ay, bx, by, cx, cy)
+    if math.abs(s) < 1e-12 { << false }
+    c1 := nx2d_cross(ax, ay, bx, by, px, py)
+    c2 := nx2d_cross(bx, by, cx, cy, px, py)
+    c3 := nx2d_cross(cx, cy, ax, ay, px, py)
+    if s > 0.0 {
+        << c1 >= -1e-7 && c2 >= -1e-7 && c3 >= -1e-7
+    }
+    << c1 <= 1e-7 && c2 <= 1e-7 && c3 <= 1e-7
+}
+
+fn nx2d_in_cone_ccw(px f64, py f64, ax f64, ay f64, bx f64, by f64, qx f64, qy f64) bool {
+    if nx2d_cross(ax, ay, px, py, bx, by) >= 0.0 {
+        << nx2d_cross(ax, ay, px, py, qx, qy) >= -1e-9 && nx2d_cross(px, py, bx, by, qx, qy) >= -1e-9
+    }
+    << !(nx2d_cross(px, py, bx, by, qx, qy) < -1e-9 && nx2d_cross(ax, ay, px, py, qx, qy) < -1e-9)
+}
+
+fn nx2d_seg_proper_intersect(ax f64, ay f64, bx f64, by f64, cx f64, cy f64, dx f64, dy f64) bool {
+    c1 := nx2d_cross(ax, ay, bx, by, cx, cy)
+    c2 := nx2d_cross(ax, ay, bx, by, dx, dy)
+    c3 := nx2d_cross(cx, cy, dx, dy, ax, ay)
+    c4 := nx2d_cross(cx, cy, dx, dy, bx, by)
+    << (c1 * c2 < -1e-9) && (c3 * c4 < -1e-9)
+}
+
+fn nx2d_sample_interior_point(vx &[]f64, vy &[]f64, area2 f64, out_x $&f64, out_y $&f64) {
+    n := vx.len
+    $sum_x := 0.0
+    $sum_y := 0.0
+    for i in 0:n {
+        sum_x += vx[i]
+        sum_y += vy[i]
+    }
+    cx := sum_x / f64(n)
+    cy := sum_y / f64(n)
+    if nx2d_point_in_poly(cx, cy, vx, vy) {
+        *out_x = cx
+        *out_y = cy
+        <<
+    }
+    $sgn := 1.0
+    if area2 < 0.0 { sgn = -1.0 }
+    for i in 0:n {
+        ip := (i + n - 1) % n
+        inext := (i + 1) % n
+        ax := vx[ip]
+        ay := vy[ip]
+        bx := vx[i]
+        by := vy[i]
+        ex := vx[inext]
+        ey := vy[inext]
+        if nx2d_cross(ax, ay, bx, by, ex, ey) * sgn > 1e-6 {
+            $has_in := false
+            for j in 0:n {
+                if j == ip || j == i || j == inext { -> }
+                if nx2d_point_in_tri_any(vx[j], vy[j], ax, ay, bx, by, ex, ey) {
+                    has_in = true
+                    <-
+                }
+            }
+            if !has_in {
+                mx := (ax + bx + ex) / 3.0
+                my := (ay + by + ey) / 3.0
+                if nx2d_point_in_poly(mx, my, vx, vy) {
+                    *out_x = mx
+                    *out_y = my
+                    <<
+                }
+            }
+        }
+    }
+    *out_x = vx[0]
+    *out_y = vy[0]
+}
+
+fn nx2d_bridge_hole(ox &[]f64, oy &[]f64, hx &[]f64, hy &[]f64, out_x $&[]f64, out_y $&[]f64) {
+    // Assumes (ox, oy) is CCW (area2 > 0) and (hx, hy) is CW (area2 < 0)
+    hn := hx.len
+    $mi := 0
+    for i in 1:hn {
+        if hx[i] > hx[mi] || (hx[i] == hx[mi] && hy[i] < hy[mi]) {
+            mi = i
+        }
+    }
+    mx := hx[mi]
+    my := hy[mi]
+
+    on := ox.len
+    $best_ix := 1e30
+    $best_e := -1
+    for i in 0:on {
+        j := (i + 1) % on
+        x0 := ox[i]
+        y0 := oy[i]
+        x1 := ox[j]
+        y1 := oy[j]
+        if (y0 <= my && y1 > my) || (y1 <= my && y0 > my) {
+            ix := x0 + (my - y0) * (x1 - x0) / (y1 - y0)
+            if ix >= mx - 1e-9 && ix < best_ix {
+                best_ix = ix
+                best_e = i
+            }
+        } else if math.abs(y0 - my) <= 1e-9 && math.abs(y1 - my) <= 1e-9 {
+            if x0 >= mx - 1e-9 && x0 < best_ix {
+                best_ix = x0
+                best_e = i
+            }
+            if x1 >= mx - 1e-9 && x1 < best_ix {
+                best_ix = x1
+                best_e = i
+            }
+        }
+    }
+
+    $bridge_idx := -1
+    if best_e >= 0 {
+        j := (best_e + 1) % on
+        $pi := best_e
+        if ox[j] > ox[best_e] { pi = j }
+        if math.abs(best_ix - ox[best_e]) < 1e-7 && math.abs(my - oy[best_e]) < 1e-7 {
+            pi = best_e
+        } else if math.abs(best_ix - ox[j]) < 1e-7 && math.abs(my - oy[j]) < 1e-7 {
+            pi = j
+        }
+        px := ox[pi]
+        py := oy[pi]
+
+        $best_r := -1
+        $best_cos := -2.0
+        $best_d2 := 1e30
+        $best_r_cone := false
+        for k in 0:on {
+            if k == pi { -> }
+            vx := ox[k]
+            vy := oy[k]
+            dmx := vx - mx
+            dmy := vy - my
+            d2 := dmx * dmx + dmy * dmy
+            if d2 < 1e-10 { -> }
+            dpx := vx - px
+            dpy := vy - py
+            if dpx * dpx + dpy * dpy < 1e-10 { -> }
+            kp := (k + on - 1) % on
+            kn := (k + 1) % on
+            if nx2d_cross(ox[kp], oy[kp], vx, vy, ox[kn], oy[kn]) > 1e-7 {
+                ->
+            }
+            if nx2d_point_in_tri_any(vx, vy, mx, my, best_ix, my, px, py) {
+                cos_a := dmx / math.sqrt(d2)
+                in_c := nx2d_in_cone_ccw(vx, vy, ox[kp], oy[kp], ox[kn], oy[kn], mx, my)
+                $better := false
+                if cos_a > best_cos + 1e-9 {
+                    better = true
+                } else if math.abs(cos_a - best_cos) <= 1e-9 {
+                    if d2 < best_d2 - 1e-9 {
+                        better = true
+                    } else if math.abs(d2 - best_d2) <= 1e-9 && in_c && !best_r_cone {
+                        better = true
+                    }
+                }
+                if better {
+                    best_cos = cos_a
+                    best_d2 = d2
+                    best_r = k
+                    best_r_cone = in_c
+                }
+            }
+        }
+        if best_r >= 0 {
+            bridge_idx = best_r
+        } else {
+            bridge_idx = pi
+        }
+    } else {
+        $best_d2 := 1e30
+        $best_cone := false
+        for k in 0:on {
+            dmx := ox[k] - mx
+            dmy := oy[k] - my
+            d2 := dmx * dmx + dmy * dmy
+            $ok := true
+            for e in 0:on {
+                en := (e + 1) % on
+                if e == k || en == k { -> }
+                if nx2d_seg_proper_intersect(mx, my, ox[k], oy[k], ox[e], oy[e], ox[en], oy[en]) {
+                    ok = false
+                    <-
+                }
+            }
+            if ok {
+                kp := (k + on - 1) % on
+                kn := (k + 1) % on
+                in_c := nx2d_in_cone_ccw(ox[k], oy[k], ox[kp], oy[kp], ox[kn], oy[kn], mx, my)
+                if d2 < best_d2 - 1e-9 || (math.abs(d2 - best_d2) <= 1e-9 && in_c && !best_cone) {
+                    best_d2 = d2
+                    best_cone = in_c
+                    bridge_idx = k
+                }
+            }
+        }
+        if bridge_idx < 0 { bridge_idx = 0 }
+    }
+
+    // Disambiguate duplicated outer vertices by checking CCW interior cone
+    bx := ox[bridge_idx]
+    by := oy[bridge_idx]
+    for k in 0:on {
+        dx := ox[k] - bx
+        dy := oy[k] - by
+        if dx * dx + dy * dy < 1e-10 {
+            kp := (k + on - 1) % on
+            kn := (k + 1) % on
+            if nx2d_in_cone_ccw(ox[k], oy[k], ox[kp], oy[kp], ox[kn], oy[kn], mx, my) {
+                bridge_idx = k
+                <-
+            }
+        }
+    }
+
+    out_x.resize_zero(0)
+    out_y.resize_zero(0)
+    for i in 0:(bridge_idx + 1) {
+        out_x.push(ox[i])
+        out_y.push(oy[i])
+    }
+    for step in 0:(hn + 1) {
+        hi := (mi + step) % hn
+        out_x.push(hx[hi])
+        out_y.push(hy[hi])
+    }
+    for i in bridge_idx:on {
+        out_x.push(ox[i])
+        out_y.push(oy[i])
+    }
+}
+
+fn nx2d_ear_clip_ccw(vx &[]f64, vy &[]f64, out_xy $&[]f64) {
+    n := vx.len
+    if n < 3 { << }
+    $rem := []int{}
+    for i in 0:n { rem.push(i) }
+
+    $guard := n * n + 16
+    while rem.len > 3 && guard > 0 {
+        guard -= 1
+        m := rem.len
+        $clipped := false
+        for pass_id in 0:2 {
+            for i in 0:m {
+                ip := (i + m - 1) % m
+                inext := (i + 1) % m
+                ia := rem[ip]
+                ib := rem[i]
+                ic := rem[inext]
+                ax := vx[ia]
+                ay := vy[ia]
+                bx := vx[ib]
+                by := vy[ib]
+                cx := vx[ic]
+                cy := vy[ic]
+                ab2 := (ax - bx) * (ax - bx) + (ay - by) * (ay - by)
+                bc2 := (bx - cx) * (bx - cx) + (by - cy) * (by - cy)
+                ac2 := (ax - cx) * (ax - cx) + (ay - cy) * (ay - cy)
+                if ab2 < 1e-10 || bc2 < 1e-10 || ac2 < 1e-10 {
+                    $next_rem := []int{}
+                    for k in 0:m {
+                        if k != i { next_rem.push(rem[k]) }
+                    }
+                    rem = next_rem
+                    clipped = true
+                    <-
+                }
+                cr := nx2d_cross(ax, ay, bx, by, cx, cy)
+                if pass_id == 0 {
+                    if cr <= 1e-7 { -> }
+                } else {
+                    if cr < -1e-7 { -> }
+                }
+                if cr > 1e-9 {
+                    $has_inside := false
+                    for j in 0:m {
+                        if j == ip || j == i || j == inext { -> }
+                        ij := rem[j]
+                        px := vx[ij]
+                        py := vy[ij]
+                        if (px - ax) * (px - ax) + (py - ay) * (py - ay) < 1e-10 { -> }
+                        if (px - bx) * (px - bx) + (py - by) * (py - by) < 1e-10 { -> }
+                        if (px - cx) * (px - cx) + (py - cy) * (py - cy) < 1e-10 { -> }
+                        if nx2d_point_in_tri_ccw(px, py, ax, ay, bx, by, cx, cy) {
+                            has_inside = true
+                            <-
+                        }
+                    }
+                    if has_inside { -> }
+                    emit_tri(out_xy, ax, ay, bx, by, cx, cy)
+                }
+                $next_rem := []int{}
+                for k in 0:m {
+                    if k != i { next_rem.push(rem[k]) }
+                }
+                rem = next_rem
+                clipped = true
+                <-
+            }
+            if clipped { <- }
+        }
+        if !clipped { <- }
+    }
+    if rem.len == 3 {
+        ia := rem[0]
+        ib := rem[1]
+        ic := rem[2]
+        if nx2d_cross(vx[ia], vy[ia], vx[ib], vy[ib], vx[ic], vy[ic]) > 1e-9 {
+            emit_tri(out_xy, vx[ia], vy[ia], vx[ib], vy[ib], vx[ic], vy[ic])
+        }
+    }
+}
+
+pub fn triangulate_subpath(xs &[]f64, ys &[]f64, out_xy $&[]f64) {
+    if xs.len < 3 || ys.len < 3 { << }
+    $vx := []f64{}
+    $vy := []f64{}
+    nx2d_clean_ring(xs, ys, $&vx, $&vy)
+    n := vx.len
+    if n < 3 { << }
+    if n == 3 {
+        emit_tri(out_xy, vx[0], vy[0], vx[1], vy[1], vx[2], vy[2])
+        <<
+    }
+
+    area2 := nx2d_signed_area2(&vx, &vy)
+    if math.abs(area2) < 1e-8 { << }
+
+    // Fast O(n) convexity test
+    $is_convex := true
+    $sign := 0
+    for i in 0:n {
+        i1 := (i + 1) % n
+        i2 := (i + 2) % n
+        cr := nx2d_cross(vx[i], vy[i], vx[i1], vy[i1], vx[i2], vy[i2])
+        if math.abs(cr) > 1e-6 {
+            $cs := 1
+            if cr < 0.0 { cs = -1 }
+            if sign == 0 {
+                sign = cs
+            } else if sign != cs {
+                is_convex = false
+                <-
+            }
+        }
+    }
+    if is_convex {
+        for i in 1:(n - 1) {
+            emit_tri(out_xy, vx[0], vy[0], vx[i], vy[i], vx[i + 1], vy[i + 1])
+        }
+        <<
+    }
+
+    if area2 < 0.0 {
+        nx2d_reverse_f64($&vx)
+        nx2d_reverse_f64($&vy)
+    }
+    nx2d_ear_clip_ccw(&vx, &vy, out_xy)
+}
+
+pub fn triangulate_path(subs &[]Nx2dSubpath, fill_rule int, out_xy $&[]f64) {
+    if subs.len == 0 { << }
+    if subs.len == 1 {
+        triangulate_subpath(&subs[0].xs, &subs[0].ys, out_xy)
+        <<
+    }
+
+    $rings := []Nx2dSubpath{}
+    $r_area2 := []f64{}
+    $r_abs_a := []f64{}
+    $r_sx := []f64{}
+    $r_sy := []f64{}
+    $r_max_x := []f64{}
+    for si in 0:subs.len {
+        $vx := []f64{}
+        $vy := []f64{}
+        nx2d_clean_ring(&subs[si].xs, &subs[si].ys, $&vx, $&vy)
+        if vx.len < 3 { -> }
+        a2 := nx2d_signed_area2(&vx, &vy)
+        abs_a := math.abs(a2)
+        if abs_a < 1e-8 { -> }
+        $sx := 0.0
+        $sy := 0.0
+        nx2d_sample_interior_point(&vx, &vy, a2, $&sx, $&sy)
+        $mx := vx[0]
+        for i in 1:vx.len {
+            if vx[i] > mx { mx = vx[i] }
+        }
+        rings.push(Nx2dSubpath{xs: vx, ys: vy, closed: subs[si].closed})
+        r_area2.push(a2)
+        r_abs_a.push(abs_a)
+        r_sx.push(sx)
+        r_sy.push(sy)
+        r_max_x.push(mx)
+    }
+
+    rn := rings.len
+    if rn == 0 { << }
+    if rn == 1 {
+        triangulate_subpath(&rings[0].xs, &rings[0].ys, out_xy)
+        <<
+    }
+
+    $depth := []int{}
+    $wind_anc := []int{}
+    $imm_parent := []int{}
+    $role := []int{}
+    $hole_owner := []int{}
+    for i in 0:rn {
+        depth.push(0)
+        wind_anc.push(0)
+        imm_parent.push(-1)
+        role.push(0)
+        hole_owner.push(-1)
+    }
+
+    for i in 0:rn {
+        $best_pa := 1e30
+        for j in 0:rn {
+            if i == j { -> }
+            if r_abs_a[j] <= r_abs_a[i] { -> }
+            if nx2d_point_in_poly(r_sx[i], r_sy[i], &rings[j].xs, &rings[j].ys) {
+                depth[i] = depth[i] + 1
+                if r_area2[j] > 0.0 {
+                    wind_anc[i] = wind_anc[i] + 1
+                } else {
+                    wind_anc[i] = wind_anc[i] - 1
+                }
+                if r_abs_a[j] < best_pa {
+                    best_pa = r_abs_a[j]
+                    imm_parent[i] = j
+                }
+            }
+        }
+    }
+
+    for i in 0:rn {
+        if fill_rule == 1 {
+            if (depth[i] & 1) == 0 {
+                role[i] = 1
+            } else {
+                role[i] = -1
+            }
+        } else {
+            $s_i := -1
+            if r_area2[i] > 0.0 { s_i = 1 }
+            w0 := wind_anc[i]
+            w1 := w0 + s_i
+            if w0 == 0 && w1 != 0 {
+                role[i] = 1
+            } else if w0 != 0 && w1 == 0 {
+                role[i] = -1
+            } else {
+                role[i] = 0
+            }
+        }
+    }
+
+    for i in 0:rn {
+        if role[i] != -1 { -> }
+        $p := imm_parent[i]
+        while p >= 0 && role[p] != 1 {
+            p = imm_parent[p]
+        }
+        hole_owner[i] = p
+    }
+
+    for oi in 0:rn {
+        if role[oi] != 1 { -> }
+        $holes := []int{}
+        for hi in 0:rn {
+            if hole_owner[hi] == oi {
+                holes.push(hi)
+            }
+        }
+        if holes.len == 0 {
+            triangulate_subpath(&rings[oi].xs, &rings[oi].ys, out_xy)
+            ->
+        }
+        $ox := []f64{}
+        $oy := []f64{}
+        for k in 0:rings[oi].xs.len {
+            ox.push(rings[oi].xs[k])
+            oy.push(rings[oi].ys[k])
+        }
+        if r_area2[oi] < 0.0 {
+            nx2d_reverse_f64($&ox)
+            nx2d_reverse_f64($&oy)
+        }
+        // Insertion-sort holes by max_x descending (rightmost first)
+        for a in 1:holes.len {
+            key := holes[a]
+            key_x := r_max_x[key]
+            $b := a - 1
+            while b >= 0 && r_max_x[holes[b]] < key_x {
+                holes[b + 1] = holes[b]
+                b -= 1
+            }
+            holes[b + 1] = key
+        }
+        for a in 0:holes.len {
+            hi := holes[a]
+            $hx := []f64{}
+            $hy := []f64{}
+            for k in 0:rings[hi].xs.len {
+                hx.push(rings[hi].xs[k])
+                hy.push(rings[hi].ys[k])
+            }
+            if r_area2[hi] > 0.0 {
+                nx2d_reverse_f64($&hx)
+                nx2d_reverse_f64($&hy)
+            }
+            $nx := []f64{}
+            $ny := []f64{}
+            nx2d_bridge_hole(&ox, &oy, &hx, &hy, $&nx, $&ny)
+            ox = nx
+            oy = ny
+        }
+        nx2d_ear_clip_ccw(&ox, &oy, out_xy)
+    }
+}
+
+fn emit_quad(out_xy $&[]f64, x0 f64, y0 f64, x1 f64, y1 f64, x2 f64, y2 f64, x3 f64, y3 f64) {
+    emit_tri(out_xy, x0, y0, x1, y1, x2, y2)
+    emit_tri(out_xy, x0, y0, x2, y2, x3, y3)
+}
+
+fn emit_round_cap(out_xy $&[]f64, cx f64, cy f64, nx f64, ny f64, hw f64) {
+    segs := 6
+    base_ang := math.atan2(ny, nx)
+    for i in 0:segs {
+        a0 := base_ang + NX2D_PI * (f64(i) / f64(segs))
+        a1 := base_ang + NX2D_PI * (f64(i + 1) / f64(segs))
+        emit_tri(out_xy, cx, cy, cx + math.cos(a0) * hw, cy + math.sin(a0) * hw, cx + math.cos(a1) * hw, cy + math.sin(a1) * hw)
+    }
+}
+
+fn emit_segment_stroke(out_xy $&[]f64, ax f64, ay f64, bx f64, by f64, hw f64, cap_start int, cap_end int) {
+    dx := bx - ax
+    dy := by - ay
+    seg_len := math.hypot(dx, dy)
+    if seg_len < 1e-5 { << }
+    tx := dx / seg_len
+    ty := dy / seg_len
+    nx := -ty
+    ny := tx
+
+    $sx0 := ax
+    $sy0 := ay
+    $ex0 := bx
+    $ey0 := by
+    if cap_start == NX2D_CAP_SQUARE {
+        sx0 -= tx * hw
+        sy0 -= ty * hw
+    }
+    if cap_end == NX2D_CAP_SQUARE {
+        ex0 += tx * hw
+        ey0 += ty * hw
+    }
+    emit_quad(
+        out_xy,
+        sx0 + nx * hw, sy0 + ny * hw,
+        ex0 + nx * hw, ey0 + ny * hw,
+        ex0 - nx * hw, ey0 - ny * hw,
+        sx0 - nx * hw, sy0 - ny * hw
+    )
+    if cap_start == NX2D_CAP_ROUND {
+        emit_round_cap(out_xy, ax, ay, nx, ny, hw)
+    }
+    if cap_end == NX2D_CAP_ROUND {
+        emit_round_cap(out_xy, bx, by, -nx, -ny, hw)
+    }
+}
+
+fn emit_join(out_xy $&[]f64, px f64, py f64, n1x f64, n1y f64, n2x f64, n2y f64, hw f64, join_kind int) {
+    cr := n1x * n2y - n1y * n2x
+    if math.abs(cr) < 1e-4 { << }
+    $ax := n1x
+    $ay := n1y
+    $bx := n2x
+    $by := n2y
+    if cr < 0.0 {
+        ax = -n1x
+        ay = -n1y
+        bx = -n2x
+        by = -n2y
+    }
+    p1x := px + ax * hw
+    p1y := py + ay * hw
+    p2x := px + bx * hw
+    p2y := py + by * hw
+
+    if join_kind == NX2D_JOIN_ROUND {
+        a0 := math.atan2(ay, ax)
+        a1 := math.atan2(by, bx)
+        $d := a1 - a0
+        while d < 0.0 { d += NX2D_TAU }
+        while d > NX2D_PI { d -= NX2D_TAU }
+        segs := 4
+        for i in 0:segs {
+            ang0 := a0 + d * (f64(i) / f64(segs))
+            ang1 := a0 + d * (f64(i + 1) / f64(segs))
+            emit_tri(out_xy, px, py, px + math.cos(ang0) * hw, py + math.sin(ang0) * hw, px + math.cos(ang1) * hw, py + math.sin(ang1) * hw)
+        }
+        <<
+    }
+    if join_kind == NX2D_JOIN_MITER {
+        $mx := ax + bx
+        $my := ay + by
+        ml := math.hypot(mx, my)
+        if ml > 1e-4 {
+            mx /= ml
+            my /= ml
+            denom := mx * ax + my * ay
+            if denom > 0.25 {
+                dist := hw / denom
+                if dist <= hw * 4.0 {
+                    tipx := px + mx * dist
+                    tipy := py + my * dist
+                    emit_tri(out_xy, px, py, p1x, p1y, tipx, tipy)
+                    emit_tri(out_xy, px, py, tipx, tipy, p2x, p2y)
+                    <<
+                }
+            }
+        }
+    }
+    // Bevel fallback
+    emit_tri(out_xy, px, py, p1x, p1y, p2x, p2y)
+}
+
+pub fn expand_stroke_subpath(sp &Nx2dSubpath, line_width f64, join_kind int, cap_kind int, dash &[]f64, out_xy $&[]f64) {
+    if sp.xs.len < 2 || line_width <= 0.01 { << }
+    hw := line_width * 0.5
+    $pts_x := []f64{}
+    $pts_y := []f64{}
+    for i in 0:sp.xs.len {
+        x := sp.xs[i]
+        y := sp.ys[i]
+        if pts_x.len > 0 {
+            dx := x - pts_x[pts_x.len - 1]
+            dy := y - pts_y[pts_y.len - 1]
+            if dx * dx + dy * dy < 1e-6 { -> }
+        }
+        pts_x.push(x)
+        pts_y.push(y)
+    }
+    if pts_x.len < 2 { << }
+    $seg_count := pts_x.len - 1
+    if sp.closed { seg_count = pts_x.len }
+
+    $use_dash := false
+    $period := 0.0
+    if dash.len >= 2 {
+        for i in 0:dash.len {
+            if dash[i] > 0.0 { period += dash[i] }
+        }
+        if period > 0.001 { use_dash = true }
+    }
+
+    if use_dash {
+        $phase := 0.0
+        $is_on := true
+        $didx := 0
+        for s in 0:seg_count {
+            i0 := s
+            i1 := (s + 1) % pts_x.len
+            dx := pts_x[i1] - pts_x[i0]
+            dy := pts_y[i1] - pts_y[i0]
+            seg_len := math.hypot(dx, dy)
+            if seg_len < 1e-5 { -> }
+            ux := dx / seg_len
+            uy := dy / seg_len
+            $pos := 0.0
+            $guard := 512
+            while pos < seg_len - 1e-5 && guard > 0 {
+                guard -= 1
+                dlen := math.max(0.01, dash[didx])
+                rem := dlen - phase
+                $take := seg_len - pos
+                if rem < take { take = rem }
+                if take > 1e-5 && is_on {
+                    emit_segment_stroke(
+                        out_xy,
+                        pts_x[i0] + ux * pos, pts_y[i0] + uy * pos,
+                        pts_x[i0] + ux * (pos + take), pts_y[i0] + uy * (pos + take),
+                        hw, cap_kind, cap_kind
+                    )
+                }
+                pos += take
+                phase += take
+                if phase >= dlen - 1e-5 {
+                    phase = 0.0
+                    is_on = !is_on
+                    didx = (didx + 1) % dash.len
+                }
+            }
+        }
+        <<
+    }
+
+    $prev_nx := 0.0
+    $prev_ny := 0.0
+    $first_nx := 0.0
+    $first_ny := 0.0
+    $has_prev := false
+    for s in 0:seg_count {
+        i0 := s
+        i1 := (s + 1) % pts_x.len
+        ax := pts_x[i0]
+        ay := pts_y[i0]
+        bx := pts_x[i1]
+        by := pts_y[i1]
+        dx := bx - ax
+        dy := by - ay
+        seg_len := math.hypot(dx, dy)
+        if seg_len < 1e-5 { -> }
+        nx := -dy / seg_len
+        ny := dx / seg_len
+
+        $cs := NX2D_CAP_BUTT
+        $ce := NX2D_CAP_BUTT
+        if !sp.closed {
+            if !has_prev { cs = cap_kind }
+            if s == seg_count - 1 { ce = cap_kind }
+        }
+        emit_segment_stroke(out_xy, ax, ay, bx, by, hw, cs, ce)
+        if has_prev {
+            emit_join(out_xy, ax, ay, prev_nx, prev_ny, nx, ny, hw, join_kind)
+        } else {
+            first_nx = nx
+            first_ny = ny
+        }
+        prev_nx = nx
+        prev_ny = ny
+        has_prev = true
+    }
+    if sp.closed && has_prev {
+        emit_join(out_xy, pts_x[0], pts_y[0], prev_nx, prev_ny, first_nx, first_ny, hw, join_kind)
+    }
+}

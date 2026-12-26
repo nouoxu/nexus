@@ -124,10 +124,36 @@ RUNTIME_MODULES: dict[str, RuntimeModuleSpec] = {
         esm_file="audio.js",
         exports=("WebGLAudioBank", "createAudioBank"),
     ),
+    "mobile_app_runtime": RuntimeModuleSpec(
+        name="mobile_app_runtime",
+        src_file="mobile_app_runtime.js",
+        esm_file="nexus_mobile_app.js",
+        exports=(
+            "MOBILE_BRIDGE_PROTOCOL",
+            "DEFAULT_PHONE_MAX_PIXELS",
+            "DEFAULT_TABLET_MAX_PIXELS",
+            "detectDeviceProfile",
+            "computeAdaptiveViewport",
+            "createMotionFilter",
+            "wrapSaveEnvelope",
+            "unwrapSaveEnvelope",
+            "createMockMobileBridge",
+            "createMobileBridgeClient",
+            "createAdaptiveFrameScheduler",
+        ),
+    ),
 }
 
 DEFAULT_ALL_MODULES: tuple[str, ...] = tuple(RUNTIME_MODULES.keys())
 DEFAULT_XIAOZHAN_MODULES: tuple[str, ...] = ("wasm", "xiaozhan_runtime", "audio", "renderer3d")
+DEFAULT_MOBILE_APP_MODULES: tuple[str, ...] = (
+    "canvas",
+    "wasm",
+    "orbit",
+    "minigame_host",
+    "audio",
+    "mobile_app_runtime",
+)
 
 
 def _resolve_modules(names: Iterable[str], include_deps: bool = False) -> list[RuntimeModuleSpec]:

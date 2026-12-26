@@ -1,0 +1,77 @@
+package __ANDROID_APP_ID__
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import androidx.core.content.pm.PackageInfoCompat
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.install.model.UpdateAvailability
+
+class StoreUpdateManager(
+    private val activity: Activity,
+    private val onResult: (Int, String) -> Unit
+) {
+    private var inFlight = false
+    private val appUpdateManager = AppUpdateManagerFactory.create(activity.applicationContext)
+
+    private val localVersionCode: Long by lazy {
+        try {
+            val pi = activity.packageManager.getPackageInfo(activity.packageName, 0)
+            PackageInfoCompat.getLongVersionCode(pi)
+        } catch (_: Exception) {
+            1L
+        }
+    }
+
+    fun checkForUpdate() {
+        if (inFlight) return
+        inFlight = true
+        onResult(1, "") // UPDATE_CHECKING
+        try {
+            appUpdateManager.appUpdateInfo
+                .addOnSuccessListener { info ->
+                    inFlight = false
+                    val availCode = info.availableVersionCode().toLong()
+                    if (info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE && availCode > localVersionCode) {
+                        onResult(2, "#$availCode") // UPDATE_AVAILABLE
+                    } else {
+                        onResult(3, "") // UPDATE_UP_TO_DATE
+                    }
+                }
+                .addOnFailureListener {
+                    inFlight = false
+                    onResult(4, "") // UPDATE_UNAVAILABLE (offline / sideloaded / no Play Store)
+                }
+        } catch (_: Exception) {
+            inFlight = false
+            onResult(4, "")
+        }
+    }
+
+    fun openStore() {
+        val pkg = activity.packageName
+        try {
+            val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).apply {
+                setPackage("com.android.vending")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.startActivity(market)
+        } catch (_: ActivityNotFoundException) {
+            openWebFallback(pkg)
+        } catch (_: Exception) {
+            openWebFallback(pkg)
+        }
+    }
+
+    private fun openWebFallback(pkg: String) {
+        try {
+            val web = Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.startActivity(web)
+        } catch (_: Exception) {
+            // Non-fatal
+        }
+    }
+}

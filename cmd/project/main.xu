@@ -36,6 +36,8 @@ fn print_help() {
     println("  switch-stage <project.json> [--switch <switch.json>] --output <dir> [--binary <path>]")
     println("  taptap-validate <taptap.json>")
     println("  taptap-stage <project.json> [--taptap <taptap.json>] --output <dir> [--binary <path>]")
+    println("  mobile-validate <mobile_store.json>")
+    println("  mobile-stage <project.json> --mobile-store <mobile_store.json> --output <dir> [--binary <path>]")
     println("  critic <project.json|scene.xuscene|dir> [--json] [--strict]")
     println("  scene-patch <scene.xuscene> --ops <ops.json> [--dry-run] [--json]")
     println("  scene-render <scene.xuscene> --out <preview.png> [--project <project.json>] [--mode pathtrace|raster] [--tonemap agx|agx_punchy|aces|reinhard] [--width <W>] [--height <H>] [--spp <N>]")
@@ -936,6 +938,12 @@ fn run() int {
     }
     if sub == "taptap-stage" {
         << run_taptap_stage(&args) >>>
+    }
+    if sub == "mobile-validate" {
+        << run_mobile_validate(&args) >>>
+    }
+    if sub == "mobile-stage" {
+        << run_mobile_stage(&args) >>>
     }
     if sub == "critic" {
         << run_critic_cmd(&args) >>>

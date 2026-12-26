@@ -1,0 +1,241 @@
+package __ANDROID_APP_ID__
+
+import android.annotation.SuppressLint
+import android.content.pm.ActivityInfo
+import android.graphics.Color
+import android.os.Bundle
+import android.view.View
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
+import java.util.Locale
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var webView: WebView
+    private lateinit var runtimeConfig: NexusRuntimeConfig
+    private lateinit var billingManager: BillingManager
+    private lateinit var playGamesManager: PlayGamesManager
+    private lateinit var motionManager: MotionSensorManager
+    private lateinit var hapticsManager: HapticsManager
+    private lateinit var photoShareManager: PhotoShareManager
+
+    @Volatile
+    private var wantMotionWhenActive = false
+
+    @Volatile
+    private var safeTopDp = 0.0
+    @Volatile
+    private var safeBottomDp = 0.0
+    @Volatile
+    private var safeLeftDp = 0.0
+    @Volatile
+    private var safeRightDp = 0.0
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        runtimeConfig = NexusRuntimeConfig.load(this)
+        val isTablet = resources.configuration.smallestScreenWidthDp >= 600
+        requestedOrientation = if (isTablet && runtimeConfig.supportsTablet) {
+            ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        }
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        hideSystemBars()
+
+        hapticsManager = HapticsManager(this)
+        playGamesManager = PlayGamesManager(this, runtimeConfig)
+        photoShareManager = PhotoShareManager(this, runtimeConfig.appName)
+        billingManager = BillingManager(this, runtimeConfig.unlockProductId) { unlocked ->
+            emitJsEvent("entitlement", JSONObject().put("unlocked", unlocked))
+        }
+        billingManager.connect()
+        motionManager = MotionSensorManager(this) { sample ->
+            emitJsEvent("motion", sample)
+        }
+
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
+        webView = WebView(this).apply {
+            setBackgroundColor(Color.parseColor("#070D19"))
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isLongClickable = false
+            setOnLongClickListener { true }
+            isHapticFeedbackEnabled = false
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            settings.cacheMode = WebSettings.LOAD_DEFAULT
+            webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView,
+                    request: WebResourceRequest
+                ): WebResourceResponse? {
+                    val resp = assetLoader.shouldInterceptRequest(request.url) ?: return null
+                    val path = (request.url.path ?: "").lowercase(Locale.US)
+                    when {
+                        path.endsWith(".wasm") -> resp.mimeType = "application/wasm"
+                        path.endsWith(".js") || path.endsWith(".mjs") -> resp.mimeType = "application/javascript"
+                        path.endsWith(".mp3") -> resp.mimeType = "audio/mpeg"
+                        path.endsWith(".json") -> resp.mimeType = "application/json"
+                    }
+                    return resp
+                }
+            }
+            addJavascriptInterface(
+                NexusBridgeInterface(
+                    this@MainActivity,
+                    this@MainActivity,
+                    runtimeConfig,
+                    billingManager,
+                    playGamesManager,
+                    motionManager,
+                    hapticsManager,
+                    photoShareManager
+                ),
+                "_NexusAndroidBridge"
+            )
+        }
+
+        setContentView(webView)
+
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val density = resources.displayMetrics.density.toDouble().coerceAtLeast(1.0)
+            safeTopDp = bars.top / density
+            safeBottomDp = bars.bottom / density
+            safeLeftDp = bars.left / density
+            safeRightDp = bars.right / density
+            val payload = JSONObject()
+                .put("width", v.width / density)
+                .put("height", v.height / density)
+                .put(
+                    "safeArea",
+                    JSONObject()
+                        .put("top", safeTopDp)
+                        .put("bottom", safeBottomDp)
+                        .put("left", safeLeftDp)
+                        .put("right", safeRightDp)
+                )
+            emitJsEvent("viewport", payload)
+            insets
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                emitJsEvent("back", JSONObject())
+            }
+        })
+
+        webView.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        hideSystemBars()
+        if (wantMotionWhenActive) {
+            motionManager.start()
+        }
+        emitJsEvent("resume", JSONObject())
+    }
+
+    override fun onPause() {
+        motionManager.stop()
+        emitJsEvent("pause", JSONObject())
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        motionManager.stop()
+        billingManager.endConnection()
+        webView.destroy()
+        super.onDestroy()
+    }
+
+    fun setMotionRequested(enabled: Boolean): Boolean {
+        wantMotionWhenActive = enabled
+        return if (enabled) {
+            motionManager.start()
+        } else {
+            motionManager.stop()
+            true
+        }
+    }
+
+    fun buildCapabilitiesJson(): JSONObject {
+        val isTablet = resources.configuration.smallestScreenWidthDp >= 600
+        return JSONObject()
+            .put("protocol", "NXMB1")
+            .put("platform", "android")
+            .put("deviceClass", if (isTablet) "tablet" else "phone")
+            .put("hasHaptics", hapticsManager.hasHaptics)
+            .put("hasMotion", runtimeConfig.enableGyroParallax && motionManager.isAvailable)
+            .put("supportsPen", isTablet)
+            .put("locale", Locale.getDefault().toLanguageTag())
+            .put(
+                "safeArea",
+                JSONObject()
+                    .put("top", safeTopDp)
+                    .put("bottom", safeBottomDp)
+                    .put("left", safeLeftDp)
+                    .put("right", safeRightDp)
+            )
+    }
+
+    fun resolveJs(reqId: Int, jsonValueExpr: String) {
+        if (reqId <= 0) return
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "window.__nexusMobileResolve && window.__nexusMobileResolve($reqId, $jsonValueExpr);",
+                null
+            )
+        }
+    }
+
+    fun rejectJs(reqId: Int, message: String) {
+        if (reqId <= 0) return
+        val quoted = JSONObject.quote(message)
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "window.__nexusMobileReject && window.__nexusMobileReject($reqId, $quoted);",
+                null
+            )
+        }
+    }
+
+    fun emitJsEvent(event: String, payload: JSONObject) {
+        if (!::webView.isInitialized) return
+        val evQuoted = JSONObject.quote(event)
+        val payloadJson = payload.toString()
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "window.__nexusMobileEmit && window.__nexusMobileEmit($evQuoted, $payloadJson);",
+                null
+            )
+        }
+    }
+
+    private fun hideSystemBars() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+}

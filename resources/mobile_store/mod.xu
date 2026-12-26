@@ -1,0 +1,818 @@
+@"github.com/xulang-org/nexus/resources/mobile_store"
+
+#encoding/json
+#errors
+#strconv
+#strings
+
+pub const MOBILE_STORE_CONFIG_FORMAT = "nexus.mobile_store"
+pub const MOBILE_STORE_CONFIG_VERSION = 1
+
+pub const MONETIZATION_PAID = 0
+pub const MONETIZATION_FREE_TRIAL_UNLOCK = 1
+
+pub const DIST_OVERSEAS = 0
+pub const DIST_CN = 1
+
+pub const DEFAULT_PHONE_MAX_PIXELS = 1382400
+pub const DEFAULT_TABLET_MAX_PIXELS = 4194304
+pub const MIN_ANDROID_TARGET_SDK = 35
+pub const MIN_TABLET_RENDER_PIXELS = 2073600
+
+pub struct MobileAchievementSpec {
+    pub logical_id string
+    pub ios_id string
+    pub android_id string
+}
+
+pub struct MobileLeaderboardSpec {
+    pub logical_id string
+    pub ios_id string
+    pub android_id string
+}
+
+pub struct MobileStoreAppConfig {
+    pub app_name string
+    pub subtitle string
+    pub app_version string
+    pub build_number int
+    pub ios_bundle_id string
+    pub ios_team_id string
+    pub ios_min_os string
+    pub supports_ipad bool
+    pub requires_full_screen bool
+    pub iphone_orientations []string
+    pub ipad_orientations []string
+    pub enable_icloud_save bool
+    pub enable_game_center bool
+    pub android_application_id string
+    pub android_min_sdk int
+    pub android_target_sdk int
+    pub android_supports_tablet bool
+    pub enable_play_games bool
+    pub enable_play_cloud_save bool
+    pub page_size_16kib bool
+    pub monetization_mode int
+    pub unlock_product_id string
+    pub trial_content_limit int
+    pub restore_purchases_enabled bool
+    pub distribution_region int
+    pub ad_free bool
+    pub no_third_party_tracking bool
+    pub privacy_policy_url string
+    pub support_url string
+    pub phone_max_render_pixels int
+    pub tablet_max_render_pixels int
+    pub enable_gyro_parallax bool
+    pub default_locale string
+    pub supported_locales []string
+    pub achievements []MobileAchievementSpec
+    pub leaderboards []MobileLeaderboardSpec
+}
+
+pub struct MobileAuditIssue {
+    pub code string
+    pub severity string
+    pub message string
+}
+
+pub struct MobileAuditReport {
+    pub passed bool
+    pub issues []MobileAuditIssue
+}
+
+pub fn default_config(app_name string, bundle_id string, unlock_product_id string) MobileStoreAppConfig {
+    << MobileStoreAppConfig{
+        app_name: app_name + "",
+        subtitle: "",
+        app_version: "1.0.0",
+        build_number: 1,
+        ios_bundle_id: bundle_id + "",
+        ios_team_id: "",
+        ios_min_os: "15.0",
+        supports_ipad: true,
+        requires_full_screen: true,
+        iphone_orientations: ["UIInterfaceOrientationPortrait"],
+        ipad_orientations: [
+            "UIInterfaceOrientationPortrait",
+            "UIInterfaceOrientationPortraitUpsideDown",
+            "UIInterfaceOrientationLandscapeLeft",
+            "UIInterfaceOrientationLandscapeRight"
+        ],
+        enable_icloud_save: true,
+        enable_game_center: true,
+        android_application_id: bundle_id + "",
+        android_min_sdk: 26,
+        android_target_sdk: 35,
+        android_supports_tablet: true,
+        enable_play_games: true,
+        enable_play_cloud_save: true,
+        page_size_16kib: true,
+        monetization_mode: MONETIZATION_FREE_TRIAL_UNLOCK,
+        unlock_product_id: unlock_product_id + "",
+        trial_content_limit: 1,
+        restore_purchases_enabled: true,
+        distribution_region: DIST_OVERSEAS,
+        ad_free: true,
+        no_third_party_tracking: true,
+        privacy_policy_url: "",
+        support_url: "",
+        phone_max_render_pixels: DEFAULT_PHONE_MAX_PIXELS,
+        tablet_max_render_pixels: DEFAULT_TABLET_MAX_PIXELS,
+        enable_gyro_parallax: true,
+        default_locale: "en",
+        supported_locales: ["en", "zh-CN", "zh-TW"],
+        achievements: []MobileAchievementSpec{},
+        leaderboards: []MobileLeaderboardSpec{}
+    }
+}
+
+pub fn (cfg &MobileStoreAppConfig) clone() MobileStoreAppConfig {
+    $ip_or := []string{}
+    for i in 0:cfg.iphone_orientations.len { ip_or.push(cfg.iphone_orientations[i] + "") }
+    $pd_or := []string{}
+    for i in 0:cfg.ipad_orientations.len { pd_or.push(cfg.ipad_orientations[i] + "") }
+    $locs := []string{}
+    for i in 0:cfg.supported_locales.len { locs.push(cfg.supported_locales[i] + "") }
+    $achs := []MobileAchievementSpec{}
+    for i in 0:cfg.achievements.len {
+        a := &cfg.achievements[i]
+        achs.push(MobileAchievementSpec{
+            logical_id: a.logical_id + "",
+            ios_id: a.ios_id + "",
+            android_id: a.android_id + ""
+        })
+    }
+    $lbs := []MobileLeaderboardSpec{}
+    for i in 0:cfg.leaderboards.len {
+        l := &cfg.leaderboards[i]
+        lbs.push(MobileLeaderboardSpec{
+            logical_id: l.logical_id + "",
+            ios_id: l.ios_id + "",
+            android_id: l.android_id + ""
+        })
+    }
+    << MobileStoreAppConfig{
+        app_name: cfg.app_name + "",
+        subtitle: cfg.subtitle + "",
+        app_version: cfg.app_version + "",
+        build_number: cfg.build_number,
+        ios_bundle_id: cfg.ios_bundle_id + "",
+        ios_team_id: cfg.ios_team_id + "",
+        ios_min_os: cfg.ios_min_os + "",
+        supports_ipad: cfg.supports_ipad,
+        requires_full_screen: cfg.requires_full_screen,
+        iphone_orientations: ip_or,
+        ipad_orientations: pd_or,
+        enable_icloud_save: cfg.enable_icloud_save,
+        enable_game_center: cfg.enable_game_center,
+        android_application_id: cfg.android_application_id + "",
+        android_min_sdk: cfg.android_min_sdk,
+        android_target_sdk: cfg.android_target_sdk,
+        android_supports_tablet: cfg.android_supports_tablet,
+        enable_play_games: cfg.enable_play_games,
+        enable_play_cloud_save: cfg.enable_play_cloud_save,
+        page_size_16kib: cfg.page_size_16kib,
+        monetization_mode: cfg.monetization_mode,
+        unlock_product_id: cfg.unlock_product_id + "",
+        trial_content_limit: cfg.trial_content_limit,
+        restore_purchases_enabled: cfg.restore_purchases_enabled,
+        distribution_region: cfg.distribution_region,
+        ad_free: cfg.ad_free,
+        no_third_party_tracking: cfg.no_third_party_tracking,
+        privacy_policy_url: cfg.privacy_policy_url + "",
+        support_url: cfg.support_url + "",
+        phone_max_render_pixels: cfg.phone_max_render_pixels,
+        tablet_max_render_pixels: cfg.tablet_max_render_pixels,
+        enable_gyro_parallax: cfg.enable_gyro_parallax,
+        default_locale: cfg.default_locale + "",
+        supported_locales: locs,
+        achievements: achs,
+        leaderboards: lbs
+    }
+}
+
+fn is_valid_reverse_dns(raw &string, allow_hyphen bool) bool {
+    if raw.len < 3 || raw.len > 155 { << false }
+    $has_dot := false
+    $seg_len := 0
+    for i in 0:raw.len {
+        b := raw[i] & 255
+        if b == 46 {
+            has_dot = true
+            if seg_len == 0 || i == raw.len - 1 { << false }
+            seg_len = 0
+        } else {
+            is_alpha := (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
+            is_digit := b >= 48 && b <= 57
+            if seg_len == 0 && !is_alpha { << false }
+            ok := is_alpha || is_digit || b == 95 || (allow_hyphen && b == 45)
+            if !ok { << false }
+            seg_len += 1
+        }
+    }
+    << has_dot && seg_len > 0
+}
+
+fn is_valid_id_token(raw &string, max_len int) bool {
+    if raw.len < 1 || raw.len > max_len { << false }
+    for i in 0:raw.len {
+        b := raw[i] & 255
+        ok := (b >= 65 && b <= 90) || (b >= 97 && b <= 122) ||
+            (b >= 48 && b <= 57) || b == 95 || b == 45 || b == 46
+        if !ok { << false }
+    }
+    << true
+}
+
+fn has_string(arr &[]string, target &string) bool {
+    for i in 0:arr.len {
+        if arr[i] == *target { << true }
+    }
+    << false
+}
+
+fn validate_achievement_specs(list &[]MobileAchievementSpec) int {
+    for i in 0:list.len {
+        a := &list[i]
+        if !is_valid_id_token(&a.logical_id, 128) || !is_valid_id_token(&a.ios_id, 128) || !is_valid_id_token(&a.android_id, 128) {
+            >> errors.new("nexus mobile_store: invalid achievement ID at index " + str(i))
+        }
+        for j in 0:i {
+            p := &list[j]
+            if p.logical_id == a.logical_id {
+                >> errors.new("nexus mobile_store: duplicate achievement logical_id: " + a.logical_id)
+            }
+            if p.ios_id == a.ios_id {
+                >> errors.new("nexus mobile_store: duplicate achievement ios_id: " + a.ios_id)
+            }
+            if p.android_id == a.android_id {
+                >> errors.new("nexus mobile_store: duplicate achievement android_id: " + a.android_id)
+            }
+        }
+    }
+    << 0
+}
+
+fn validate_leaderboard_specs(list &[]MobileLeaderboardSpec) int {
+    for i in 0:list.len {
+        l := &list[i]
+        if !is_valid_id_token(&l.logical_id, 128) || !is_valid_id_token(&l.ios_id, 128) || !is_valid_id_token(&l.android_id, 128) {
+            >> errors.new("nexus mobile_store: invalid leaderboard ID at index " + str(i))
+        }
+        for j in 0:i {
+            p := &list[j]
+            if p.logical_id == l.logical_id {
+                >> errors.new("nexus mobile_store: duplicate leaderboard logical_id: " + l.logical_id)
+            }
+            if p.ios_id == l.ios_id {
+                >> errors.new("nexus mobile_store: duplicate leaderboard ios_id: " + l.ios_id)
+            }
+            if p.android_id == l.android_id {
+                >> errors.new("nexus mobile_store: duplicate leaderboard android_id: " + l.android_id)
+            }
+        }
+    }
+    << 0
+}
+
+pub fn validate_config(cfg &MobileStoreAppConfig) int {
+    if cfg.app_name.len < 1 || cfg.app_name.len > 128 {
+        >> errors.new("nexus mobile_store: app_name must be 1..128 bytes")
+    }
+    if cfg.app_version.len < 1 || cfg.app_version.len > 64 {
+        >> errors.new("nexus mobile_store: app_version must be 1..64 bytes")
+    }
+    if cfg.build_number < 1 {
+        >> errors.new("nexus mobile_store: build_number must be >= 1")
+    }
+    if !is_valid_reverse_dns(&cfg.ios_bundle_id, true) {
+        >> errors.new("nexus mobile_store: invalid reverse-DNS ios_bundle_id: " + cfg.ios_bundle_id)
+    }
+    if !is_valid_reverse_dns(&cfg.android_application_id, false) {
+        >> errors.new("nexus mobile_store: invalid reverse-DNS android_application_id: " + cfg.android_application_id)
+    }
+    if cfg.android_min_sdk < 24 {
+        >> errors.new("nexus mobile_store: android_min_sdk must be >= 24")
+    }
+    if cfg.android_target_sdk < cfg.android_min_sdk {
+        >> errors.new("nexus mobile_store: android_target_sdk must be >= android_min_sdk")
+    }
+    if cfg.monetization_mode != MONETIZATION_PAID && cfg.monetization_mode != MONETIZATION_FREE_TRIAL_UNLOCK {
+        >> errors.new("nexus mobile_store: invalid monetization_mode")
+    }
+    if cfg.distribution_region != DIST_OVERSEAS && cfg.distribution_region != DIST_CN {
+        >> errors.new("nexus mobile_store: invalid distribution_region")
+    }
+    if cfg.phone_max_render_pixels < 307200 {
+        >> errors.new("nexus mobile_store: phone_max_render_pixels must be >= 307200")
+    }
+    if cfg.tablet_max_render_pixels < cfg.phone_max_render_pixels {
+        >> errors.new("nexus mobile_store: tablet_max_render_pixels must be >= phone_max_render_pixels")
+    }
+    if cfg.supported_locales.len == 0 {
+        >> errors.new("nexus mobile_store: supported_locales must not be empty")
+    }
+    if !has_string(&cfg.supported_locales, &cfg.default_locale) {
+        >> errors.new("nexus mobile_store: default_locale must appear in supported_locales")
+    }
+    validate_achievement_specs(&cfg.achievements) >>>
+    validate_leaderboard_specs(&cfg.leaderboards) >>>
+    << 0
+}
+
+fn check_cfg_err(cfg &MobileStoreAppConfig) string {
+    validate_config(cfg) >>> (err) { << err.msg() }
+    << ""
+}
+
+pub fn audit_mobile_submission(cfg &MobileStoreAppConfig) MobileAuditReport {
+    $issues := []MobileAuditIssue{}
+    $has_err := false
+    err_msg := check_cfg_err(cfg)
+    if err_msg.len > 0 {
+        has_err = true
+        issues.push(MobileAuditIssue{code: "CONFIG_INVALID", severity: "error", message: err_msg})
+    }
+    if cfg.monetization_mode == MONETIZATION_FREE_TRIAL_UNLOCK {
+        if cfg.unlock_product_id.len == 0 {
+            has_err = true
+            issues.push(MobileAuditIssue{
+                code: "IAP_PRODUCT_ID_MISSING",
+                severity: "error",
+                message: "free_trial_unlock mode requires a non-empty unlock_product_id"
+            })
+        }
+        if !cfg.restore_purchases_enabled {
+            has_err = true
+            issues.push(MobileAuditIssue{
+                code: "IAP_RESTORE_REQUIRED",
+                severity: "error",
+                message: "App Store requires restore_purchases_enabled=true for non-consumable unlocks"
+            })
+        }
+        if cfg.trial_content_limit < 1 {
+            has_err = true
+            issues.push(MobileAuditIssue{
+                code: "TRIAL_LIMIT_INVALID",
+                severity: "error",
+                message: "free_trial_unlock mode requires trial_content_limit >= 1"
+            })
+        }
+    }
+    if !strings.has_prefix(&cfg.privacy_policy_url, "https://") {
+        has_err = true
+        issues.push(MobileAuditIssue{
+            code: "PRIVACY_URL_REQUIRED",
+            severity: "error",
+            message: "privacy_policy_url must start with https://"
+        })
+    }
+    if cfg.android_target_sdk < MIN_ANDROID_TARGET_SDK {
+        has_err = true
+        issues.push(MobileAuditIssue{
+            code: "ANDROID_TARGET_SDK_LOW",
+            severity: "error",
+            message: "Google Play requires android_target_sdk >= 35"
+        })
+    }
+    if !cfg.page_size_16kib {
+        has_err = true
+        issues.push(MobileAuditIssue{
+            code: "ANDROID_16K_REQUIRED",
+            severity: "error",
+            message: "Google Play requires page_size_16kib=true"
+        })
+    }
+    if cfg.supports_ipad && cfg.ipad_orientations.len < 2 {
+        has_err = true
+        issues.push(MobileAuditIssue{
+            code: "IPAD_ORIENTATIONS_REQUIRED",
+            severity: "error",
+            message: "iPad universal apps require at least 2 supported orientations"
+        })
+    }
+    if cfg.supports_ipad && cfg.tablet_max_render_pixels < MIN_TABLET_RENDER_PIXELS {
+        has_err = true
+        issues.push(MobileAuditIssue{
+            code: "IPAD_PIXEL_BUDGET_LOW",
+            severity: "error",
+            message: "iPad support requires tablet_max_render_pixels >= 2073600"
+        })
+    }
+    en_tok := "en"
+    if cfg.distribution_region == DIST_OVERSEAS && !has_string(&cfg.supported_locales, &en_tok) {
+        has_err = true
+        issues.push(MobileAuditIssue{
+            code: "OVERSEAS_ENGLISH_REQUIRED",
+            severity: "error",
+            message: "overseas distribution requires 'en' in supported_locales"
+        })
+    }
+    if !strings.has_prefix(&cfg.support_url, "https://") {
+        issues.push(MobileAuditIssue{
+            code: "SUPPORT_URL_MISSING",
+            severity: "warning",
+            message: "support_url should use an https:// URL for store listing review"
+        })
+    }
+    << MobileAuditReport{passed: !has_err, issues: issues}
+}
+
+fn json_bool(v bool) string {
+    if v { << "true" }
+    << "false"
+}
+
+fn write_str_array(b $&strings.ByteBuilder, arr &[]string) {
+    b.write_str("[")
+    for i in 0:arr.len {
+        if i > 0 { b.write_str(", ") }
+        s := arr[i] + ""
+        b.write_str(json.quote(&s))
+    }
+    b.write_str("]")
+}
+
+fn write_ach_array(b $&strings.ByteBuilder, arr &[]MobileAchievementSpec) {
+    b.write_str("[")
+    for i in 0:arr.len {
+        if i > 0 { b.write_str(", ") }
+        a := &arr[i]
+        lid := a.logical_id + ""
+        iid := a.ios_id + ""
+        aid := a.android_id + ""
+        b.write_str("{\"logical_id\": " + json.quote(&lid) +
+            ", \"ios_id\": " + json.quote(&iid) +
+            ", \"android_id\": " + json.quote(&aid) + "}")
+    }
+    b.write_str("]")
+}
+
+fn write_lb_array(b $&strings.ByteBuilder, arr &[]MobileLeaderboardSpec) {
+    b.write_str("[")
+    for i in 0:arr.len {
+        if i > 0 { b.write_str(", ") }
+        l := &arr[i]
+        lid := l.logical_id + ""
+        iid := l.ios_id + ""
+        aid := l.android_id + ""
+        b.write_str("{\"logical_id\": " + json.quote(&lid) +
+            ", \"ios_id\": " + json.quote(&iid) +
+            ", \"android_id\": " + json.quote(&aid) + "}")
+    }
+    b.write_str("]")
+}
+
+pub fn encode_config_json(cfg &MobileStoreAppConfig) string {
+    validate_config(cfg) >>>
+    $b := strings.new_byte_builder(2048)
+    fmt_s := MOBILE_STORE_CONFIG_FORMAT + ""
+    aname := cfg.app_name + ""
+    sub := cfg.subtitle + ""
+    aver := cfg.app_version + ""
+    ib := cfg.ios_bundle_id + ""
+    it := cfg.ios_team_id + ""
+    im := cfg.ios_min_os + ""
+    aa := cfg.android_application_id + ""
+    up := cfg.unlock_product_id + ""
+    pp := cfg.privacy_policy_url + ""
+    sp := cfg.support_url + ""
+    dl := cfg.default_locale + ""
+    b.write_str("{\n")
+    b.write_str("  \"format\": " + json.quote(&fmt_s) + ",\n")
+    b.write_str("  \"version\": " + str(MOBILE_STORE_CONFIG_VERSION) + ",\n")
+    b.write_str("  \"app_name\": " + json.quote(&aname) + ",\n")
+    b.write_str("  \"subtitle\": " + json.quote(&sub) + ",\n")
+    b.write_str("  \"app_version\": " + json.quote(&aver) + ",\n")
+    b.write_str("  \"build_number\": " + str(cfg.build_number) + ",\n")
+    b.write_str("  \"ios_bundle_id\": " + json.quote(&ib) + ",\n")
+    b.write_str("  \"ios_team_id\": " + json.quote(&it) + ",\n")
+    b.write_str("  \"ios_min_os\": " + json.quote(&im) + ",\n")
+    b.write_str("  \"supports_ipad\": " + json_bool(cfg.supports_ipad) + ",\n")
+    b.write_str("  \"requires_full_screen\": " + json_bool(cfg.requires_full_screen) + ",\n")
+    b.write_str("  \"iphone_orientations\": ")
+    write_str_array($&b, &cfg.iphone_orientations)
+    b.write_str(",\n  \"ipad_orientations\": ")
+    write_str_array($&b, &cfg.ipad_orientations)
+    b.write_str(",\n  \"enable_icloud_save\": " + json_bool(cfg.enable_icloud_save) + ",\n")
+    b.write_str("  \"enable_game_center\": " + json_bool(cfg.enable_game_center) + ",\n")
+    b.write_str("  \"android_application_id\": " + json.quote(&aa) + ",\n")
+    b.write_str("  \"android_min_sdk\": " + str(cfg.android_min_sdk) + ",\n")
+    b.write_str("  \"android_target_sdk\": " + str(cfg.android_target_sdk) + ",\n")
+    b.write_str("  \"android_supports_tablet\": " + json_bool(cfg.android_supports_tablet) + ",\n")
+    b.write_str("  \"enable_play_games\": " + json_bool(cfg.enable_play_games) + ",\n")
+    b.write_str("  \"enable_play_cloud_save\": " + json_bool(cfg.enable_play_cloud_save) + ",\n")
+    b.write_str("  \"page_size_16kib\": " + json_bool(cfg.page_size_16kib) + ",\n")
+    b.write_str("  \"monetization_mode\": " + str(cfg.monetization_mode) + ",\n")
+    b.write_str("  \"unlock_product_id\": " + json.quote(&up) + ",\n")
+    b.write_str("  \"trial_content_limit\": " + str(cfg.trial_content_limit) + ",\n")
+    b.write_str("  \"restore_purchases_enabled\": " + json_bool(cfg.restore_purchases_enabled) + ",\n")
+    b.write_str("  \"distribution_region\": " + str(cfg.distribution_region) + ",\n")
+    b.write_str("  \"ad_free\": " + json_bool(cfg.ad_free) + ",\n")
+    b.write_str("  \"no_third_party_tracking\": " + json_bool(cfg.no_third_party_tracking) + ",\n")
+    b.write_str("  \"privacy_policy_url\": " + json.quote(&pp) + ",\n")
+    b.write_str("  \"support_url\": " + json.quote(&sp) + ",\n")
+    b.write_str("  \"phone_max_render_pixels\": " + str(cfg.phone_max_render_pixels) + ",\n")
+    b.write_str("  \"tablet_max_render_pixels\": " + str(cfg.tablet_max_render_pixels) + ",\n")
+    b.write_str("  \"enable_gyro_parallax\": " + json_bool(cfg.enable_gyro_parallax) + ",\n")
+    b.write_str("  \"default_locale\": " + json.quote(&dl) + ",\n")
+    b.write_str("  \"supported_locales\": ")
+    write_str_array($&b, &cfg.supported_locales)
+    b.write_str(",\n  \"achievements\": ")
+    write_ach_array($&b, &cfg.achievements)
+    b.write_str(",\n  \"leaderboards\": ")
+    write_lb_array($&b, &cfg.leaderboards)
+    b.write_str("\n}\n")
+    << b.to_string()
+}
+
+fn read_str_list(doc &json.Doc, root int, key string, fallback &[]string) []string {
+    if !doc.has(root, key + "") {
+        $copy := []string{}
+        for i in 0:fallback.len { copy.push(fallback[i] + "") }
+        << copy
+    }
+    lst := doc.get(root, key + "")
+    if !doc.is_list(lst) { >> errors.new("nexus mobile_store: " + key + " must be list") }
+    $items := []string{}
+    for i in 0:doc.count(lst) {
+        items.push(doc.as_string(doc.at(lst, i)) >>>)
+    }
+    << items
+}
+
+fn read_ach_list(doc &json.Doc, root int, out $&[]MobileAchievementSpec) int {
+    if !doc.has(root, "achievements") { << 0 }
+    lst := doc.get(root, "achievements")
+    if !doc.is_list(lst) { >> errors.new("nexus mobile_store: achievements must be list") }
+    for i in 0:doc.count(lst) {
+        item := doc.at(lst, i)
+        if !doc.is_dict(item) { >> errors.new("nexus mobile_store: achievement entry must be object") }
+        lid := doc.as_string(doc.get(item, "logical_id")) >>>
+        iid := doc.as_string(doc.get(item, "ios_id")) >>>
+        aid := doc.as_string(doc.get(item, "android_id")) >>>
+        out.push(MobileAchievementSpec{logical_id: lid, ios_id: iid, android_id: aid})
+    }
+    << 0
+}
+
+fn read_lb_list(doc &json.Doc, root int, out $&[]MobileLeaderboardSpec) int {
+    if !doc.has(root, "leaderboards") { << 0 }
+    lst := doc.get(root, "leaderboards")
+    if !doc.is_list(lst) { >> errors.new("nexus mobile_store: leaderboards must be list") }
+    for i in 0:doc.count(lst) {
+        item := doc.at(lst, i)
+        if !doc.is_dict(item) { >> errors.new("nexus mobile_store: leaderboard entry must be object") }
+        lid := doc.as_string(doc.get(item, "logical_id")) >>>
+        iid := doc.as_string(doc.get(item, "ios_id")) >>>
+        aid := doc.as_string(doc.get(item, "android_id")) >>>
+        out.push(MobileLeaderboardSpec{logical_id: lid, ios_id: iid, android_id: aid})
+    }
+    << 0
+}
+
+pub fn decode_config_json(raw &string) MobileStoreAppConfig {
+    if raw.len < 2 || raw.len > 1048576 {
+        >> errors.new("nexus mobile_store: config JSON size out of bounds")
+    }
+    doc := json.parse_max(raw, 1048576)
+    if !doc.ok() { >> errors.new("nexus mobile_store JSON: " + doc.error()) }
+    root := doc.root()
+    if !doc.is_dict(root) { >> errors.new("nexus mobile_store: root must be JSON object") }
+    if !doc.has(root, "format") || !doc.has(root, "version") ||
+        !doc.has(root, "app_name") || !doc.has(root, "ios_bundle_id") {
+        >> errors.new("nexus mobile_store: missing required field (format/version/app_name/ios_bundle_id)")
+    }
+    fmt_s := doc.as_string(doc.get(root, "format")) >>>
+    ver := doc.as_int(doc.get(root, "version")) >>>
+    if fmt_s != MOBILE_STORE_CONFIG_FORMAT || ver != MOBILE_STORE_CONFIG_VERSION {
+        >> errors.new("nexus mobile_store: unsupported config format or version")
+    }
+    app_name := doc.as_string(doc.get(root, "app_name")) >>>
+    ios_bid := doc.as_string(doc.get(root, "ios_bundle_id")) >>>
+    $unlock_id := ""
+    if doc.has(root, "unlock_product_id") {
+        unlock_id = doc.as_string(doc.get(root, "unlock_product_id")) >>>
+    }
+    $cfg := default_config(app_name, ios_bid, unlock_id)
+    if doc.has(root, "subtitle") { cfg.subtitle = doc.as_string(doc.get(root, "subtitle")) >>> }
+    if doc.has(root, "app_version") { cfg.app_version = doc.as_string(doc.get(root, "app_version")) >>> }
+    if doc.has(root, "build_number") { cfg.build_number = doc.as_int(doc.get(root, "build_number")) >>> }
+    if doc.has(root, "ios_team_id") { cfg.ios_team_id = doc.as_string(doc.get(root, "ios_team_id")) >>> }
+    if doc.has(root, "ios_min_os") { cfg.ios_min_os = doc.as_string(doc.get(root, "ios_min_os")) >>> }
+    if doc.has(root, "supports_ipad") { cfg.supports_ipad = doc.as_bool(doc.get(root, "supports_ipad")) >>> }
+    if doc.has(root, "requires_full_screen") { cfg.requires_full_screen = doc.as_bool(doc.get(root, "requires_full_screen")) >>> }
+    iphone_or_def := ["UIInterfaceOrientationPortrait"]
+    cfg.iphone_orientations = read_str_list(&doc, root, "iphone_orientations", &iphone_or_def) >>>
+    ipad_or_def := [
+        "UIInterfaceOrientationPortrait",
+        "UIInterfaceOrientationPortraitUpsideDown",
+        "UIInterfaceOrientationLandscapeLeft",
+        "UIInterfaceOrientationLandscapeRight"
+    ]
+    cfg.ipad_orientations = read_str_list(&doc, root, "ipad_orientations", &ipad_or_def) >>>
+    if doc.has(root, "enable_icloud_save") { cfg.enable_icloud_save = doc.as_bool(doc.get(root, "enable_icloud_save")) >>> }
+    if doc.has(root, "enable_game_center") { cfg.enable_game_center = doc.as_bool(doc.get(root, "enable_game_center")) >>> }
+    if doc.has(root, "android_application_id") { cfg.android_application_id = doc.as_string(doc.get(root, "android_application_id")) >>> }
+    if doc.has(root, "android_min_sdk") { cfg.android_min_sdk = doc.as_int(doc.get(root, "android_min_sdk")) >>> }
+    if doc.has(root, "android_target_sdk") { cfg.android_target_sdk = doc.as_int(doc.get(root, "android_target_sdk")) >>> }
+    if doc.has(root, "android_supports_tablet") { cfg.android_supports_tablet = doc.as_bool(doc.get(root, "android_supports_tablet")) >>> }
+    if doc.has(root, "enable_play_games") { cfg.enable_play_games = doc.as_bool(doc.get(root, "enable_play_games")) >>> }
+    if doc.has(root, "enable_play_cloud_save") { cfg.enable_play_cloud_save = doc.as_bool(doc.get(root, "enable_play_cloud_save")) >>> }
+    if doc.has(root, "page_size_16kib") { cfg.page_size_16kib = doc.as_bool(doc.get(root, "page_size_16kib")) >>> }
+    if doc.has(root, "monetization_mode") { cfg.monetization_mode = doc.as_int(doc.get(root, "monetization_mode")) >>> }
+    if doc.has(root, "trial_content_limit") { cfg.trial_content_limit = doc.as_int(doc.get(root, "trial_content_limit")) >>> }
+    if doc.has(root, "restore_purchases_enabled") { cfg.restore_purchases_enabled = doc.as_bool(doc.get(root, "restore_purchases_enabled")) >>> }
+    if doc.has(root, "distribution_region") { cfg.distribution_region = doc.as_int(doc.get(root, "distribution_region")) >>> }
+    if doc.has(root, "ad_free") { cfg.ad_free = doc.as_bool(doc.get(root, "ad_free")) >>> }
+    if doc.has(root, "no_third_party_tracking") { cfg.no_third_party_tracking = doc.as_bool(doc.get(root, "no_third_party_tracking")) >>> }
+    if doc.has(root, "privacy_policy_url") { cfg.privacy_policy_url = doc.as_string(doc.get(root, "privacy_policy_url")) >>> }
+    if doc.has(root, "support_url") { cfg.support_url = doc.as_string(doc.get(root, "support_url")) >>> }
+    if doc.has(root, "phone_max_render_pixels") { cfg.phone_max_render_pixels = doc.as_int(doc.get(root, "phone_max_render_pixels")) >>> }
+    if doc.has(root, "tablet_max_render_pixels") { cfg.tablet_max_render_pixels = doc.as_int(doc.get(root, "tablet_max_render_pixels")) >>> }
+    if doc.has(root, "enable_gyro_parallax") { cfg.enable_gyro_parallax = doc.as_bool(doc.get(root, "enable_gyro_parallax")) >>> }
+    if doc.has(root, "default_locale") { cfg.default_locale = doc.as_string(doc.get(root, "default_locale")) >>> }
+    loc_def := ["en", "zh-CN", "zh-TW"]
+    cfg.supported_locales = read_str_list(&doc, root, "supported_locales", &loc_def) >>>
+    read_ach_list(&doc, root, $&cfg.achievements) >>>
+    read_lb_list(&doc, root, $&cfg.leaderboards) >>>
+    validate_config(&cfg) >>>
+    << cfg
+}
+
+fn xml_escape(raw &string) string {
+    $b := strings.new_byte_builder(raw.len + 16)
+    for i in 0:raw.len {
+        c := raw[i] & 255
+        if c == 38 { b.write_str("&amp;") }
+        else if c == 60 { b.write_str("&lt;") }
+        else if c == 62 { b.write_str("&gt;") }
+        else if c == 34 { b.write_str("&quot;") }
+        else { b.write_byte(int(c)) }
+    }
+    << b.to_string()
+}
+
+fn plist_bool(v bool) string {
+    if v { << "<true/>" }
+    << "<false/>"
+}
+
+fn write_plist_str_array(b $&strings.ByteBuilder, arr &[]string) {
+    b.write_str("  <array>\n")
+    for i in 0:arr.len {
+        s := arr[i] + ""
+        b.write_str("    <string>" + xml_escape(&s) + "</string>\n")
+    }
+    b.write_str("  </array>\n")
+}
+
+pub fn generate_ios_info_plist(cfg &MobileStoreAppConfig) string {
+    validate_config(cfg) >>>
+    $b := strings.new_byte_builder(1536)
+    b.write_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+    b.write_str("<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n")
+    b.write_str("<plist version=\"1.0\">\n<dict>\n")
+    b.write_str("  <key>CFBundleDisplayName</key>\n")
+    b.write_str("  <string>" + xml_escape(&cfg.app_name) + "</string>\n")
+    b.write_str("  <key>CFBundleName</key>\n")
+    b.write_str("  <string>" + xml_escape(&cfg.app_name) + "</string>\n")
+    b.write_str("  <key>CFBundleIdentifier</key>\n")
+    b.write_str("  <string>" + xml_escape(&cfg.ios_bundle_id) + "</string>\n")
+    b.write_str("  <key>CFBundleShortVersionString</key>\n")
+    b.write_str("  <string>" + xml_escape(&cfg.app_version) + "</string>\n")
+    b.write_str("  <key>CFBundleVersion</key>\n")
+    b.write_str("  <string>" + str(cfg.build_number) + "</string>\n")
+    b.write_str("  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n")
+    b.write_str("  <key>MinimumOSVersion</key>\n")
+    b.write_str("  <string>" + xml_escape(&cfg.ios_min_os) + "</string>\n")
+    b.write_str("  <key>UIDeviceFamily</key>\n  <array>\n    <integer>1</integer>\n")
+    if cfg.supports_ipad {
+        b.write_str("    <integer>2</integer>\n")
+    }
+    b.write_str("  </array>\n")
+    b.write_str("  <key>UIRequiresFullScreen</key>\n  " + plist_bool(cfg.requires_full_screen) + "\n")
+    b.write_str("  <key>UISupportedInterfaceOrientations</key>\n")
+    write_plist_str_array($&b, &cfg.iphone_orientations)
+    if cfg.supports_ipad {
+        b.write_str("  <key>UISupportedInterfaceOrientations~ipad</key>\n")
+        write_plist_str_array($&b, &cfg.ipad_orientations)
+    }
+    b.write_str("  <key>ITSAppUsesNonExemptEncryption</key>\n  <false/>\n")
+    b.write_str("  <key>NSPhotoLibraryAddUsageDescription</key>\n")
+    b.write_str("  <string>Save rendered 3D collectible snapshots to your Photos library.</string>\n")
+    b.write_str("</dict>\n</plist>\n")
+    << b.to_string()
+}
+
+pub fn generate_ios_privacy_manifest(cfg &MobileStoreAppConfig) string {
+    validate_config(cfg) >>>
+    $b := strings.new_byte_builder(1024)
+    tracking := !cfg.no_third_party_tracking
+    b.write_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+    b.write_str("<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n")
+    b.write_str("<plist version=\"1.0\">\n<dict>\n")
+    b.write_str("  <key>NSPrivacyTracking</key>\n  " + plist_bool(tracking) + "\n")
+    b.write_str("  <key>NSPrivacyTrackingDomains</key>\n  <array/>\n")
+    b.write_str("  <key>NSPrivacyCollectedDataTypes</key>\n  <array/>\n")
+    b.write_str("  <key>NSPrivacyAccessedAPITypes</key>\n  <array>\n    <dict>\n")
+    b.write_str("      <key>NSPrivacyAccessedAPIType</key>\n")
+    b.write_str("      <string>NSPrivacyAccessedAPICategoryUserDefaults</string>\n")
+    b.write_str("      <key>NSPrivacyAccessedAPITypeReasons</key>\n      <array>\n")
+    b.write_str("        <string>CA92.1</string>\n      </array>\n")
+    b.write_str("    </dict>\n  </array>\n")
+    b.write_str("</dict>\n</plist>\n")
+    << b.to_string()
+}
+
+pub fn generate_ios_entitlements_plist(cfg &MobileStoreAppConfig) string {
+    validate_config(cfg) >>>
+    $b := strings.new_byte_builder(768)
+    b.write_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+    b.write_str("<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n")
+    b.write_str("<plist version=\"1.0\">\n<dict>\n")
+    if cfg.enable_game_center {
+        b.write_str("  <key>com.apple.developer.game-center</key>\n  <true/>\n")
+    }
+    if cfg.enable_icloud_save {
+        b.write_str("  <key>com.apple.developer.ubiquity-kvstore-identifier</key>\n")
+        b.write_str("  <string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>\n")
+    }
+    b.write_str("</dict>\n</plist>\n")
+    << b.to_string()
+}
+
+pub fn generate_android_manifest(cfg &MobileStoreAppConfig) string {
+    validate_config(cfg) >>>
+    $b := strings.new_byte_builder(1536)
+    b.write_str("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
+    b.write_str("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"\n")
+    b.write_str("          package=\"" + xml_escape(&cfg.android_application_id) + "\">\n")
+    b.write_str("  <uses-sdk android:minSdkVersion=\"" + str(cfg.android_min_sdk) +
+        "\" android:targetSdkVersion=\"" + str(cfg.android_target_sdk) + "\" />\n")
+    if cfg.monetization_mode == MONETIZATION_FREE_TRIAL_UNLOCK {
+        b.write_str("  <uses-permission android:name=\"com.android.vending.BILLING\" />\n")
+    }
+    b.write_str("  <uses-permission android:name=\"android.permission.VIBRATE\" />\n")
+    if cfg.enable_gyro_parallax {
+        b.write_str("  <uses-feature android:name=\"android.hardware.sensor.gyroscope\" android:required=\"false\" />\n")
+    }
+    $large := "false"
+    if cfg.android_supports_tablet { large = "true" }
+    b.write_str("  <supports-screens android:smallScreens=\"true\" android:normalScreens=\"true\" " +
+        "android:largeScreens=\"" + large + "\" android:xlargeScreens=\"" + large + "\" />\n")
+    b.write_str("  <application\n")
+    b.write_str("      android:label=\"" + xml_escape(&cfg.app_name) + "\"\n")
+    b.write_str("      android:allowBackup=\"true\"\n")
+    b.write_str("      android:resizeableActivity=\"false\"\n")
+    b.write_str("      android:hardwareAccelerated=\"true\">\n")
+    b.write_str("    <activity\n")
+    b.write_str("        android:name=\".MainActivity\"\n")
+    b.write_str("        android:exported=\"true\"\n")
+    b.write_str("        android:configChanges=\"orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden\">\n")
+    b.write_str("      <intent-filter>\n")
+    b.write_str("        <action android:name=\"android.intent.action.MAIN\" />\n")
+    b.write_str("        <category android:name=\"android.intent.category.LAUNCHER\" />\n")
+    b.write_str("      </intent-filter>\n")
+    b.write_str("    </activity>\n")
+    b.write_str("  </application>\n")
+    b.write_str("</manifest>\n")
+    << b.to_string()
+}
+
+pub fn generate_mobile_runtime_config_json(cfg &MobileStoreAppConfig) string {
+    validate_config(cfg) >>>
+    $b := strings.new_byte_builder(1536)
+    proto := "NXMB1"
+    aname := cfg.app_name + ""
+    ib := cfg.ios_bundle_id + ""
+    aa := cfg.android_application_id + ""
+    up := cfg.unlock_product_id + ""
+    dl := cfg.default_locale + ""
+    $mm := "paid"
+    if cfg.monetization_mode == MONETIZATION_FREE_TRIAL_UNLOCK { mm = "free_trial_unlock" }
+    b.write_str("{\n")
+    b.write_str("  \"protocol\": " + json.quote(&proto) + ",\n")
+    b.write_str("  \"appName\": " + json.quote(&aname) + ",\n")
+    b.write_str("  \"iosBundleId\": " + json.quote(&ib) + ",\n")
+    b.write_str("  \"androidApplicationId\": " + json.quote(&aa) + ",\n")
+    b.write_str("  \"monetizationMode\": " + json.quote(&mm) + ",\n")
+    b.write_str("  \"unlockProductId\": " + json.quote(&up) + ",\n")
+    b.write_str("  \"trialContentLimit\": " + str(cfg.trial_content_limit) + ",\n")
+    b.write_str("  \"restorePurchasesEnabled\": " + json_bool(cfg.restore_purchases_enabled) + ",\n")
+    b.write_str("  \"adFree\": " + json_bool(cfg.ad_free) + ",\n")
+    b.write_str("  \"supportsIpad\": " + json_bool(cfg.supports_ipad) + ",\n")
+    b.write_str("  \"phoneMaxRenderPixels\": " + str(cfg.phone_max_render_pixels) + ",\n")
+    b.write_str("  \"tabletMaxRenderPixels\": " + str(cfg.tablet_max_render_pixels) + ",\n")
+    b.write_str("  \"enableGyroParallax\": " + json_bool(cfg.enable_gyro_parallax) + ",\n")
+    b.write_str("  \"defaultLocale\": " + json.quote(&dl) + ",\n")
+    b.write_str("  \"supportedLocales\": ")
+    write_str_array($&b, &cfg.supported_locales)
+    b.write_str(",\n  \"achievements\": ")
+    write_ach_array($&b, &cfg.achievements)
+    b.write_str(",\n  \"leaderboards\": ")
+    write_lb_array($&b, &cfg.leaderboards)
+    b.write_str("\n}\n")
+    << b.to_string()
+}

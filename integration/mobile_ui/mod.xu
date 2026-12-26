@@ -1,0 +1,631 @@
+@"github.com/xulang-org/nexus/integration/mobile_ui"
+
+// Mobile-native adapter translating Xu stdlib `#ui/widgets` models
+// (Styles, Card, Divider, Badge, Switch, Button) into Nexus NX2D command streams.
+// Kept inside `nexus/platform/mobile_native/` so Wasm mini-program builds add 0 bytes.
+
+nx2d #"github.com/xulang-org/nexus/integration/rendering/nx2d"
+#ui
+#ui/draw
+#ui/layout
+widgets #ui/widgets
+#math
+
+pub const WBTN_PRIMARY = 0
+pub const WBTN_SECONDARY = 1
+pub const WBTN_GHOST = 2
+pub const WBTN_CHIP_ACTIVE = 3
+pub const WBTN_CHIP_IDLE = 4
+
+pub const WICON_NONE = 0
+pub const WICON_CLOSE = 1
+pub const WICON_GEAR = 2
+pub const WICON_SOUND = 3
+pub const WICON_HAPTICS = 4
+pub const WICON_GYRO = 5
+pub const WICON_GLOBE = 6
+pub const WICON_TROPHY = 7
+pub const WICON_RESTORE = 8
+pub const WICON_RECENTER = 9
+pub const WICON_CHECK = 10
+pub const WICON_SPARKLE = 11
+
+pub fn modal_canvas_id() ui.CanvasEvent {
+    << ui.CanvasEvent{window_id: 1, canvas_id: 1, generation: 1}
+}
+
+pub fn atelier_widget_styles() widgets.Styles {
+    $st := widgets.dark_styles()
+    p := widgets.Palette{
+        normal: draw.rgb(16, 30, 51),
+        hovered: draw.rgb(24, 43, 70),
+        pressed: draw.rgb(12, 24, 41),
+        disabled: draw.rgb(15, 25, 39),
+        foreground: draw.rgb(241, 245, 249),
+        muted: draw.rgb(142, 166, 190),
+        accent: draw.rgb(235, 196, 108),
+        on_accent: draw.rgb(34, 20, 6),
+        focus: draw.rgb(245, 212, 132),
+        border: draw.rgba(214, 178, 94, 168),
+        invalid: draw.rgb(251, 113, 133),
+        invalid_fill: draw.rgb(59, 18, 30),
+        read_only: draw.rgb(16, 30, 51),
+        selection: draw.rgb(46, 184, 148),
+        selection_text: draw.rgb(255, 255, 255),
+        placeholder: draw.rgb(122, 146, 172)
+    }
+    st.background = draw.rgb(10, 19, 34)
+    st.button.palette = p
+    st.button.radius = 12.0
+    st.button.border_width = 1.0
+    st.checkbox.palette = p
+    st.progress.palette = p
+    << st
+}
+
+fn rgb_of(rgb int, a int) int {
+    << nx2d.rgba_pack(rgb, a)
+}
+
+fn safe_rect(x f64, y f64, w f64, h f64) layout.Rect {
+    sw := math.max(1.0, w)
+    sh := math.max(1.0, h)
+    << layout.Rect{x: x, y: y, width: sw, height: sh}
+}
+
+pub fn draw_modal_card(s $&nx2d.Nx2dStream, cd &widgets.Card, styles &widgets.Styles, radius f64) {
+    b := cd.bounds()
+    c_style := cd.style_or(styles)
+    r := c_style.resolve(cd.visual_state())
+    x := b.x
+    y := b.y
+    w := b.width
+    h := b.height
+
+    nx2d.save(s)
+    // 3-layer soft ambient elevation shadow
+    nx2d.round_rect_path(s, x - 4.0, y + 10.0, w + 8.0, h + 6.0, radius + 4.0)
+    nx2d.fill_rgba(s, 1, 4, 10, 92)
+    nx2d.fill(s)
+    nx2d.round_rect_path(s, x - 1.5, y + 6.0, w + 3.0, h + 2.0, radius + 2.0)
+    nx2d.fill_rgba(s, 2, 6, 16, 118)
+    nx2d.fill(s)
+    nx2d.round_rect_path(s, x, y + 2.5, w, h, radius)
+    nx2d.fill_rgba(s, 2, 6, 16, 146)
+    nx2d.fill(s)
+
+    // Brushed deep-navy metallic body
+    nx2d.round_rect_path(s, x, y, w, h, radius)
+    nx2d.linear_grad3(s, nx2d.TARGET_FILL, x, y, x, y + h,
+        rgb_of(0x162740, 255), 0.36, rgb_of(0x0f1c31, 255), rgb_of(0x0a1322, 255))
+    nx2d.fill(s)
+
+    // Subtle top ambient sheen inside the lacquer frame
+    nx2d.round_rect_path(s, x + 1.0, y + 1.0, w - 2.0, math.min(54.0, h * 0.25), radius - 1.0)
+    nx2d.linear_grad2(s, nx2d.TARGET_FILL, x, y + 1.0, x, y + 54.0,
+        rgb_of(0xf5e2b5, 22), rgb_of(0x162740, 0))
+    nx2d.fill(s)
+
+    // Inner specular hairline rim
+    nx2d.round_rect_path(s, x + 1.2, y + 1.2, w - 2.4, h - 2.4, radius - 1.0)
+    nx2d.set_line_width(s, 0.85)
+    nx2d.stroke_rgba(s, 255, 245, 218, 34)
+    nx2d.stroke(s)
+
+    // Outer metallic gold border sourced from `#ui/widgets` resolved style
+    nx2d.round_rect_path(s, x, y, w, h, radius)
+    nx2d.set_line_width(s, 1.15)
+    nx2d.stroke_rgba(s, r.border.r(), r.border.g(), r.border.b(), 156)
+    nx2d.stroke(s)
+    nx2d.restore(s)
+}
+
+pub fn draw_section_card(s $&nx2d.Nx2dStream, cd &widgets.Card, styles &widgets.Styles, radius f64) {
+    _ := styles
+    b := cd.bounds()
+    x := b.x
+    y := b.y
+    w := b.width
+    h := b.height
+
+    nx2d.save(s)
+    nx2d.round_rect_path(s, x, y, w, h, radius)
+    nx2d.linear_grad2(s, nx2d.TARGET_FILL, x, y, x, y + h,
+        rgb_of(0x122238, 242), rgb_of(0x0d192b, 246))
+    nx2d.fill(s)
+
+    // Top inner sheen
+    nx2d.set_line_width(s, 0.9)
+    nx2d.stroke_rgba(s, 255, 255, 255, 18)
+    nx2d.begin_path(s)
+    nx2d.move_to(s, x + radius, y + 0.8)
+    nx2d.line_to(s, x + w - radius, y + 0.8)
+    nx2d.stroke(s)
+
+    // Refined steel-blue hairline border
+    nx2d.round_rect_path(s, x, y, w, h, radius)
+    nx2d.set_line_width(s, 0.95)
+    nx2d.stroke_rgba(s, 116, 152, 188, 72)
+    nx2d.stroke(s)
+    nx2d.restore(s)
+}
+
+pub fn draw_divider(s $&nx2d.Nx2dStream, div &widgets.Divider, styles &widgets.Styles) {
+    _ := styles
+    b := div.bounds()
+    nx2d.save(s)
+    nx2d.set_line_width(s, 0.9)
+    nx2d.stroke_rgba(s, 148, 179, 212, 46)
+    nx2d.begin_path(s)
+    if div.axis() == widgets.AXIS_HORIZONTAL {
+        ly := b.y + b.height * 0.5
+        nx2d.move_to(s, b.x, ly)
+        nx2d.line_to(s, b.x + b.width, ly)
+    } else {
+        lx := b.x + b.width * 0.5
+        nx2d.move_to(s, lx, b.y)
+        nx2d.line_to(s, lx, b.y + b.height)
+    }
+    nx2d.stroke(s)
+    nx2d.restore(s)
+}
+
+pub fn draw_badge(s $&nx2d.Nx2dStream, bg &widgets.Badge, styles &widgets.Styles, label string, accent bool) {
+    _ := styles
+    b := bg.bounds()
+    r := b.height * 0.5
+    nx2d.save(s)
+    nx2d.round_rect_path(s, b.x, b.y, b.width, b.height, r)
+    if accent {
+        nx2d.fill_rgba(s, 214, 178, 94, 42)
+        nx2d.fill(s)
+        nx2d.set_line_width(s, 0.9)
+        nx2d.stroke_rgba(s, 240, 204, 118, 158)
+        nx2d.stroke(s)
+        nx2d.fill_rgb(s, 0xf7dca0)
+    } else {
+        nx2d.fill_rgba(s, 28, 45, 70, 210)
+        nx2d.fill(s)
+        nx2d.set_line_width(s, 0.85)
+        nx2d.stroke_rgba(s, 126, 156, 188, 92)
+        nx2d.stroke(s)
+        nx2d.fill_rgb(s, 0xc3d6e8)
+    }
+    nx2d.set_font(s, "bold 9.5px sans-serif")
+    nx2d.set_text_style(s, nx2d.ALIGN_CENTER, nx2d.BASE_MIDDLE)
+    nx2d.fill_text(s, label, b.x + b.width * 0.5, b.y + b.height * 0.52, b.width - 8.0)
+    nx2d.restore(s)
+}
+
+pub fn draw_switch_control(s $&nx2d.Nx2dStream, sw &widgets.Switch, styles &widgets.Styles, pressed bool) {
+    _ := styles
+    b := sw.bounds()
+    x := b.x
+    y := b.y
+    w := b.width
+    h := b.height
+    r := h * 0.5
+    on := sw.value()
+
+    nx2d.save(s)
+    if !sw.is_enabled() {
+        nx2d.mul_alpha(s, 0.45)
+    }
+    // Track shadow recess
+    nx2d.round_rect_path(s, x, y + 0.8, w, h, r)
+    nx2d.fill_rgba(s, 2, 6, 16, 110)
+    nx2d.fill(s)
+
+    // Pill track fill
+    nx2d.round_rect_path(s, x, y, w, h, r)
+    if on {
+        nx2d.linear_grad2(s, nx2d.TARGET_FILL, x, y, x, y + h,
+            rgb_of(0x34c7a0, 255), rgb_of(0x1e8f73, 255))
+        nx2d.fill(s)
+        nx2d.set_line_width(s, 0.95)
+        nx2d.stroke_rgba(s, 154, 244, 218, 128)
+        nx2d.stroke(s)
+    } else {
+        nx2d.linear_grad2(s, nx2d.TARGET_FILL, x, y, x, y + h,
+            rgb_of(0x1a2a40, 255), rgb_of(0x132033, 255))
+        nx2d.fill(s)
+        nx2d.set_line_width(s, 0.95)
+        nx2d.stroke_rgba(s, 112, 144, 178, 96)
+        nx2d.stroke(s)
+    }
+
+    // Floating warm-ivory thumb with subtle press squish
+    pad := 3.0
+    th := h - pad * 2.0
+    $tw := th
+    if pressed { tw = th + 2.4 }
+    $tx := x + pad
+    if on { tx = x + w - pad - tw }
+    ty := y + pad
+
+    nx2d.round_rect_path(s, tx, ty + 1.3, tw, th, th * 0.5)
+    nx2d.fill_rgba(s, 2, 8, 18, 112)
+    nx2d.fill(s)
+
+    nx2d.round_rect_path(s, tx, ty, tw, th, th * 0.5)
+    nx2d.linear_grad2(s, nx2d.TARGET_FILL, tx, ty, tx, ty + th,
+        rgb_of(0xfffcf5, 255), rgb_of(0xe6decb, 255))
+    nx2d.fill(s)
+
+    // Delicate top specular crescent on thumb
+    nx2d.set_line_width(s, 0.85)
+    nx2d.stroke_rgba(s, 255, 255, 255, 190)
+    nx2d.begin_path(s)
+    nx2d.arc(s, tx + tw * 0.5, ty + th * 0.5, th * 0.5 - 1.1, 3.65, 5.75, false)
+    nx2d.stroke(s)
+    nx2d.restore(s)
+}
+
+pub fn draw_widget_icon(s $&nx2d.Nx2dStream, icon_kind int, cx f64, cy f64, r f64, rgb int, alpha int) {
+    if icon_kind == WICON_NONE { << }
+    rr := (rgb >> 16) & 255
+    gg := (rgb >> 8) & 255
+    bb := rgb & 255
+    nx2d.save(s)
+    nx2d.stroke_rgba(s, rr, gg, bb, alpha)
+    nx2d.fill_rgba(s, rr, gg, bb, alpha)
+    nx2d.set_line_cap(s, nx2d.CAP_ROUND)
+    nx2d.set_line_join(s, nx2d.JOIN_ROUND)
+    lw := math.max(1.25, r * 0.21)
+    nx2d.set_line_width(s, lw)
+
+    if icon_kind == WICON_CLOSE {
+        d := r * 0.52
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx - d, cy - d)
+        nx2d.line_to(s, cx + d, cy + d)
+        nx2d.move_to(s, cx + d, cy - d)
+        nx2d.line_to(s, cx - d, cy + d)
+        nx2d.stroke(s)
+    } else if icon_kind == WICON_GEAR {
+        // 8 radial teeth + crisp outer/inner ring
+        for i in 0:8 {
+            ang := f64(i) * (math.PI * 0.25)
+            cs := math.cos(ang)
+            sn := math.sin(ang)
+            nx2d.begin_path(s)
+            nx2d.move_to(s, cx + cs * r * 0.62, cy + sn * r * 0.62)
+            nx2d.line_to(s, cx + cs * r * 0.94, cy + sn * r * 0.94)
+            nx2d.stroke(s)
+        }
+        nx2d.set_line_width(s, lw * 1.05)
+        nx2d.begin_path(s)
+        nx2d.arc(s, cx, cy, r * 0.54, 0.0, math.PI * 2.0, false)
+        nx2d.stroke(s)
+        nx2d.begin_path(s)
+        nx2d.arc(s, cx, cy, r * 0.22, 0.0, math.PI * 2.0, false)
+        nx2d.fill(s)
+    } else if icon_kind == WICON_SOUND {
+        // Speaker cone
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx - r * 0.72, cy - r * 0.26)
+        nx2d.line_to(s, cx - r * 0.34, cy - r * 0.26)
+        nx2d.line_to(s, cx + r * 0.08, cy - r * 0.62)
+        nx2d.line_to(s, cx + r * 0.08, cy + r * 0.62)
+        nx2d.line_to(s, cx - r * 0.34, cy + r * 0.26)
+        nx2d.line_to(s, cx - r * 0.72, cy + r * 0.26)
+        nx2d.close_path(s)
+        nx2d.fill(s)
+        // Sound wave arcs
+        nx2d.set_line_width(s, math.max(1.15, lw * 0.88))
+        nx2d.begin_path(s)
+        nx2d.arc(s, cx + r * 0.14, cy, r * 0.34, -0.78, 0.78, false)
+        nx2d.stroke(s)
+        nx2d.begin_path(s)
+        nx2d.arc(s, cx + r * 0.14, cy, r * 0.66, -0.82, 0.82, false)
+        nx2d.stroke(s)
+    } else if icon_kind == WICON_HAPTICS {
+        // Phone body + subtle side vibration arcs
+        pw := r * 0.74
+        ph := r * 1.32
+        nx2d.round_rect_path(s, cx - pw * 0.5, cy - ph * 0.5, pw, ph, r * 0.18)
+        nx2d.stroke(s)
+        nx2d.set_line_width(s, math.max(1.1, lw * 0.82))
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx - r * 0.68, cy - r * 0.32)
+        nx2d.line_to(s, cx - r * 0.68, cy + r * 0.32)
+        nx2d.move_to(s, cx + r * 0.68, cy - r * 0.32)
+        nx2d.line_to(s, cx + r * 0.68, cy + r * 0.32)
+        nx2d.move_to(s, cx - r * 0.94, cy - r * 0.18)
+        nx2d.line_to(s, cx - r * 0.94, cy + r * 0.18)
+        nx2d.move_to(s, cx + r * 0.94, cy - r * 0.18)
+        nx2d.line_to(s, cx + r * 0.94, cy + r * 0.18)
+        nx2d.stroke(s)
+    } else if icon_kind == WICON_GYRO {
+        // Outer orbital ring + tilted axis arc + center compass dot
+        nx2d.set_line_width(s, math.max(1.15, lw * 0.9))
+        nx2d.begin_path(s)
+        nx2d.arc(s, cx, cy, r * 0.78, 0.0, math.PI * 2.0, false)
+        nx2d.stroke(s)
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx - r * 0.78, cy)
+        nx2d.quad_to(s, cx, cy - r * 0.48, cx + r * 0.78, cy)
+        nx2d.quad_to(s, cx, cy + r * 0.48, cx - r * 0.78, cy)
+        nx2d.stroke(s)
+        nx2d.begin_path(s)
+        nx2d.arc(s, cx, cy, r * 0.18, 0.0, math.PI * 2.0, false)
+        nx2d.fill(s)
+    } else if icon_kind == WICON_GLOBE {
+        nx2d.set_line_width(s, math.max(1.15, lw * 0.9))
+        nx2d.begin_path(s)
+        nx2d.arc(s, cx, cy, r * 0.78, 0.0, math.PI * 2.0, false)
+        nx2d.stroke(s)
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx - r * 0.76, cy)
+        nx2d.line_to(s, cx + r * 0.76, cy)
+        nx2d.stroke(s)
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx, cy - r * 0.78)
+        nx2d.quad_to(s, cx - r * 0.44, cy, cx, cy + r * 0.78)
+        nx2d.move_to(s, cx, cy - r * 0.78)
+        nx2d.quad_to(s, cx + r * 0.44, cy, cx, cy + r * 0.78)
+        nx2d.stroke(s)
+    } else if icon_kind == WICON_TROPHY {
+        // Cup bowl
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx - r * 0.48, cy - r * 0.62)
+        nx2d.line_to(s, cx + r * 0.48, cy - r * 0.62)
+        nx2d.line_to(s, cx + r * 0.36, cy - r * 0.02)
+        nx2d.quad_to(s, cx, cy + r * 0.34, cx - r * 0.36, cy - r * 0.02)
+        nx2d.close_path(s)
+        nx2d.stroke(s)
+        // Side handles
+        nx2d.set_line_width(s, math.max(1.05, lw * 0.8))
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx - r * 0.48, cy - r * 0.44)
+        nx2d.quad_to(s, cx - r * 0.82, cy - r * 0.36, cx - r * 0.42, cy - r * 0.06)
+        nx2d.move_to(s, cx + r * 0.48, cy - r * 0.44)
+        nx2d.quad_to(s, cx + r * 0.82, cy - r * 0.36, cx + r * 0.42, cy - r * 0.06)
+        nx2d.stroke(s)
+        // Stem + pedestal base
+        nx2d.set_line_width(s, lw)
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx, cy + r * 0.18)
+        nx2d.line_to(s, cx, cy + r * 0.56)
+        nx2d.move_to(s, cx - r * 0.42, cy + r * 0.62)
+        nx2d.line_to(s, cx + r * 0.42, cy + r * 0.62)
+        nx2d.stroke(s)
+    } else if icon_kind == WICON_RESTORE {
+        // Circular CCW refresh arrow
+        nx2d.begin_path(s)
+        nx2d.arc(s, cx, cy, r * 0.66, 2.75, 0.72, false)
+        nx2d.stroke(s)
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx - r * 0.90, cy - r * 0.08)
+        nx2d.line_to(s, cx - r * 0.60, cy + r * 0.28)
+        nx2d.line_to(s, cx - r * 0.24, cy - r * 0.06)
+        nx2d.stroke(s)
+    } else if icon_kind == WICON_RECENTER {
+        nx2d.set_line_width(s, math.max(1.1, lw * 0.85))
+        nx2d.begin_path(s)
+        nx2d.arc(s, cx, cy, r * 0.48, 0.0, math.PI * 2.0, false)
+        nx2d.stroke(s)
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx - r * 0.86, cy)
+        nx2d.line_to(s, cx - r * 0.48, cy)
+        nx2d.move_to(s, cx + r * 0.48, cy)
+        nx2d.line_to(s, cx + r * 0.86, cy)
+        nx2d.move_to(s, cx, cy - r * 0.86)
+        nx2d.line_to(s, cx, cy - r * 0.48)
+        nx2d.move_to(s, cx, cy + r * 0.48)
+        nx2d.line_to(s, cx, cy + r * 0.86)
+        nx2d.stroke(s)
+        nx2d.begin_path(s)
+        nx2d.arc(s, cx, cy, r * 0.16, 0.0, math.PI * 2.0, false)
+        nx2d.fill(s)
+    } else if icon_kind == WICON_CHECK {
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx - r * 0.56, cy + r * 0.02)
+        nx2d.line_to(s, cx - r * 0.14, cy + r * 0.46)
+        nx2d.line_to(s, cx + r * 0.60, cy - r * 0.42)
+        nx2d.stroke(s)
+    } else if icon_kind == WICON_SPARKLE {
+        nx2d.begin_path(s)
+        nx2d.move_to(s, cx, cy - r * 0.86)
+        nx2d.quad_to(s, cx + r * 0.14, cy - r * 0.14, cx + r * 0.86, cy)
+        nx2d.quad_to(s, cx + r * 0.14, cy + r * 0.14, cx, cy + r * 0.86)
+        nx2d.quad_to(s, cx - r * 0.14, cy + r * 0.14, cx - r * 0.86, cy)
+        nx2d.quad_to(s, cx - r * 0.14, cy - r * 0.14, cx, cy - r * 0.86)
+        nx2d.close_path(s)
+        nx2d.fill(s)
+    }
+    nx2d.restore(s)
+}
+
+pub fn draw_icon_badge(s $&nx2d.Nx2dStream, cx f64, cy f64, size f64, icon_kind int, active bool) {
+    x := cx - size * 0.5
+    y := cy - size * 0.5
+    rad := size * 0.28
+    nx2d.save(s)
+    nx2d.round_rect_path(s, x, y, size, size, rad)
+    if active {
+        nx2d.linear_grad2(s, nx2d.TARGET_FILL, x, y, x, y + size,
+            rgb_of(0x3a2f1a, 240), rgb_of(0x231d12, 240))
+        nx2d.fill(s)
+        nx2d.set_line_width(s, 0.9)
+        nx2d.stroke_rgba(s, 232, 194, 108, 128)
+        nx2d.stroke(s)
+        draw_widget_icon(s, icon_kind, cx, cy, size * 0.30, 0xf4d284, 255)
+    } else {
+        nx2d.fill_rgba(s, 24, 38, 58, 224)
+        nx2d.fill(s)
+        nx2d.set_line_width(s, 0.85)
+        nx2d.stroke_rgba(s, 112, 140, 170, 74)
+        nx2d.stroke(s)
+        draw_widget_icon(s, icon_kind, cx, cy, size * 0.30, 0x7a92ab, 210)
+    }
+    nx2d.restore(s)
+}
+
+pub fn draw_button(s $&nx2d.Nx2dStream, btn &widgets.Button, styles &widgets.Styles, label string, variant int, pressed bool, font_str string, icon_kind int) {
+    _ := styles
+    b := btn.bounds()
+    $shift_y := 0.0
+    if pressed && btn.is_enabled() { shift_y = 1.0 }
+    x := b.x
+    y := b.y + shift_y
+    w := b.width
+    h := b.height
+    is_circle := w <= h + 1.0 && w >= h - 1.0
+    rad := math.min(h * 0.5, 11.0)
+    $use_r := rad
+    if is_circle { use_r = h * 0.5 }
+    if variant == WBTN_CHIP_ACTIVE || variant == WBTN_CHIP_IDLE { use_r = 9.0 }
+
+    nx2d.save(s)
+    if !btn.is_enabled() {
+        nx2d.mul_alpha(s, 0.42)
+    }
+
+    $ink_rgb := 0xeef6ff
+    $icon_rgb := 0xeef6ff
+    if variant == WBTN_PRIMARY {
+        if !pressed {
+            nx2d.round_rect_path(s, x, y + 2.2, w, h, use_r)
+            nx2d.fill_rgba(s, 84, 52, 14, 180)
+            nx2d.fill(s)
+        }
+        nx2d.round_rect_path(s, x, y, w, h, use_r)
+        if pressed {
+            nx2d.linear_grad2(s, nx2d.TARGET_FILL, x, y, x, y + h,
+                rgb_of(0xdcb45c, 255), rgb_of(0xb27a1e, 255))
+        } else {
+            nx2d.linear_grad2(s, nx2d.TARGET_FILL, x, y, x, y + h,
+                rgb_of(0xf5d484, 255), rgb_of(0xc68a28, 255))
+        }
+        nx2d.fill(s)
+        // Top bevel highlight
+        nx2d.set_line_width(s, 0.95)
+        nx2d.stroke_rgba(s, 255, 246, 220, 178)
+        nx2d.stroke(s)
+        ink_rgb = 0x221406
+        icon_rgb = 0x221406
+    } else if variant == WBTN_SECONDARY {
+        nx2d.round_rect_path(s, x, y, w, h, use_r)
+        if pressed {
+            nx2d.fill_rgb(s, 0x101f34)
+        } else {
+            nx2d.linear_grad2(s, nx2d.TARGET_FILL, x, y, x, y + h,
+                rgb_of(0x1b304d, 255), rgb_of(0x122238, 255))
+        }
+        nx2d.fill(s)
+        nx2d.set_line_width(s, 0.95)
+        nx2d.stroke_rgba(s, 142, 174, 206, 108)
+        nx2d.stroke(s)
+        ink_rgb = 0xeaf3fc
+        icon_rgb = 0xd9b86c
+    } else if variant == WBTN_GHOST {
+        nx2d.round_rect_path(s, x, y, w, h, use_r)
+        if pressed {
+            nx2d.fill_rgba(s, 36, 58, 88, 220)
+        } else {
+            nx2d.fill_rgba(s, 26, 44, 70, 176)
+        }
+        nx2d.fill(s)
+        nx2d.set_line_width(s, 0.9)
+        nx2d.stroke_rgba(s, 148, 179, 212, 86)
+        nx2d.stroke(s)
+        ink_rgb = 0xdbe9f6
+        icon_rgb = 0xdbe9f6
+    } else if variant == WBTN_CHIP_ACTIVE {
+        nx2d.round_rect_path(s, x, y, w, h, use_r)
+        nx2d.linear_grad2(s, nx2d.TARGET_FILL, x, y, x, y + h,
+            rgb_of(0x3c2f16, 255), rgb_of(0x2a200f, 255))
+        nx2d.fill(s)
+        nx2d.set_line_width(s, 1.15)
+        nx2d.stroke_rgba(s, 243, 207, 120, 224)
+        nx2d.stroke(s)
+        // Tiny leading gold dot
+        nx2d.disc_rgb(s, 0xf3cf78, x + 9.5, y + h * 0.5, 2.2)
+        ink_rgb = 0xfce4a6
+        icon_rgb = 0xfce4a6
+    } else {
+        nx2d.round_rect_path(s, x, y, w, h, use_r)
+        if pressed {
+            nx2d.fill_rgb(s, 0x1c314e)
+        } else {
+            nx2d.fill_rgb(s, 0x13233a)
+        }
+        nx2d.fill(s)
+        nx2d.set_line_width(s, 0.85)
+        nx2d.stroke_rgba(s, 116, 148, 180, 74)
+        nx2d.stroke(s)
+        ink_rgb = 0x9cb4cc
+        icon_rgb = 0x9cb4cc
+    }
+
+    if icon_kind != WICON_NONE && label.len == 0 {
+        draw_widget_icon(s, icon_kind, x + w * 0.5, y + h * 0.5, math.min(w, h) * 0.28, icon_rgb, 245)
+    } else if icon_kind != WICON_NONE {
+        ic_r := math.min(6.4, h * 0.22)
+        $ic_x := x + math.max(12.0, math.min(18.0, w * 0.16))
+        if w < 70.0 { ic_x = x + 11.5 }
+        draw_widget_icon(s, icon_kind, ic_x, y + h * 0.5, ic_r, icon_rgb, 245)
+        nx2d.fill_rgb(s, ink_rgb)
+        nx2d.set_font(s, font_str)
+        nx2d.set_text_style(s, nx2d.ALIGN_CENTER, nx2d.BASE_MIDDLE)
+        tx_left := ic_x + ic_r + 3.0
+        tx_w := math.max(8.0, (x + w - 6.0) - tx_left)
+        nx2d.fill_text(s, label, tx_left + tx_w * 0.5, y + h * 0.52, tx_w)
+    } else {
+        nx2d.fill_rgb(s, ink_rgb)
+        nx2d.set_font(s, font_str)
+        nx2d.set_text_style(s, nx2d.ALIGN_CENTER, nx2d.BASE_MIDDLE)
+        $tx := x + w * 0.5
+        $max_w := w - 10.0
+        if variant == WBTN_CHIP_ACTIVE {
+            tx = x + w * 0.5 + 3.0
+            max_w = w - 20.0
+        }
+        nx2d.fill_text(s, label, tx, y + h * 0.52, max_w)
+    }
+    nx2d.restore(s)
+}
+
+// Convenience safe wrappers constructing real `#ui/widgets` objects cleanly.
+pub fn make_card(x f64, y f64, w f64, h f64) widgets.Card {
+    rc := safe_rect(x, y, w, h)
+    << widgets.card(&rc) >>> (err) {
+        fb := layout.Rect{x: 0.0, y: 0.0, width: 1.0, height: 1.0}
+        << widgets.card(&fb) >>> (err2) { << widgets.Card{} }
+    }
+}
+
+pub fn make_divider(x f64, y f64, w f64, h f64, axis int) widgets.Divider {
+    rc := safe_rect(x, y, w, h)
+    << widgets.divider(&rc, axis) >>> (err) {
+        fb := layout.Rect{x: 0.0, y: 0.0, width: 1.0, height: 1.0}
+        << widgets.divider(&fb, widgets.AXIS_HORIZONTAL) >>> (err2) { << widgets.Divider{} }
+    }
+}
+
+pub fn make_badge(x f64, y f64, w f64, h f64) widgets.Badge {
+    rc := safe_rect(x, y, w, h)
+    << widgets.badge(&rc) >>> (err) {
+        fb := layout.Rect{x: 0.0, y: 0.0, width: 1.0, height: 1.0}
+        << widgets.badge(&fb) >>> (err2) { << widgets.Badge{} }
+    }
+}
+
+pub fn make_switch(cid &ui.CanvasEvent, id int, x f64, y f64, w f64, h f64, checked bool) widgets.Switch {
+    rc := safe_rect(x, y, w, h)
+    << widgets.switch_control(cid, id, &rc, checked) >>> (err) {
+        fb := layout.Rect{x: 0.0, y: 0.0, width: 1.0, height: 1.0}
+        << widgets.switch_control(cid, 1, &fb, checked) >>> (err2) { << widgets.Switch{} }
+    }
+}
+
+pub fn make_button(cid &ui.CanvasEvent, id int, x f64, y f64, w f64, h f64, enabled bool) widgets.Button {
+    rc := safe_rect(x, y, w, h)
+    $btn := widgets.button(cid, id, &rc) >>> (err) {
+        fb := layout.Rect{x: 0.0, y: 0.0, width: 1.0, height: 1.0}
+        << widgets.button(cid, 1, &fb) >>> (err2) { << widgets.Button{} }
+    }
+    btn.set_enabled(enabled)
+    << btn
+}

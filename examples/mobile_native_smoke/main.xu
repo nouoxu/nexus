@@ -1,0 +1,596 @@
+@main
+
+mn #"github.com/xulang-org/nexus/platform/mobile_native"
+nx2d #"github.com/xulang-org/nexus/integration/rendering/nx2d"
+#audio/stream
+#errors
+#ffi
+#gpu
+#gpu/layout
+#math
+#os
+#strconv
+#window
+#window/events
+
+fn put_f32(dst $&[]u8, off int, v f64) {
+    bits := ffi.f32_to_bits(f32(v))
+    dst[off] = u8(bits & 255)
+    dst[off + 1] = u8((bits >> 8) & 255)
+    dst[off + 2] = u8((bits >> 16) & 255)
+    dst[off + 3] = u8((bits >> 24) & 255)
+}
+
+fn push_vert(buf $&[]u8, px f64, py f64, pz f64, nx f64, ny f64, nz f64, cr f64, cg f64, cb f64) {
+    base := buf.len
+    for _i in 0:36 { buf.push(u8(0)) }
+    put_f32(buf, base + 0, px)
+    put_f32(buf, base + 4, py)
+    put_f32(buf, base + 8, pz)
+    put_f32(buf, base + 12, nx)
+    put_f32(buf, base + 16, ny)
+    put_f32(buf, base + 20, nz)
+    put_f32(buf, base + 24, cr)
+    put_f32(buf, base + 28, cg)
+    put_f32(buf, base + 32, cb)
+}
+
+fn push_face(
+    buf $&[]u8,
+    x0 f64, y0 f64, z0 f64,
+    x1 f64, y1 f64, z1 f64,
+    x2 f64, y2 f64, z2 f64,
+    x3 f64, y3 f64, z3 f64,
+    nx f64, ny f64, nz f64,
+    cr f64, cg f64, cb f64
+) {
+    push_vert(buf, x0, y0, z0, nx, ny, nz, cr, cg, cb)
+    push_vert(buf, x1, y1, z1, nx, ny, nz, cr, cg, cb)
+    push_vert(buf, x2, y2, z2, nx, ny, nz, cr, cg, cb)
+    push_vert(buf, x0, y0, z0, nx, ny, nz, cr, cg, cb)
+    push_vert(buf, x2, y2, z2, nx, ny, nz, cr, cg, cb)
+    push_vert(buf, x3, y3, z3, nx, ny, nz, cr, cg, cb)
+}
+
+fn build_cube_vertices() []u8 {
+    $v := []u8{}
+    s := 0.72
+    // Brass, atelier teal, warm copper, cobalt, champagne, gunmetal
+    push_face($&v, -s, -s,  s,  s, -s,  s,  s,  s,  s, -s,  s,  s,  0.0,  0.0,  1.0, 0.92, 0.72, 0.34)
+    push_face($&v,  s, -s, -s, -s, -s, -s, -s,  s, -s,  s,  s, -s,  0.0,  0.0, -1.0, 0.22, 0.66, 0.72)
+    push_face($&v,  s, -s,  s,  s, -s, -s,  s,  s, -s,  s,  s,  s,  1.0,  0.0,  0.0, 0.84, 0.45, 0.28)
+    push_face($&v, -s, -s, -s, -s, -s,  s, -s,  s,  s, -s,  s, -s, -1.0,  0.0,  0.0, 0.28, 0.48, 0.82)
+    push_face($&v, -s,  s,  s,  s,  s,  s,  s,  s, -s, -s,  s, -s,  0.0,  1.0,  0.0, 0.96, 0.86, 0.56)
+    push_face($&v, -s, -s, -s,  s, -s, -s,  s, -s,  s, -s, -s,  s,  0.0, -1.0,  0.0, 0.34, 0.42, 0.52)
+    << v
+}
+
+fn push_ui_vert(buf $&[]u8, x f64, y f64, u f64, v f64, r f64, g f64, b f64, a f64) {
+    base := buf.len
+    for _i in 0:32 { buf.push(u8(0)) }
+    put_f32(buf, base + 0, x)
+    put_f32(buf, base + 4, y)
+    put_f32(buf, base + 8, u)
+    put_f32(buf, base + 12, v)
+    put_f32(buf, base + 16, r)
+    put_f32(buf, base + 20, g)
+    put_f32(buf, base + 24, b)
+    put_f32(buf, base + 28, a)
+}
+
+fn build_ui_quad(cx f64, cy f64, hw f64, hh f64, r f64, g f64, b f64, a f64) []u8 {
+    $v := []u8{}
+    push_ui_vert($&v, cx - hw, cy + hh, 0.0, 0.0, r, g, b, a)
+    push_ui_vert($&v, cx + hw, cy + hh, 1.0, 0.0, r, g, b, a)
+    push_ui_vert($&v, cx + hw, cy - hh, 1.0, 1.0, r, g, b, a)
+    push_ui_vert($&v, cx - hw, cy + hh, 0.0, 0.0, r, g, b, a)
+    push_ui_vert($&v, cx + hw, cy - hh, 1.0, 1.0, r, g, b, a)
+    push_ui_vert($&v, cx - hw, cy - hh, 0.0, 1.0, r, g, b, a)
+    << v
+}
+
+fn mat4_mul(a &[]f64, b &[]f64) []f64 {
+    $r := []f64{}
+    for _i in 0:16 { r.push(0.0) }
+    for c in 0:4 {
+        for row in 0:4 {
+            $sum := 0.0
+            for k in 0:4 {
+                sum += a[k * 4 + row] * b[c * 4 + k]
+            }
+            r[c * 4 + row] = sum
+        }
+    }
+    << r
+}
+
+fn mat4_persp(fov_rad f64, aspect f64, near f64, far f64) []f64 {
+    $m := []f64{}
+    for _i in 0:16 { m.push(0.0) }
+    f := 1.0 / math.tan(fov_rad * 0.5)
+    m[0] = f / math.max(0.1, aspect)
+    m[5] = f
+    m[10] = far / (near - far)
+    m[11] = -1.0
+    m[14] = (far * near) / (near - far)
+    << m
+}
+
+fn mat4_trans(x f64, y f64, z f64) []f64 {
+    << [1.0, 0.0, 0.0, 0.0,  0.0, 1.0, 0.0, 0.0,  0.0, 0.0, 1.0, 0.0,  x, y, z, 1.0]
+}
+
+fn mat4_rot_y(a f64) []f64 {
+    c := math.cos(a)
+    s := math.sin(a)
+    << [c, 0.0, -s, 0.0,  0.0, 1.0, 0.0, 0.0,  s, 0.0, c, 0.0,  0.0, 0.0, 0.0, 1.0]
+}
+
+fn mat4_rot_x(a f64) []f64 {
+    c := math.cos(a)
+    s := math.sin(a)
+    << [1.0, 0.0, 0.0, 0.0,  0.0, c, s, 0.0,  0.0, -s, c, 0.0,  0.0, 0.0, 0.0, 1.0]
+}
+
+fn pack_cube_ubo(mvp &[]f64, pulse f64) []u8 {
+    $buf := []u8{}
+    for _i in 0:96 { buf.push(u8(0)) }
+    for i in 0:16 { put_f32($&buf, i * 4, mvp[i]) }
+    put_f32($&buf, 64, 0.45)
+    put_f32($&buf, 68, 0.72)
+    put_f32($&buf, 72, 0.65)
+    put_f32($&buf, 76, 0.0)
+    t := 1.0 + pulse * 0.25
+    put_f32($&buf, 80, t)
+    put_f32($&buf, 84, t)
+    put_f32($&buf, 88, t)
+    put_f32($&buf, 92, 1.0)
+    << buf
+}
+
+fn upload_rgba_tex(dev &gpu.Device, pixels &[]u8, w int, h int) gpu.Texture {
+    $tex := dev.texture_2d(gpu.Texture2DDesc{
+        format: layout.RGBA8_UNORM,
+        width: w,
+        height: h,
+        levels: 1,
+        usage: gpu.TEXTURE_SAMPLED
+    }) >>>
+    f := dev.upload_texture(&tex, 0, pixels) >>>
+    f.wait() >>>
+    << tex
+}
+
+fn open_audio_or_dummy() stream.Stream {
+    << stream.open_f32_stereo(48000) >>> (err) {
+        eprintln("audio open skipped: " + err.msg())
+        << stream.open_dummy_playback(stream.Spec{sample_rate: 48000, channels: 2, format: stream.FORMAT_F32}) >>>
+    }
+}
+
+fn build_tap_score(touch_count int) string {
+    $sc := nx2d.new_nxa1()
+    if (touch_count & 1) == 0 {
+        nx2d.set_nxa1_haptic($&sc, 1) // HAPTIC_LIGHT
+        nx2d.add_osc_voice($&sc, nx2d.WAVE_TRIANGLE, 1180.0, 760.0, 0.004, 0.06, 0.14, 0.0)
+        nx2d.add_osc_voice($&sc, nx2d.WAVE_SINE, 523.25, 523.25, 0.005, 0.22, 0.18, 0.012)
+        nx2d.add_noise_voice($&sc, 1, nx2d.FLT_BANDPASS, 2200.0, 900.0, 2.2, 0.002, 0.045, 0.14, 0.0)
+        nx2d.add_chewy_voice($&sc, 392.0, 0.72, 1.32, 0.11, 0.16, 0.025)
+    } else {
+        nx2d.set_nxa1_haptic($&sc, 7) // HAPTIC_SELECTION
+        nx2d.add_osc_voice($&sc, nx2d.WAVE_SINE, 659.25, 783.99, 0.005, 0.18, 0.18, 0.0)
+        nx2d.add_osc_voice($&sc, nx2d.WAVE_TRIANGLE, 987.77, 1046.50, 0.005, 0.24, 0.12, 0.02)
+        nx2d.add_noise_voice($&sc, 0, nx2d.FLT_LOWPASS, 1600.0, 480.0, 1.5, 0.002, 0.05, 0.15, 0.0)
+        nx2d.add_chewy_voice($&sc, 493.88, 0.68, 1.38, 0.12, 0.15, 0.015)
+    }
+    << nx2d.finish_nxa1($&sc)
+}
+
+fn build_hud_nx2d(cw f64, ch f64, backend_label &string, touch_count int, pulse f64) string {
+    $s := nx2d.new_nx2d()
+
+    // Top glass banner pill
+    bx := 18.0
+    by := 64.0
+    bw := cw - 36.0
+    bh := 64.0
+    nx2d.fill_rgba($&s, 12, 24, 46, 210)
+    nx2d.round_rect_path($&s, bx, by, bw, bh, 20.0)
+    nx2d.fill($&s)
+    nx2d.stroke_rgba($&s, 242, 198, 104, 190)
+    nx2d.set_line_width($&s, 1.6)
+    nx2d.round_rect_path($&s, bx, by, bw, bh, 20.0)
+    nx2d.stroke($&s)
+
+    // Linear gold gradient title (tests gradient-filled CoreText/Android CJK text!)
+    title_y := by + bh * 0.50
+    nx2d.linear_grad2($&s, nx2d.TARGET_FILL, 0.0, title_y - 12.0, 0.0, title_y + 12.0,
+        nx2d.rgba_pack(0xfff4cf, 255), nx2d.rgba_pack(0xe7a948, 255))
+    nx2d.set_font($&s, "700 17px sans-serif")
+    nx2d.set_text_style($&s, nx2d.ALIGN_CENTER, nx2d.BASE_MIDDLE)
+    nx2d.fill_text($&s, "ScrewCraft Native · 立体拆螺丝 · ネジ · 나사", cw * 0.5, title_y, bw - 24.0)
+
+    // Pure-craft amber radial glow + 5-point gold star badge + stroked accent ring
+    star_x := cw - 52.0
+    star_y := by + bh + 44.0
+    nx2d.glow_amber($&s, star_x, star_y, 28.0 + pulse * 10.0, 0.65 + pulse * 0.25)
+    nx2d.begin_path($&s)
+    nx2d.arc($&s, star_x, star_y, 20.0, 0.0, 6.2831853, false)
+    nx2d.stroke_rgba($&s, 245, 208, 118, 220)
+    nx2d.set_line_width($&s, 2.0)
+    nx2d.stroke($&s)
+    nx2d.fill_rgba($&s, 255, 218, 96, 255)
+    nx2d.star_path($&s, star_x, star_y, 13.0 + pulse * 2.0, 5.5, 5)
+    nx2d.fill($&s)
+
+    // Bottom status bar pill
+    sb_x := 22.0
+    sb_w := cw - 44.0
+    sb_h := 50.0
+    sb_y := ch - 96.0
+    nx2d.fill_rgba($&s, 10, 22, 42, 212)
+    nx2d.round_rect_path($&s, sb_x, sb_y, sb_w, sb_h, 16.0)
+    nx2d.fill($&s)
+    nx2d.stroke_rgba($&s, 110, 195, 232, 165)
+    nx2d.set_line_width($&s, 1.3)
+    nx2d.round_rect_path($&s, sb_x, sb_y, sb_w, sb_h, 16.0)
+    nx2d.stroke($&s)
+
+    status_txt := *backend_label + " · NX2D+NXA1 · 0 WebView · Taps: " + strconv.itoa(touch_count)
+    nx2d.fill_rgba($&s, 196, 234, 252, 255)
+    nx2d.set_font($&s, "600 13px sans-serif")
+    nx2d.set_text_style($&s, nx2d.ALIGN_CENTER, nx2d.BASE_MIDDLE)
+    nx2d.fill_text($&s, status_txt, cw * 0.5, sb_y + sb_h * 0.5, sb_w - 20.0)
+
+    << nx2d.finish_nx2d($&s)
+}
+
+fn load_shader(dev &gpu.Device, is_metal bool, stage int, kind int) gpu.Shader {
+    if is_metal {
+        if kind == 0 {
+            src := msl_cube_src()
+            << dev.shader(&gpu.ShaderDesc{stage: stage, format: gpu.SHADER_MSL, entrypoint: "cube_vs", samplers: 0, uniform_sizes: [96]}, &src) >>>
+        } else if kind == 1 {
+            src := msl_cube_src()
+            << dev.shader(&gpu.ShaderDesc{stage: stage, format: gpu.SHADER_MSL, entrypoint: "cube_fs", samplers: 0, uniform_sizes: []int{}}, &src) >>>
+        } else if kind == 2 {
+            src := msl_ui_src()
+            << dev.shader(&gpu.ShaderDesc{stage: stage, format: gpu.SHADER_MSL, entrypoint: "ui_vs", samplers: 0, uniform_sizes: []int{}}, &src) >>>
+        } else {
+            src := msl_ui_src()
+            << dev.shader(&gpu.ShaderDesc{stage: stage, format: gpu.SHADER_MSL, entrypoint: "ui_fs", samplers: 1, uniform_sizes: []int{}}, &src) >>>
+        }
+    }
+    if kind == 0 {
+        code := spv_cube_vert()
+        << dev.shader(&gpu.ShaderDesc{stage: stage, format: gpu.SHADER_SPIRV, entrypoint: "main", samplers: 0, uniform_sizes: [96]}, &code) >>>
+    } else if kind == 1 {
+        code := spv_cube_frag()
+        << dev.shader(&gpu.ShaderDesc{stage: stage, format: gpu.SHADER_SPIRV, entrypoint: "main", samplers: 0, uniform_sizes: []int{}}, &code) >>>
+    } else if kind == 2 {
+        code := spv_ui_vert()
+        << dev.shader(&gpu.ShaderDesc{stage: stage, format: gpu.SHADER_SPIRV, entrypoint: "main", samplers: 0, uniform_sizes: []int{}}, &code) >>>
+    }
+    code := spv_ui_frag()
+    << dev.shader(&gpu.ShaderDesc{stage: stage, format: gpu.SHADER_SPIRV, entrypoint: "main", samplers: 1, uniform_sizes: []int{}}, &code) >>>
+}
+
+fn verify_stencil_hardware(dev &gpu.Device, is_metal bool) bool {
+    vs := load_shader(dev, is_metal, gpu.VERTEX, 2) >>>
+    fs := load_shader(dev, is_metal, gpu.FRAGMENT, 3) >>>
+    pdesc := gpu.PipelineDesc{
+        color_format: layout.RGBA8_UNORM,
+        depth_format: layout.DEPTH32_FLOAT_STENCIL8,
+        primitive: gpu.TRIANGLES,
+        cull: gpu.CULL_NONE,
+        front_face: gpu.COUNTER_CLOCKWISE,
+        depth_compare: gpu.ALWAYS,
+        depth_write: false,
+        blend: gpu.BLEND_DISABLED,
+        vertex_buffers: [gpu.VertexBufferLayout{slot: 0, stride: 32, rate: gpu.PER_VERTEX}],
+        attributes: [
+            gpu.VertexAttribute{location: 0, slot: 0, format: gpu.FLOAT2, offset: 0},
+            gpu.VertexAttribute{location: 1, slot: 0, format: gpu.FLOAT2, offset: 8},
+            gpu.VertexAttribute{location: 2, slot: 0, format: gpu.FLOAT4, offset: 16}
+        ]
+    }
+    st_write := gpu.stencil_simple(gpu.ALWAYS, gpu.STENCIL_KEEP, gpu.STENCIL_KEEP, gpu.STENCIL_REPLACE, 255, 255)
+    st_mask := gpu.stencil_simple(gpu.NOT_EQUAL, gpu.STENCIL_KEEP, gpu.STENCIL_KEEP, gpu.STENCIL_REPLACE, 255, 255)
+    pipe_write := dev.graphics_pipeline_stencil(&vs, &fs, &pdesc, &st_write) >>>
+    pipe_mask := dev.graphics_pipeline_stencil(&vs, &fs, &pdesc, &st_mask) >>>
+
+    white := [u8(255), u8(255), u8(255), u8(255)]
+    white_tex := upload_rgba_tex(dev, &white, 1, 1) >>>
+    smp := dev.sampler(gpu.sampler_defaults()) >>>
+
+    w := 64
+    h := 64
+    color_tex := dev.texture_2d(gpu.Texture2DDesc{
+        format: layout.RGBA8_UNORM,
+        width: w,
+        height: h,
+        levels: 1,
+        usage: gpu.TEXTURE_COLOR_TARGET | gpu.TEXTURE_SAMPLED
+    }) >>>
+    ds_tex := dev.texture_2d(gpu.Texture2DDesc{
+        format: layout.DEPTH32_FLOAT_STENCIL8,
+        width: w,
+        height: h,
+        levels: 1,
+        usage: gpu.TEXTURE_DEPTH_TARGET
+    }) >>>
+
+    green_quad := build_ui_quad(0.0, 0.0, 0.5, 0.5, 0.0, 1.0, 0.0, 1.0)
+    green_vb := dev.buffer(green_quad.len, gpu.BUFFER_VERTEX) >>>
+    gf := dev.upload(&green_vb, 0, &green_quad) >>>
+    gf.wait() >>>
+
+    red_quad := build_ui_quad(0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0)
+    red_vb := dev.buffer(red_quad.len, gpu.BUFFER_VERTEX) >>>
+    rf := dev.upload(&red_vb, 0, &red_quad) >>>
+    rf.wait() >>>
+
+    $enc := dev.command_encoder() >>>
+    $pass := enc.begin_render(
+        gpu.ColorAttachment{
+            view: color_tex.view(0) >>>,
+            load: gpu.CLEAR,
+            store: gpu.STORE,
+            clear: gpu.Color{r: 0.0, g: 0.0, b: 0.0, a: 1.0}
+        },
+        gpu.depth_stencil_attachment(&ds_tex, gpu.CLEAR, gpu.DONT_STORE, 1.0, gpu.CLEAR, gpu.DONT_STORE, 0)
+    ) >>>
+    _ := pass.viewport(0, 0, w, h) >>>
+    _ := pass.scissor(0, 0, w, h) >>>
+    _ := pass.pipeline(&pipe_write) >>>
+    _ := pass.stencil_reference(42) >>>
+    _ := pass.vertex_buffer(0, &green_vb, 0) >>>
+    _ := pass.sampler(gpu.FRAGMENT, 0, &white_tex, &smp) >>>
+    _ := pass.draw(6, 0, 1, 0) >>>
+    _ := pass.pipeline(&pipe_mask) >>>
+    _ := pass.stencil_reference(42) >>>
+    _ := pass.vertex_buffer(0, &red_vb, 0) >>>
+    _ := pass.sampler(gpu.FRAGMENT, 0, &white_tex, &smp) >>>
+    _ := pass.draw(6, 0, 1, 0) >>>
+    _ := pass.end() >>>
+    sf := enc.submit() >>>
+    sf.wait() >>>
+
+    $rb := dev.download_texture(&color_tex, 0) >>>
+    rb.wait() >>>
+    $px := []u8{}
+    for _i in 0:(w * h * 4) { px.push(u8(0)) }
+    _ := rb.read($&px) >>>
+    ci := (4 * w + 4) * 4
+    mi := (32 * w + 32) * 4
+    cr := int(px[ci])
+    cg := int(px[ci + 1])
+    cb := int(px[ci + 2])
+    mr := int(px[mi])
+    mg := int(px[mi + 1])
+    mb := int(px[mi + 2])
+    ok := cr > 230 && cg < 20 && cb < 20 && mg > 230 && mr < 20 && mb < 20
+    if ok {
+        println("mobile_native_smoke: stencil_selftest=PASS (corner=R, center=G)")
+    } else {
+        eprintln("mobile_native_smoke: stencil_selftest=FAIL corner=(" + strconv.itoa(cr) + "," + strconv.itoa(cg) + "," + strconv.itoa(cb) + ") center=(" + strconv.itoa(mr) + "," + strconv.itoa(mg) + "," + strconv.itoa(mb) + ")")
+    }
+    << ok
+}
+
+fn run() int {
+    args := os.args()
+    $stencil_only := false
+    for i in 0:args.len {
+        if args[i] == "--stencil-test" { stencil_only = true }
+    }
+    if stencil_only {
+        $dev := gpu.open(gpu.DeviceOptions{backend: gpu.AUTO, debug: false, shader_formats: 0}) >>> (err) {
+            eprintln("gpu.open failed: " + err.msg())
+            << 1
+        }
+        is_metal := (dev.backend() >>>) == gpu.METAL
+        $backend_label := "Vulkan ARM64"
+        if is_metal { backend_label = "Metal" }
+        println("mobile_native_smoke: backend=" + backend_label + " (--stencil-test)")
+        if !verify_stencil_hardware(&dev, is_metal) { << 1 }
+        << 0
+    }
+    println("mobile_native_smoke: opening window...")
+    $win := window.open(&window.Options{
+        title: "ScrewCraft Native",
+        width: 390,
+        height: 844,
+        resizable: true,
+        high_pixel_density: true,
+        hidden: false
+    }) >>> (err) {
+        eprintln("window.open failed: " + err.msg())
+        << 1
+    }
+
+    println("mobile_native_smoke: opening GPU device...")
+    $dev := gpu.open(gpu.DeviceOptions{backend: gpu.AUTO, debug: false, shader_formats: 0}) >>> (err) {
+        eprintln("gpu.open failed: " + err.msg())
+        << 1
+    }
+    $is_metal := (dev.backend() >>>) == gpu.METAL
+    $backend_label := "Vulkan ARM64"
+    if is_metal { backend_label = "Metal ARM64" }
+    println("mobile_native_smoke: backend=" + backend_label)
+    if !verify_stencil_hardware(&dev, is_metal) { << 1 }
+
+    $surf := dev.surface(&win, gpu.SurfaceOptions{present_mode: gpu.PRESENT_VSYNC}) >>> (err) {
+        eprintln("surface failed: " + err.msg())
+        << 1
+    }
+    swap_fmt := surf.format() >>>
+
+    // Optional native audio (RemoteIO on iOS, AAudio on Android) driven by Nxa1Mixer
+    $has_audio := false
+    $audio_st := open_audio_or_dummy() >>>
+    if (audio_st.driver_name() >>>) != "dummy" {
+        has_audio = true
+        _ := audio_st.pause(false) >>>
+    }
+    println("mobile_native_smoke: audio=" + (audio_st.driver_name() >>>))
+    $mixer := mn.new_nxa1_mixer(48000)
+
+    cube_vs := load_shader(&dev, is_metal, gpu.VERTEX, 0) >>>
+    cube_fs := load_shader(&dev, is_metal, gpu.FRAGMENT, 1) >>>
+
+    cube_pipe := dev.graphics_pipeline(&cube_vs, &cube_fs, &gpu.PipelineDesc{
+        color_format: swap_fmt,
+        depth_format: layout.DEPTH32_FLOAT_STENCIL8,
+        primitive: gpu.TRIANGLES,
+        cull: gpu.CULL_NONE,
+        front_face: gpu.COUNTER_CLOCKWISE,
+        depth_compare: gpu.LESS,
+        depth_write: true,
+        blend: gpu.BLEND_DISABLED,
+        vertex_buffers: [gpu.VertexBufferLayout{slot: 0, stride: 36, rate: gpu.PER_VERTEX}],
+        attributes: [
+            gpu.VertexAttribute{location: 0, slot: 0, format: gpu.FLOAT3, offset: 0},
+            gpu.VertexAttribute{location: 1, slot: 0, format: gpu.FLOAT3, offset: 12},
+            gpu.VertexAttribute{location: 2, slot: 0, format: gpu.FLOAT3, offset: 24}
+        ]
+    }) >>>
+
+    cube_verts := build_cube_vertices()
+    cube_vb := dev.buffer(cube_verts.len, gpu.BUFFER_VERTEX) >>>
+    uf := dev.upload(&cube_vb, 0, &cube_verts) >>>
+    uf.wait() >>>
+
+    $nx2d_r := mn.new_nx2d_renderer(&dev, swap_fmt, 0)
+
+    $depth_tex := dev.texture_2d(gpu.Texture2DDesc{
+        format: layout.DEPTH32_FLOAT_STENCIL8,
+        width: 1,
+        height: 1,
+        levels: 1,
+        usage: gpu.TEXTURE_DEPTH_TARGET
+    }) >>>
+    $depth_w := 1
+    $depth_h := 1
+
+    $yaw := 0.55
+    $pitch := 0.35
+    $pulse := 0.0
+    $touch_count := 0
+    $hud_dirty := true
+    $last_fw := 0
+    $last_fh := 0
+    $running := true
+
+    while running {
+        _ := window.pump() >>>
+        while true {
+            ev := win.poll() >>>
+            if ev.kind == events.EVENT_NONE { <- }
+            if ev.kind == events.EVENT_CLOSE_REQUESTED {
+                running = false
+            } else if ev.kind == events.EVENT_TOUCH_DOWN || ev.kind == events.EVENT_POINTER_DOWN {
+                touch_count += 1
+                pulse = 1.0
+                hud_dirty = true
+                score := build_tap_score(touch_count)
+                _ := mixer.play_packet_str(&score)
+            } else if ev.kind == events.EVENT_TOUCH_MOVE || ev.kind == events.EVENT_POINTER_MOVE {
+                yaw += 0.03
+            }
+        }
+        if has_audio {
+            _ := mixer.pump_stream(&audio_st, 2048)
+        }
+        st := win.state() >>>
+        if st.close_requested {
+            running = false
+            ->
+        }
+        if st.minimized || st.width < 1 || st.height < 1 {
+            ->
+        }
+
+        $frame := surf.acquire() >>>
+        if !frame.has_image() {
+            ->
+        }
+        fw := frame.width()
+        fh := frame.height()
+        if fw != depth_w || fh != depth_h {
+            depth_tex = dev.texture_2d(gpu.Texture2DDesc{
+                format: layout.DEPTH32_FLOAT_STENCIL8,
+                width: fw,
+                height: fh,
+                levels: 1,
+                usage: gpu.TEXTURE_DEPTH_TARGET
+            }) >>>
+            depth_w = fw
+            depth_h = fh
+        }
+
+        yaw += 0.014
+        if pulse > 0.01 {
+            pulse *= 0.90
+            hud_dirty = true
+        } else if pulse != 0.0 {
+            pulse = 0.0
+            hud_dirty = true
+        }
+        if fw != last_fw || fh != last_fh {
+            last_fw = fw
+            last_fh = fh
+            hud_dirty = true
+        }
+        if hud_dirty {
+            cw := 390.0
+            ch := cw * f64(fh) / math.max(1.0, f64(fw))
+            dpr := f64(fw) / cw
+            hud_pkt := build_hud_nx2d(cw, ch, &backend_label, touch_count, pulse)
+            _ := nx2d_r.prepare_str(&dev, &hud_pkt, cw, ch, dpr)
+            hud_dirty = false
+        }
+
+        mot := mn.motion_read()
+        aspect := f64(fw) / math.max(1.0, f64(fh))
+        proj := mat4_persp(0.90, aspect, 0.1, 40.0)
+        view := mat4_trans(0.0, 0.0, -7.8)
+        ry := mat4_rot_y(yaw + mot.parallax_yaw * 4.0)
+        rx := mat4_rot_x(pitch + mot.parallax_pitch * 4.0)
+        model := mat4_mul(&ry, &rx)
+        vm := mat4_mul(&view, &model)
+        mvp := mat4_mul(&proj, &vm)
+        ubo := pack_cube_ubo(&mvp, pulse)
+
+        $pass := frame.begin_render(
+            gpu.CLEAR,
+            gpu.Color{r: 0.031, g: 0.062, b: 0.118, a: 1.0},
+            gpu.depth_stencil_attachment(&depth_tex, gpu.CLEAR, gpu.DONT_STORE, 1.0, gpu.CLEAR, gpu.DONT_STORE, 0)
+        ) >>>
+        _ := pass.viewport(0, 0, fw, fh) >>>
+        _ := pass.scissor(0, 0, fw, fh) >>>
+        _ := pass.pipeline(&cube_pipe) >>>
+        _ := pass.vertex_buffer(0, &cube_vb, 0) >>>
+        _ := pass.uniform(gpu.VERTEX, 0, &ubo) >>>
+        _ := pass.draw(36, 0, 1, 0) >>>
+        _ := pass.end() >>>
+
+        $uipass := frame.begin_render(
+            gpu.LOAD,
+            gpu.Color{r: 0.0, g: 0.0, b: 0.0, a: 1.0},
+            gpu.no_depth()
+        ) >>>
+        _ := nx2d_r.draw(&uipass, fw, fh) >>>
+        _ := uipass.end() >>>
+
+        _ := frame.present() >>>
+    }
+    << 0
+}
+
+fn main() int {
+    << run() >>> (err) {
+        eprintln("mobile_native_smoke error: " + err.msg())
+        << 1
+    }
+}
