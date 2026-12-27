@@ -6,9 +6,9 @@ meshes #"github.com/xulang-org/nexus/resources/mesh"
 #math
 
 // Official unified NX3D v1 WebGL 3D frame wire protocol encoder.
-// Replaces per-game forked NXS3 88B/104B/132B encoders with a single versioned,
-// self-describing, extensible wire format supporting quantized 16B & 20B meshes,
-// sorted opaque/transparent instance lists, dynamic point light, and custom floats.
+// Single versioned, self-describing, extensible wire format supporting quantized
+// 16B & 20B meshes, sorted opaque/transparent instance lists, dynamic point light,
+// and custom floats.
 
 pub const NX3D_MAGIC_0 = 0x4e // 'N'
 pub const NX3D_MAGIC_1 = 0x58 // 'X'

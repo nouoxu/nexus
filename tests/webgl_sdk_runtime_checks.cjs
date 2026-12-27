@@ -134,6 +134,9 @@ function testRenderer3d() {
     assert.equal(parsed.meshes[0].vfmt, 1);
     assert.ok(Math.abs(parsed.customFloats[0] - 0.8) < 1e-4);
 
+    assert.equal(r3d.NXS3_MAGIC, undefined, "legacy NXS3_MAGIC must be removed");
+    assert.equal(r3d.parseNxs3Frame, undefined, "legacy parseNxs3Frame must be removed");
+
     assert.throws(() => r3d.parseNx3dFrame(pkt.subarray(0, 40)), /shorter than base header/);
     const badMagic = pkt.slice(); badMagic[0] = 0x00;
     assert.throws(() => r3d.parseNx3dFrame(badMagic), /invalid magic/);
@@ -149,6 +152,9 @@ function testRenderer3d() {
     const renderer = new r3d.NexusRenderer3D(canvas, {
         extraUniforms: () => { hookCalls += 1; },
     });
+    const legacyNxs3 = new Uint8Array(144);
+    new DataView(legacyNxs3.buffer).setUint32(0, 0x3353584e, true);
+    assert.throws(() => renderer.draw(legacyNxs3), /unknown frame magic/);
     renderer.resize(360, 779, 2);
     assert.ok(canvas.width > 0 && canvas.height > 0);
     renderer.loadHeroMeshPack(nxh1);

@@ -2,7 +2,6 @@
 "use strict";
 
 var NX3D_MAGIC = 0x4433584e; // "NX3D" LE
-var NXS3_MAGIC = 0x3353584e; // "NXS3" LE
 var NXH1_MAGIC = 0x3148584e; // "NXH1" LE
 var NX3D_VERSION = 1;
 var NX3D_BASE_HEADER_BYTES = 144;
@@ -156,94 +155,6 @@ function parseNx3dFrame(input) {
         meshes: meshes,
         opaqueOffset: opaqueOffset,
         transOffset: transOffset,
-        instanceBytes: NX3D_INSTANCE_BYTES,
-        bytes: bytes,
-        view: view,
-    };
-}
-
-function parseNxs3Frame(input, headerBytesOverride) {
-    var bytes = toUint8View(input);
-    var headerBytes = headerBytesOverride || 104;
-    if (!bytes || bytes.byteLength < headerBytes) {
-        throw new Error("Nexus NXS3: frame shorter than header (" + headerBytes + ")");
-    }
-    var view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    if (view.getUint32(0, true) !== NXS3_MAGIC) {
-        throw new Error("Nexus NXS3: invalid magic header");
-    }
-    var flags = view.getUint32(4, true);
-    var opaqueCount = view.getUint32(8, true);
-    var transCount = view.getUint32(12, true);
-    var viewProj = readMat4(view, 16);
-    var eye = [view.getFloat32(80, true), view.getFloat32(84, true), view.getFloat32(88, true)];
-    var night = headerBytes >= 104 ? view.getFloat32(92, true) : 0.0;
-    var sceneTime = headerBytes >= 104 ? view.getFloat32(96, true) : 0.0;
-    var fxPulse = headerBytes >= 104 ? view.getFloat32(100, true) : 0.0;
-    var lightPos = headerBytes >= 132
-        ? [view.getFloat32(104, true), view.getFloat32(108, true), view.getFloat32(112, true)]
-        : [0, 2, 0];
-    var lightCol = headerBytes >= 132
-        ? [view.getFloat32(116, true), view.getFloat32(120, true), view.getFloat32(124, true), view.getFloat32(128, true)]
-        : [1, 1, 1, 0];
-
-    var off = headerBytes;
-    var meshes = [];
-    if ((flags & 1) !== 0) {
-        if (off + 4 > bytes.byteLength) throw new Error("Nexus NXS3: truncated mesh count");
-        var meshCount = view.getUint32(off, true);
-        off += 4;
-        for (var mi = 0; mi < meshCount; mi += 1) {
-            if (off + 8 > bytes.byteLength) throw new Error("Nexus NXS3: truncated mesh header");
-            var vc = view.getUint32(off, true);
-            var ic = view.getUint32(off + 4, true);
-            off += 8;
-            var vBytesLen = vc * 16;
-            var iBytesLen = ic * 2;
-            var padLen = (ic & 1) !== 0 ? 2 : 0;
-            if (off > bytes.byteLength - vBytesLen) throw new Error("Nexus NXS3: truncated vertex buffer");
-            var vertexBytes = bytes.subarray(off, off + vBytesLen);
-            off += vBytesLen;
-            if (off > bytes.byteLength - (iBytesLen + padLen)) throw new Error("Nexus NXS3: truncated index buffer");
-            var indexBytes = bytes.subarray(off, off + iBytesLen);
-            off += iBytesLen + padLen;
-            meshes.push({
-                archId: mi,
-                vfmt: 0,
-                vc: vc,
-                ic: ic,
-                posScale: 2048.0,
-                vertexBytes: vertexBytes,
-                indexBytes: indexBytes,
-            });
-        }
-    }
-
-    var instBytesTotal = (opaqueCount + transCount) * NX3D_INSTANCE_BYTES;
-    if (off + instBytesTotal > bytes.byteLength) {
-        throw new Error("Nexus NXS3: truncated instance payload");
-    }
-    var customFloats = new Float32Array(1);
-    customFloats[0] = night;
-
-    return {
-        protocol: "NXS3",
-        version: 0,
-        flags: flags,
-        opaqueCount: opaqueCount,
-        transCount: transCount,
-        viewProj: viewProj,
-        eye: eye,
-        sceneTime: sceneTime,
-        fxPulse: fxPulse,
-        lightPos: lightPos,
-        lightCol: lightCol,
-        clearRgba: [0.06, 0.08, 0.12, 1.0],
-        ambientIntensity: 1.0,
-        customFloats: customFloats,
-        meshes: meshes,
-        opaqueOffset: off,
-        transOffset: off + opaqueCount * NX3D_INSTANCE_BYTES,
         instanceBytes: NX3D_INSTANCE_BYTES,
         bytes: bytes,
         view: view,
@@ -556,7 +467,6 @@ function NexusRenderer3D(canvas, options) {
     this.shadowSize = this.opts.shadowSize || 512;
     this.shadowsEnabled = this.opts.shadowsEnabled !== false;
     this.maxPixels = this.opts.maxPixels || DEFAULT_MAX_PIXELS;
-    this.legacyNxs3HeaderBytes = this.opts.legacyNxs3HeaderBytes || 104;
     this.resolutionScale = 1.0;
     this.shadowInterval = 1;
     this._frameIdx = 0;
@@ -861,24 +771,16 @@ NexusRenderer3D.prototype._bindMeshAttribs = function (gl, slot, withAll) {
     }
 };
 
-NexusRenderer3D.prototype._decodeInstMeta = function (meta, isNx3d) {
-    if (isNx3d) {
-        return {
-            archId: meta & 0xfff,
-            matKind: (meta >>> 12) & 0xff,
-            extraFlags: (meta >>> 20) & 0xfff,
-        };
-    }
+NexusRenderer3D.prototype._decodeInstMeta = function (meta) {
     return {
-        archId: meta & 0xff,
-        matKind: (meta >>> 8) & 0xff,
-        extraFlags: (meta >>> 16) & 0xffff,
+        archId: meta & 0xfff,
+        matKind: (meta >>> 12) & 0xff,
+        extraFlags: (meta >>> 20) & 0xfff,
     };
 };
 
 NexusRenderer3D.prototype._drawInstanceSlice = function (gl, frame, startOff, count, shadowPass) {
     var view = frame.view;
-    var isNx3d = frame.protocol === "NX3D";
     var u = shadowPass ? this._shadowU : this._objU;
     var boundArch = -1;
     var off = startOff;
@@ -886,7 +788,7 @@ NexusRenderer3D.prototype._drawInstanceSlice = function (gl, frame, startOff, co
 
     for (var i = 0; i < count; i += 1) {
         var meta = view.getUint32(off, true);
-        var info = this._decodeInstMeta(meta, isNx3d);
+        var info = this._decodeInstMeta(meta);
         if (shadowPass && (info.matKind === 4 || info.matKind === 5 || info.matKind === 3)) {
             off += NX3D_INSTANCE_BYTES;
             continue;
@@ -930,8 +832,6 @@ NexusRenderer3D.prototype.draw = function (input) {
     var frame;
     if (magic === NX3D_MAGIC) {
         frame = parseNx3dFrame(bytes);
-    } else if (magic === NXS3_MAGIC) {
-        frame = parseNxs3Frame(bytes, this.legacyNxs3HeaderBytes);
     } else {
         throw new Error("NexusRenderer3D: unknown frame magic " + String(magic));
     }
@@ -1136,14 +1036,12 @@ function evaluateDefaultMaterialSample(params) {
 
 var exported = {
     NX3D_MAGIC: NX3D_MAGIC,
-    NXS3_MAGIC: NXS3_MAGIC,
     NXH1_MAGIC: NXH1_MAGIC,
     NX3D_VERSION: NX3D_VERSION,
     NX3D_BASE_HEADER_BYTES: NX3D_BASE_HEADER_BYTES,
     NX3D_INSTANCE_BYTES: NX3D_INSTANCE_BYTES,
     NX3D_MAX_CUSTOM_FLOATS: NX3D_MAX_CUSTOM_FLOATS,
     parseNx3dFrame: parseNx3dFrame,
-    parseNxs3Frame: parseNxs3Frame,
     parseNxh1Pack: parseNxh1Pack,
     evaluateDefaultMaterialSample: evaluateDefaultMaterialSample,
     NexusRenderer3D: NexusRenderer3D,

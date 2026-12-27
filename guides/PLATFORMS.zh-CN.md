@@ -77,7 +77,7 @@ Nexus 为微信/抖音小游戏、抖音小站与 Web 提供官方统一 WebGL 1
   - `scene3d_wire.xu`：统一可扩展的 `NX3D` v1 帧编码器（144 B 基头 + 最多 32 个 `custom_f32`、16 B/20 B 量化网格、56 B 实例、自动不透明按网格排序与半透明从远到近排序）。
   - `NXE1` 默认状态/宿主预算升级为 `MAX_STATE_BYTES = 524288`（512 KiB）、`MAX_HOST_BYTES = 131072`（128 KiB），`wasm.js` 支持按需配置（硬上限 4 MiB / 1 MiB）。
 - **官方 JS 运行时模块（`platform/webgl/`，严格 ES2017 IIFE+CJS）**：
-  - `renderer3d.js`：`NexusRenderer3D`（内置 `NX3D` v1 与兼容 `NXS3` 88/104/132 B 解码、`NXH1` 高模包保护槽位、阴影 FBO、多材质 PBR/金属/塑料/发光/玻璃/阴影着色、自定义 `backdropFS`/`objectFS`/`extraUniforms` 钩子、单 Quad 2D HUD 叠加层与上下文丢失恢复）。
+  - `renderer3d.js`：`NexusRenderer3D`（内置 `NX3D` v1 解码、`NXH1` 高模包保护槽位、阴影 FBO、多材质 PBR/金属/塑料/发光/玻璃/阴影着色、自定义 `backdropFS`/`objectFS`/`extraUniforms` 钩子、单 Quad 2D HUD 叠加层与上下文丢失恢复）。
   - `audio.js`：`WebGLAudioBank` / `createAudioBank`（统一 `dy`/`wx`/`tt`/Web AudioContext 解码缓冲与 `createInnerAudioContext`/`HTMLAudioElement` 池、首击解锁、中断恢复与 BGM 循环）。
 - **工具链（`tools/`）**：
   - `webgl_sdk.py`：零正则干净导出 CJS（含 `minigame_fortify` 清洗）与原生 ESM（含 `index.js` barrel）。
