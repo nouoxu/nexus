@@ -86,9 +86,12 @@ def run_contracts(xu_bin: str | None, env: dict[str, str]) -> None:
         "tools/check_isolation_deps.py",
         "tests/shader_cross_backend_checks.py",
         "tests/minigame_fortify_checks.py",
-        "tests/webgl_tools_checks.py",
     ):
         run_step([py, script], env, script)
+    webgl_cmd = [py, "tests/webgl_tools_checks.py"]
+    if not (xu_bin and Path(xu_bin).is_file()):
+        webgl_cmd.append("--skip-xu")
+    run_step(webgl_cmd, env, "tests/webgl_tools_checks.py")
     id_cmd = [py, "tools/check_release_identity.py"]
     if xu_bin and Path(xu_bin).is_file():
         id_cmd += ["--xu", xu_bin]
@@ -178,6 +181,7 @@ def run_test(xu_bin: str, env: dict[str, str], jobs: int = 1, fast: bool = False
         "tests/mesh_format_isolation.py",
         "tests/gltf_animation_isolation.py",
         "tests/scene_lighting_isolation.py",
+        "tests/webgl_tools_checks.py",
     ):
         run_step([sys.executable, py_iso], env, py_iso)
     run_step([sys.executable, "tests/audio_isolation.py", "--core-only"], env, "tests/audio_isolation.py --core-only")

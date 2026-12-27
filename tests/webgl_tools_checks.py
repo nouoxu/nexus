@@ -2,6 +2,7 @@
 """Tests for nexus/tools/gen_state_codec.py and nexus/tools/bake_nxh1.py."""
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -21,7 +22,8 @@ def find_xu() -> str:
     env_xu = os.environ.get("XU")
     if env_xu and Path(env_xu).is_file():
         return env_xu
-    local = ROOT.parent / "xu" / "bin" / "xu"
+    local_name = "xu.exe" if os.name == "nt" else "xu"
+    local = ROOT.parent / "xu" / "bin" / local_name
     if local.is_file():
         return str(local)
     found = shutil.which("xu")
@@ -36,8 +38,8 @@ def test_gen_state_codec() -> None:
     env = os.environ.copy()
     env["XU_ROOT"] = str(sdk_root)
     env["XU_STDLIB_ROOT"] = str(sdk_root / "src")
-    env["XUPATH"] = ":".join([str(sdk_root / "packages"), str(sdk_root / "src"), str(ROOT.parent)])
-    env["PATH"] = f"{sdk_root / 'bin'}:{env.get('PATH', '')}"
+    env["XUPATH"] = os.pathsep.join([str(sdk_root / "packages"), str(sdk_root / "src"), str(ROOT.parent)])
+    env["PATH"] = f"{sdk_root / 'bin'}{os.pathsep}{env.get('PATH', '')}"
 
     schema = {
         "package": "main",
@@ -57,14 +59,14 @@ def test_gen_state_codec() -> None:
         ],
     }
 
-    with tempfile.TemporaryDirectory(prefix="nexus-codec-gen-") as td:
+    with tempfile.TemporaryDirectory(prefix="nexus-codec-gen-", ignore_cleanup_errors=True) as td:
         tdir = Path(td)
         (tdir / "xu.xun").write_text(
             "module: example/codec_test\n"
             "version: !ver 0.1.0\n"
             "xu: !ver 0.20.5\n"
             "require:\n"
-            f'  "github.com/xulang-org/nexus": file:{ROOT}\n',
+            f'  "github.com/xulang-org/nexus": file:{ROOT.as_posix()}\n',
             encoding="utf-8",
         )
         (tdir / "schema.json").write_text(json.dumps(schema), encoding="utf-8")
@@ -116,7 +118,7 @@ def test_bake_nxh1() -> None:
     mb_sph = bake_nxh1.Nxh1MeshBuilder()
     mb_sph.add_sphere(0.0, 0.0, 0.0, 0.5, 10, 6, 0x44AAFFFF)
 
-    with tempfile.TemporaryDirectory(prefix="nexus-nxh1-") as td:
+    with tempfile.TemporaryDirectory(prefix="nexus-nxh1-", ignore_cleanup_errors=True) as td:
         tdir = Path(td)
         obj_path = tdir / "tri.obj"
         obj_path.write_text(
@@ -144,9 +146,14 @@ def test_bake_nxh1() -> None:
 
 
 def main() -> int:
-    test_gen_state_codec()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--skip-xu", action="store_true", help="Skip Xu compiler roundtrip test when SDK is absent")
+    args = parser.parse_args()
+    if not args.skip_xu:
+        test_gen_state_codec()
     test_bake_nxh1()
-    print("PASS: webgl_tools_checks (gen_state_codec + bake_nxh1 Python/JS parity)")
+    mode = "bake_nxh1 Python/JS parity (Xu skipped)" if args.skip_xu else "gen_state_codec + bake_nxh1 Python/JS parity"
+    print(f"PASS: webgl_tools_checks ({mode})")
     return 0
 
 
