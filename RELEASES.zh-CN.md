@@ -1,5 +1,11 @@
 # Nexus Engine 发布说明
 
+## v0.2.5
+
+- 同步全仓 54 份 `xu.xun` 清单、工程模板、测试与文档至 **Xu SDK `0.21.2`**。
+- 加固 WebAssembly 能力校验（`platform/webgl/wasm.js`、`tests/wasm_boundary_checks.cjs`）：在实例化前加载期拒绝已禁用能力（`threads`、`simd`、`bulkMemory`），修复 `minigame_fortify` TDZ 静态审计冲突，并按精确指令边界扫描全局初始化表达式，避免含 `0x0b`、`0xfd`、`0xfe` 字节的数值 LEB/浮点字面量误报或截断。
+- 新增 `modeling` 与 WebGL 约束弹性 Surface Nets 蒙皮支持（`0.2.3`）。
+
 ## v0.2.2
 
 - 新增 WebGL 小游戏登录、排行榜挑战与分数上报宿主适配接口（`platform/webgl/minigame_host.js`）。

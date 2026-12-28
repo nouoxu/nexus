@@ -305,13 +305,31 @@ async function runTests() {
         ]);
         const dataCountSec = section(12, [0]);
 
+        // Integer LEBs and float payloads in consecutive globals may contain
+        // the same bytes as end, SIMD and atomic opcodes.
+        const globalConstants = section(6, [
+            4,
+            0x7f, 0, 0x41, 0xfe, 0x01, 0x0b,
+            0x7e, 0, 0x42, 0xcd, 0x99, 0xb3, 0xe6, 0xcc, 0x99, 0xb3, 0xfe, 0x3f, 0x0b,
+            0x7d, 0, 0x43, 0x0b, 0xfd, 0xfe, 0x3f, 0x0b,
+            0x7c, 0, 0x44, 0xfd, 0xfe, 0x0b, 0, 0, 0, 0xf0, 0x3f, 0x0b,
+        ]);
+        const constants = makeWasm([globalConstants]);
+        assert.ok(WebAssembly.validate(constants));
+        assert.doesNotThrow(() => wasmHost.validateWasmCapabilities(constants, { threads: false, simd: false }));
+        const noEnd = makeWasm([section(6, [1, 0x7f, 0, 0x41, 0x0b])]);
+        assert.throws(() => wasmHost.validateWasmCapabilities(noEnd), /全局/);
+        const vectorGlobal = makeWasm([section(6, [1, 0x7b, 0, 0xfd, 12, ...new Array(16).fill(0xfe), 0x0b])]);
+        assert.doesNotThrow(() => wasmHost.validateWasmCapabilities(vectorGlobal, { simd: true, threads: false }));
+        assert.throws(() => wasmHost.validateWasmCapabilities(vectorGlobal, { simd: false }), /simd/);
+
         const neverInstantiate = () => {
             throw new Error("instantiate must NOT be called when capability validation rejects module");
         };
 
         // (a) Threads/shared-memory and atomic notify rejected by default in both loadGame and loadSession
         const modShared = makeWasm([typeVoid, fn0, memShared, section(10, [1, 2, 0, 0x0b])]);
-        const modAtomics = makeWasm([typeVoid, fn0, memPlain, codeAtomics]);
+        const modAtomics = makeWasm([typeVoid, fn0, memPlain, globalConstants, codeAtomics]);
         for (const badMod of [modShared, modAtomics]) {
             await assert.rejects(() => wasmHost.loadGame(neverInstantiate, badMod), /threads/);
             await assert.rejects(() => wasmHost.loadSession(neverInstantiate, badMod), /threads/);

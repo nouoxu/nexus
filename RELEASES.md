@@ -1,5 +1,11 @@
 # Nexus Engine Releases
 
+## v0.2.5
+
+- Aligned all 54 `xu.xun` manifests, project templates, tests, and documentation to **Xu SDK `0.21.2`**.
+- Hardened WebAssembly capability validation (`platform/webgl/wasm.js`, `tests/wasm_boundary_checks.cjs`): rejects disabled capabilities (`threads`, `simd`, `bulkMemory`) at load time prior to instantiation, resolves the `minigame_fortify` TDZ static audit, and scans global initializers along exact opcode boundaries so numeric LEB/float payloads containing `0x0b`, `0xfd`, or `0xfe` bytes never false-trigger or truncate.
+- Added constrained elastic Surface Nets skinning across `modeling` and WebGL (`0.2.3`).
+
 ## v0.2.2
 
 - Added WebGL minigame login, arena rank challenge, and score-update host adapter APIs (`platform/webgl/minigame_host.js`).

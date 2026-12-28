@@ -277,9 +277,13 @@ function validateWasmCapabilities(source, capabilities) {
             throw new Error("Nexus Wasm 模块使用了已禁用的能力: simd");
         }
     }
-    function scanExpr(ePos, eEnd) {
+    function scanExpr(ePos, eEnd, globalInit) {
         while (ePos < eEnd) {
             const op = bytes[ePos++];
+            // A global initializer has no length field. Only an opcode
+            // boundary can terminate it. Numeric immediates can contain
+            // 0x0b, 0xfd or 0xfe without ending or changing the expression.
+            if (globalInit && op === 0x0b) return ePos;
             if (op === 0xfe) {
                 if (!caps.threads) {
                     throw new Error("Nexus Wasm 模块使用了已禁用的能力: threads/atomics");
@@ -366,6 +370,7 @@ function validateWasmCapabilities(source, capabilities) {
                 ePos += 8;
             }
         }
+        if (globalInit) throw new Error("Nexus Wasm 全局初始化表达式缺少结束指令");
     }
     function checkLimits(lPos) {
         const flags = bytes[lPos++];
@@ -429,18 +434,7 @@ function validateWasmCapabilities(source, capabilities) {
             for (let i = 0; i < cnt.val; i += 1) {
                 checkValType(bytes[sp++]);
                 sp += 1; // mutability
-                const exprStart = sp;
-                while (sp < secEnd && bytes[sp] !== 0x0b) {
-                    if (bytes[sp] === 0xfe && !caps.threads) {
-                        throw new Error("Nexus Wasm 模块使用了已禁用的能力: threads/atomics");
-                    }
-                    if (bytes[sp] === 0xfd && !caps.simd) {
-                        throw new Error("Nexus Wasm 模块使用了已禁用的能力: simd");
-                    }
-                    sp += 1;
-                }
-                scanExpr(exprStart, Math.min(sp + 1, secEnd));
-                sp += 1;
+                sp = scanExpr(sp, secEnd, true);
             }
         } else if (secId === 12) { // DataCount (bulk memory)
             if (!caps.bulkMemory) {
@@ -460,7 +454,7 @@ function validateWasmCapabilities(source, capabilities) {
                     sp = readUleb(sp).pos;
                     checkValType(bytes[sp++]);
                 }
-                scanExpr(sp, bend);
+                scanExpr(sp, bend, false);
                 sp = bend;
             }
         }
