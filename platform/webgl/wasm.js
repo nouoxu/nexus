@@ -205,9 +205,275 @@ function fits(buffer, offset, size, align) {
     return true;
 }
 
-function loadGame(instantiate, source, modelBytes) {
+const DEFAULT_WASM_CAPABILITIES = {
+    threads: false,
+    simd: true,
+    bulkMemory: true,
+};
+
+function _isSharedBuffer(buffer) {
+    if (!buffer || typeof buffer !== "object") return false;
+    if (typeof SharedArrayBuffer !== "undefined" && buffer instanceof SharedArrayBuffer) return true;
+    return Object.prototype.toString.call(buffer) === "[object SharedArrayBuffer]";
+}
+
+function _toWasmBytes(source) {
+    if (!source) return null;
+    if (source instanceof Uint8Array) return source;
+    if (ArrayBuffer.isView(source) && source.buffer && typeof source.byteLength === "number") {
+        return new Uint8Array(source.buffer, source.byteOffset || 0, source.byteLength);
+    }
+    if (typeof source.byteLength === "number" && Object.prototype.toString.call(source) === "[object ArrayBuffer]") {
+        return new Uint8Array(source);
+    }
+    return null;
+}
+
+function _resolveWasmCaps(capabilities) {
+    const src = capabilities || {};
+    return {
+        threads: src.threads === true,
+        simd: src.simd !== false,
+        bulkMemory: src.bulkMemory !== false,
+    };
+}
+
+function validateWasmCapabilities(source, capabilities) {
+    const caps = _resolveWasmCaps(capabilities || DEFAULT_WASM_CAPABILITIES);
+    const bytes = _toWasmBytes(source);
+    if (!bytes) return caps;
+    if (bytes.byteLength < 8 ||
+        bytes[0] !== 0x00 || bytes[1] !== 0x61 || bytes[2] !== 0x73 || bytes[3] !== 0x6d ||
+        bytes[4] !== 0x01 || bytes[5] !== 0x00 || bytes[6] !== 0x00 || bytes[7] !== 0x00) {
+        return caps;
+    }
+
+    const len = bytes.byteLength;
+    function readUleb(pos) {
+        let val = 0;
+        let shift = 0;
+        while (pos < len) {
+            const b = bytes[pos++];
+            val |= (b & 0x7f) << shift;
+            if ((b & 0x80) === 0) return { val: val >>> 0, pos: pos };
+            shift += 7;
+            if (shift > 35) throw new Error("Nexus Wasm 二进制 LEB128 编码无效");
+        }
+        throw new Error("Nexus Wasm 二进制截断");
+    }
+    function skipSleb(pos) {
+        let count = 0;
+        while (pos < len) {
+            const b = bytes[pos++];
+            count += 1;
+            if ((b & 0x80) === 0) return pos;
+            if (count > 10) throw new Error("Nexus Wasm 二进制 SLEB128 编码无效");
+        }
+        throw new Error("Nexus Wasm 二进制截断");
+    }
+    function checkValType(vt) {
+        if (!caps.simd && vt === 0x7b) {
+            throw new Error("Nexus Wasm 模块使用了已禁用的能力: simd");
+        }
+    }
+    function scanExpr(pos, endPos) {
+        while (pos < endPos) {
+            const op = bytes[pos++];
+            if (op === 0xfe) {
+                if (!caps.threads) {
+                    throw new Error("Nexus Wasm 模块使用了已禁用的能力: threads/atomics");
+                }
+                const sub = readUleb(pos);
+                pos = sub.pos;
+                if (sub.val === 0x03) {
+                    pos += 1; // atomic.fence reserved zero byte
+                } else {
+                    pos = readUleb(pos).pos; // align
+                    pos = readUleb(pos).pos; // offset
+                }
+            } else if (op === 0xfd) {
+                if (!caps.simd) {
+                    throw new Error("Nexus Wasm 模块使用了已禁用的能力: simd");
+                }
+                const sub = readUleb(pos);
+                pos = sub.pos;
+                const sv = sub.val;
+                if (sv === 12 || sv === 13) {
+                    pos += 16; // v128.const / i8x16.shuffle
+                } else if (sv >= 21 && sv <= 34) {
+                    pos += 1; // extract_lane / replace_lane
+                } else if (sv <= 11 || sv === 92 || sv === 93) {
+                    pos = readUleb(pos).pos; // align
+                    pos = readUleb(pos).pos; // offset
+                } else if (sv >= 84 && sv <= 91) {
+                    pos = readUleb(pos).pos; // align
+                    pos = readUleb(pos).pos; // offset
+                    pos += 1; // lane index
+                }
+            } else if (op === 0xfc) {
+                const sub = readUleb(pos);
+                pos = sub.pos;
+                const sv = sub.val;
+                if (sv >= 8 && sv <= 14) {
+                    if (!caps.bulkMemory) {
+                        throw new Error("Nexus Wasm 模块使用了已禁用的能力: bulk-memory");
+                    }
+                    if (sv === 8 || sv === 12) {
+                        pos = readUleb(pos).pos;
+                        pos = readUleb(pos).pos;
+                    } else if (sv === 9 || sv === 13) {
+                        pos = readUleb(pos).pos;
+                    } else if (sv === 10 || sv === 14) {
+                        pos += 2;
+                    } else if (sv === 11) {
+                        pos += 1;
+                    }
+                }
+            } else if (op === 0x02 || op === 0x03 || op === 0x04) {
+                const bt = bytes[pos];
+                if (bt === 0x40 || bt === 0x7f || bt === 0x7e || bt === 0x7d || bt === 0x7c || bt === 0x7b || bt === 0x70 || bt === 0x6f) {
+                    checkValType(bt);
+                    pos += 1;
+                } else {
+                    pos = skipSleb(pos);
+                }
+            } else if (op === 0x0c || op === 0x0d || op === 0x10 || (op >= 0x20 && op <= 0x26) || op === 0x3f || op === 0x40 || op === 0xd0 || op === 0xd2) {
+                pos = readUleb(pos).pos;
+            } else if (op === 0x11) {
+                pos = readUleb(pos).pos;
+                pos = readUleb(pos).pos;
+            } else if (op === 0x0e) {
+                const tc = readUleb(pos);
+                pos = tc.pos;
+                for (let ti = 0; ti <= tc.val; ti += 1) {
+                    pos = readUleb(pos).pos;
+                }
+            } else if (op === 0x1c) {
+                const vc = readUleb(pos);
+                pos = vc.pos;
+                for (let vi = 0; vi < vc.val; vi += 1) {
+                    checkValType(bytes[pos++]);
+                }
+            } else if (op >= 0x28 && op <= 0x3e) {
+                pos = readUleb(pos).pos;
+                pos = readUleb(pos).pos;
+            } else if (op === 0x41 || op === 0x42) {
+                pos = skipSleb(pos);
+            } else if (op === 0x43) {
+                pos += 4;
+            } else if (op === 0x44) {
+                pos += 8;
+            }
+        }
+    }
+    function checkLimits(pos) {
+        const flags = bytes[pos++];
+        if (!caps.threads && (flags & 0x02) !== 0) {
+            throw new Error("Nexus Wasm 模块使用了已禁用的能力: threads/shared-memory");
+        }
+        pos = readUleb(pos).pos;
+        if ((flags & 0x01) !== 0) {
+            pos = readUleb(pos).pos;
+        }
+        return pos;
+    }
+
+    let pos = 8;
+    while (pos < len) {
+        const secId = bytes[pos++];
+        const secLenRes = readUleb(pos);
+        pos = secLenRes.pos;
+        const secEnd = pos + secLenRes.val;
+        if (secEnd > len) throw new Error("Nexus Wasm 段长度越界");
+
+        if (secId === 1) { // Type
+            const cnt = readUleb(pos);
+            let sp = cnt.pos;
+            for (let i = 0; i < cnt.val; i += 1) {
+                if (bytes[sp++] !== 0x60) throw new Error("Nexus Wasm 类型段格式无效");
+                const np = readUleb(sp);
+                sp = np.pos;
+                for (let j = 0; j < np.val; j += 1) checkValType(bytes[sp++]);
+                const nr = readUleb(sp);
+                sp = nr.pos;
+                for (let j = 0; j < nr.val; j += 1) checkValType(bytes[sp++]);
+            }
+        } else if (secId === 2) { // Import
+            const cnt = readUleb(pos);
+            let sp = cnt.pos;
+            for (let i = 0; i < cnt.val; i += 1) {
+                const ml = readUleb(sp); sp = ml.pos + ml.val;
+                const nl = readUleb(sp); sp = nl.pos + nl.val;
+                const kind = bytes[sp++];
+                if (kind === 0x00) {
+                    sp = readUleb(sp).pos;
+                } else if (kind === 0x01) {
+                    sp += 1; // reftype
+                    sp = checkLimits(sp);
+                } else if (kind === 0x02) {
+                    sp = checkLimits(sp);
+                } else if (kind === 0x03) {
+                    checkValType(bytes[sp++]);
+                    sp += 1; // mutability
+                }
+            }
+        } else if (secId === 5) { // Memory
+            const cnt = readUleb(pos);
+            let sp = cnt.pos;
+            for (let i = 0; i < cnt.val; i += 1) {
+                sp = checkLimits(sp);
+            }
+        } else if (secId === 6) { // Global
+            const cnt = readUleb(pos);
+            let sp = cnt.pos;
+            for (let i = 0; i < cnt.val; i += 1) {
+                checkValType(bytes[sp++]);
+                sp += 1; // mutability
+                const exprStart = sp;
+                while (sp < secEnd && bytes[sp] !== 0x0b) {
+                    if (bytes[sp] === 0xfe && !caps.threads) {
+                        throw new Error("Nexus Wasm 模块使用了已禁用的能力: threads/atomics");
+                    }
+                    if (bytes[sp] === 0xfd && !caps.simd) {
+                        throw new Error("Nexus Wasm 模块使用了已禁用的能力: simd");
+                    }
+                    sp += 1;
+                }
+                scanExpr(exprStart, Math.min(sp + 1, secEnd));
+                sp += 1;
+            }
+        } else if (secId === 12) { // DataCount (bulk memory)
+            if (!caps.bulkMemory) {
+                throw new Error("Nexus Wasm 模块使用了已禁用的能力: bulk-memory");
+            }
+        } else if (secId === 10) { // Code
+            const cnt = readUleb(pos);
+            let sp = cnt.pos;
+            for (let i = 0; i < cnt.val; i += 1) {
+                const bsz = readUleb(sp);
+                sp = bsz.pos;
+                const bend = sp + bsz.val;
+                if (bend > secEnd) throw new Error("Nexus Wasm 函数体长度越界");
+                const lc = readUleb(sp);
+                sp = lc.pos;
+                for (let j = 0; j < lc.val; j += 1) {
+                    sp = readUleb(sp).pos;
+                    checkValType(bytes[sp++]);
+                }
+                scanExpr(sp, bend);
+                sp = bend;
+            }
+        }
+        pos = secEnd;
+    }
+    return caps;
+}
+
+function loadGame(instantiate, source, modelBytes, options) {
     if (modelBytes === undefined) modelBytes = null;
+    const caps = _resolveWasmCaps(options && options.capabilities);
     return Promise.resolve().then(function () {
+    validateWasmCapabilities(source, caps);
     let memory = null;
     let cachedBuffer = null;
     let cachedView = null;
@@ -217,6 +483,9 @@ function loadGame(instantiate, source, modelBytes) {
         const buffer = memory && memory.buffer;
         if (!buffer || typeof buffer.byteLength !== "number") {
             throw new Error("Nexus Wasm 线性内存无效");
+        }
+        if (!caps.threads && _isSharedBuffer(buffer)) {
+            throw new Error("Nexus Wasm 模块使用了已禁用的能力: threads/shared-memory");
         }
         if (buffer !== cachedBuffer) {
             let view;
@@ -383,6 +652,7 @@ function loadGame(instantiate, source, modelBytes) {
 
 function _createSessionHarness(options) {
     const opts = options || {};
+    const caps = _resolveWasmCaps(opts.capabilities);
     let memory = null;
     let cachedBuffer = null;
     let cachedView = null;
@@ -392,6 +662,9 @@ function _createSessionHarness(options) {
         const buffer = memory && memory.buffer;
         if (!buffer || typeof buffer.byteLength !== "number") {
             throw new Error("Nexus Wasm 线性内存无效");
+        }
+        if (!caps.threads && _isSharedBuffer(buffer)) {
+            throw new Error("Nexus Wasm 模块使用了已禁用的能力: threads/shared-memory");
         }
         if (buffer !== cachedBuffer) {
             let view;
@@ -749,6 +1022,7 @@ function getOrLoadSyncSession(hintDir) {
             raw = zlib.brotliDecompressSync(raw);
         }
         const prevActive = _lastActiveSession;
+        validateWasmCapabilities(raw, DEFAULT_WASM_CAPABILITIES);
         const harness = _createSessionHarness({});
         const mod = new WebAssembly.Module(raw);
         const inst = new WebAssembly.Instance(mod, { wasi_snapshot_preview1: harness.wasi });
@@ -765,7 +1039,9 @@ function getOrLoadSyncSession(hintDir) {
 
 function loadSession(instantiate, source, options) {
     const opts = options || {};
+    const caps = _resolveWasmCaps(opts.capabilities);
     return Promise.resolve().then(function () {
+        validateWasmCapabilities(source, caps);
         const harness = _createSessionHarness(opts);
         return Promise.resolve(instantiate(source, { wasi_snapshot_preview1: harness.wasi })).then(function (_instRes) {
             const instance = (_instRes && _instRes.instance) ? _instRes.instance : _instRes;
@@ -778,6 +1054,7 @@ const exported = {
     loadGame: loadGame,
     loadSession: loadSession,
     parseEnvelope: parseEnvelope,
+    validateWasmCapabilities: validateWasmCapabilities,
     utf8Encode: utf8Encode,
     utf8Decode: utf8Decode,
     ENVELOPE_HEADER_BYTES: ENVELOPE_HEADER_BYTES,

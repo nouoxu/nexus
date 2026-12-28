@@ -266,7 +266,107 @@ async function runTests() {
         }
     }
 
-    console.log("PASS: wasm_boundary_checks (6/6)");
+    // 7. Disabled Wasm capabilities (threads/atomics, SIMD, bulk memory) are rejected cleanly at load time
+    {
+        function uleb(n) {
+            const out = [];
+            let v = n >>> 0;
+            do {
+                let b = v & 0x7f;
+                v >>>= 7;
+                if (v !== 0) b |= 0x80;
+                out.push(b);
+            } while (v !== 0);
+            return out;
+        }
+        function section(id, body) {
+            return [id, ...uleb(body.length), ...body];
+        }
+        function makeWasm(sections) {
+            return new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, ...sections.flat()]);
+        }
+        const typeVoid = section(1, [1, 0x60, 0, 0]);
+        const fn0 = section(3, [1, 0]);
+        const memPlain = section(5, [1, 0x00, 1]);
+        const memShared = section(5, [1, 0x03, 1, 1]); // min=1, max=1, shared=1
+        const codeAtomics = section(10, [
+            1, 9, 0,
+            0x41, 0x00, 0x41, 0x01, 0xfe, 0x00, 0x02, 0x00, 0x0b, // memory.atomic.notify
+        ]);
+        const codeSimdLocal = section(10, [
+            1, 4, 1, 1, 0x7b, 0x0b, // local v128
+        ]);
+        const codeSimdOp = section(10, [
+            1, 6, 0, 0x41, 0x00, 0xfd, 0x11, 0x1a, 0x0b, // i32x4.splat; drop
+        ]);
+        const codeBulkCopy = section(10, [
+            1, 11, 0,
+            0x41, 0x00, 0x41, 0x00, 0x41, 0x00, 0xfc, 0x0a, 0x00, 0x00, 0x0b, // memory.copy
+        ]);
+        const dataCountSec = section(12, [0]);
+
+        const neverInstantiate = () => {
+            throw new Error("instantiate must NOT be called when capability validation rejects module");
+        };
+
+        // (a) Threads/shared-memory and atomic notify rejected by default in both loadGame and loadSession
+        const modShared = makeWasm([typeVoid, fn0, memShared, section(10, [1, 2, 0, 0x0b])]);
+        const modAtomics = makeWasm([typeVoid, fn0, memPlain, codeAtomics]);
+        for (const badMod of [modShared, modAtomics]) {
+            await assert.rejects(() => wasmHost.loadGame(neverInstantiate, badMod), /threads/);
+            await assert.rejects(() => wasmHost.loadSession(neverInstantiate, badMod), /threads/);
+        }
+
+        // (b) SIMD rejected when capabilities.simd === false
+        const modSimdLocal = makeWasm([typeVoid, fn0, memPlain, codeSimdLocal]);
+        const modSimdOp = makeWasm([typeVoid, fn0, memPlain, codeSimdOp]);
+        for (const badSimd of [modSimdLocal, modSimdOp]) {
+            await assert.rejects(
+                () => wasmHost.loadSession(neverInstantiate, badSimd, { capabilities: { simd: false } }),
+                /simd/
+            );
+            await assert.rejects(
+                () => wasmHost.loadGame(neverInstantiate, badSimd, null, { capabilities: { simd: false } }),
+                /simd/
+            );
+        }
+
+        // (c) Bulk memory rejected when capabilities.bulkMemory === false
+        const modBulkOp = makeWasm([typeVoid, fn0, memPlain, codeBulkCopy]);
+        const modDataCount = makeWasm([typeVoid, fn0, memPlain, dataCountSec, section(10, [1, 2, 0, 0x0b])]);
+        for (const badBulk of [modBulkOp, modDataCount]) {
+            await assert.rejects(
+                () => wasmHost.loadSession(neverInstantiate, badBulk, { capabilities: { bulkMemory: false } }),
+                /bulk-memory/
+            );
+        }
+
+        // (d) Valid MVP module with 0xFC/0xFD/0xFE payload bytes inside constants + data + 0xFC 0x00 trunc_sat loads cleanly
+        const expStart = section(7, [
+            2,
+            6, 0x6d, 0x65, 0x6d, 0x6f, 0x72, 0x79, 0x02, 0,
+            6, 0x5f, 0x73, 0x74, 0x61, 0x72, 0x74, 0x00, 0,
+        ]);
+        // Valid body with f32.const containing prefix bytes so WebAssembly.instantiate validates it strictly
+        const validBody = [
+            0,
+            0x41, 0xfe, 0x01, 0x1a,
+            0x43, 0xfc, 0xfd, 0xfe, 0x3f,
+            0xfc, 0x00, 0x1a,
+            0x0b,
+        ];
+        const codeValidStrict = section(10, [1, validBody.length, ...validBody]);
+        const dataPayload = section(11, [1, 0, 0x41, 0x00, 0x0b, 3, 0xfc, 0xfd, 0xfe]);
+        const modValid = makeWasm([typeVoid, fn0, memPlain, expStart, codeValidStrict, dataPayload]);
+        const sessOk = await wasmHost.loadSession(
+            (src, imports) => WebAssembly.instantiate(src, imports),
+            modValid,
+            { capabilities: { threads: false, simd: false, bulkMemory: false } }
+        );
+        assert.equal(sessOk.memoryBytes(), 65536);
+    }
+
+    console.log("PASS: wasm_boundary_checks (7/7)");
 }
 
 runTests().catch((err) => {
