@@ -10,7 +10,7 @@
 const NX2D_MAGIC_LE = 0x4432584e
 const NX2D_MAX_BYTES = 4194304
 const NX2D_MAX_STACK = 32
-const NX2D_GLYPH_CAP = 128
+const NX2D_GLYPH_CAP = 256
 const NX2D_IMG_CAP = 16
 const NX2D_VERT_BYTES = 40
 const NX2D_UBO_BYTES = 208
@@ -828,8 +828,12 @@ fn (r $&Nx2dRenderer) get_or_raster_glyph(dev &gpu.Device, text &string, size_px
             << i
         }
     }
-    max_w := 1024
-    max_h := 256
+    $max_h := int(math.ceil(raster_px * 2.4)) + 16
+    if max_h < 48 { max_h = 48 }
+    if max_h > 256 { max_h = 256 }
+    $max_w := int(math.ceil(f64(text.len) * raster_px * 1.15)) + 32
+    if max_w < 96 { max_w = 96 }
+    if max_w > 1024 { max_w = 1024 }
     $g := font_rasterize(text, raster_px, weight, max_w, max_h)
     if !g.ok || g.width <= 0 || g.height <= 0 {
         g = nx2d_fallback_rasterize(text, raster_px, max_w, max_h)

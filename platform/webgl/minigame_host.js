@@ -946,6 +946,80 @@ function createHostAdapter(platformName, options = {}) {
         }
     }
 
+    let loginDone = false;
+    let loginWaiters = null;
+    function ensureLogin(cb) {
+        const done = typeof cb === "function" ? cb : function () {};
+        if (!api || typeof api.login !== "function" || deviceProfile.isDevTools) {
+            done({ ok: true, skipped: true });
+            return;
+        }
+        if (loginDone) {
+            done({ ok: true, cached: true });
+            return;
+        }
+        if (loginWaiters) {
+            loginWaiters.push(done);
+            return;
+        }
+        loginWaiters = [done];
+        let flushed = false;
+        let timer = null;
+        const flush = function (res) {
+            if (flushed) return;
+            flushed = true;
+            if (timer !== null) {
+                clearTimeout(timer);
+                timer = null;
+            }
+            const list = loginWaiters || [];
+            loginWaiters = null;
+            for (let i = 0; i < list.length; i += 1) {
+                try { list[i](res); } catch (_e) {}
+            }
+        };
+        if (typeof setTimeout === "function") {
+            timer = setTimeout(function () {
+                flush({ ok: false, reason: "login_timeout" });
+            }, 4000);
+        }
+        try {
+            const ret = api.login({
+                success: function (res) {
+                    loginDone = true;
+                    flush({ ok: true, code: (res && res.code) || "" });
+                },
+                fail: function (err) {
+                    flush({ ok: false, reason: "login_fail", err: err });
+                },
+                complete: function (res) {
+                    if (!flushed) {
+                        const msg = String((res && res.errMsg) || "");
+                        if (/:ok\b/i.test(msg)) {
+                            loginDone = true;
+                            flush({ ok: true, code: (res && res.code) || "" });
+                        } else {
+                            flush({ ok: false, reason: "login_fail", err: res });
+                        }
+                    }
+                },
+            });
+            if (ret && typeof ret.then === "function") {
+                ret.then(
+                    function (res) {
+                        loginDone = true;
+                        flush({ ok: true, code: (res && res.code) || "" });
+                    },
+                    function (err) {
+                        flush({ ok: false, reason: "login_fail", err: err });
+                    }
+                );
+            }
+        } catch (err) {
+            flush({ ok: false, reason: "login_error", err: err });
+        }
+    }
+
     const rankManagerEnabled = options.enableRankManager !== false;
     const getRankManagerFn = !rankManagerEnabled
         ? null
@@ -1032,13 +1106,42 @@ function createHostAdapter(platformName, options = {}) {
                 if (isMissingRankKeyError(err)) missingRankKeys.add(key);
                 finish({ ok: false, reason: "fail", err: err });
             },
+            complete: function (res) {
+                if (settled) return;
+                const msg = String((res && res.errMsg) || "");
+                if (/:ok\b/i.test(msg)) {
+                    finish({ ok: true, res: res });
+                    return;
+                }
+                if (isRankTransferUnsupportedError(res)) {
+                    rankTransferUnsupported = true;
+                    finish({ ok: false, reason: "unsupported", err: res });
+                    return;
+                }
+                if (isMissingRankKeyError(res)) missingRankKeys.add(key);
+                finish({ ok: false, reason: "fail", err: res });
+            },
         };
         if (extra && typeof extra.subScoreKey === "number") {
             const sub = extra.subScoreKey | 0;
             if (sub >= 1 && sub <= 1000) req.subScoreKey = sub;
         }
         try {
-            rm.update(req);
+            const ret = rm.update(req);
+            if (ret && typeof ret.then === "function") {
+                ret.then(
+                    function (r) { finish({ ok: true, res: r }); },
+                    function (err) {
+                        if (isRankTransferUnsupportedError(err)) {
+                            rankTransferUnsupported = true;
+                            finish({ ok: false, reason: "unsupported", err: err });
+                            return;
+                        }
+                        if (isMissingRankKeyError(err)) missingRankKeys.add(key);
+                        finish({ ok: false, reason: "fail", err: err });
+                    }
+                );
+            }
         } catch (err) {
             if (isRankTransferUnsupportedError(err)) {
                 rankTransferUnsupported = true;
@@ -1128,6 +1231,318 @@ function createHostAdapter(platformName, options = {}) {
         }
     }
 
+    function canArenaChallenge() {
+        if (rankTransferUnsupported || (deviceProfile.isDevTools && !allowDevToolsRankManager)) return false;
+        const rm = ensureRankManager();
+        if (!rm || typeof rm.update !== "function" || typeof rm.createChallenge !== "function" || typeof rm.onChallengeStart !== "function") {
+            return false;
+        }
+        if (api && typeof api.getAppBaseInfo === "function") {
+            try {
+                const baseInfo = api.getAppBaseInfo();
+                const ver = (baseInfo && typeof baseInfo.SDKVersion === "string") ? baseInfo.SDKVersion.trim() : "";
+                if (ver) {
+                    const pa = ver.split(".").map(function (n) { return parseInt(n, 10) || 0; });
+                    const pb = [3, 14, 2];
+                    const len = Math.max(pa.length, pb.length);
+                    for (let i = 0; i < len; i += 1) {
+                        const da = pa[i] || 0;
+                        const db = pb[i] || 0;
+                        if (da !== db) {
+                            if (da < db) return false;
+                            break;
+                        }
+                    }
+                }
+            } catch (_e) {}
+        }
+        return true;
+    }
+
+    function createRankChallenge(scoreKey, extraOrCb, maybeCb) {
+        const extra = (extraOrCb && typeof extraOrCb === "object") ? extraOrCb : null;
+        const done = typeof extraOrCb === "function"
+            ? extraOrCb
+            : (typeof maybeCb === "function" ? maybeCb : function () {});
+        let settled = false;
+        const finish = function (res) {
+            if (settled) return;
+            settled = true;
+            done(res);
+        };
+        const key = typeof scoreKey === "string" ? scoreKey.trim() : "";
+        if (!key) {
+            finish({ ok: false, reason: "invalid" });
+            return;
+        }
+        if (rankTransferUnsupported) {
+            finish({ ok: false, reason: "unsupported" });
+            return;
+        }
+        if (missingRankKeys.has(key)) {
+            finish({ ok: false, reason: "missing_key" });
+            return;
+        }
+        const rm = ensureRankManager();
+        if (!rm || typeof rm.createChallenge !== "function") {
+            finish({ ok: false, reason: "unsupported" });
+            return;
+        }
+        const req = {
+            scoreKey: key,
+            success: function (res) { finish({ ok: true, res: res }); },
+            fail: function (err) {
+                if (isRankTransferUnsupportedError(err)) {
+                    rankTransferUnsupported = true;
+                    finish({ ok: false, reason: "unsupported", err: err });
+                    return;
+                }
+                if (isMissingRankKeyError(err)) {
+                    missingRankKeys.add(key);
+                    finish({ ok: false, reason: "missing_key", err: err });
+                    return;
+                }
+                finish({ ok: false, reason: "fail", err: err });
+            },
+            complete: function (res) {
+                if (settled) return;
+                const msg = String((res && res.errMsg) || "");
+                if (/:ok\b/i.test(msg)) {
+                    finish({ ok: true, res: res });
+                    return;
+                }
+                if (isRankTransferUnsupportedError(res)) {
+                    rankTransferUnsupported = true;
+                    finish({ ok: false, reason: "unsupported", err: res });
+                    return;
+                }
+                if (isMissingRankKeyError(res)) {
+                    missingRankKeys.add(key);
+                    finish({ ok: false, reason: "missing_key", err: res });
+                    return;
+                }
+                finish({ ok: false, reason: "fail", err: res });
+            },
+        };
+        if (extra && typeof extra.subScoreKey === "number") {
+            const sub = extra.subScoreKey | 0;
+            if (sub >= 1 && sub <= 1000) req.subScoreKey = sub;
+        }
+        try {
+            const ret = rm.createChallenge(req);
+            if (ret && typeof ret.then === "function") {
+                ret.then(
+                    function (r) { finish({ ok: true, res: r }); },
+                    function (err) {
+                        if (isRankTransferUnsupportedError(err)) {
+                            rankTransferUnsupported = true;
+                            finish({ ok: false, reason: "unsupported", err: err });
+                            return;
+                        }
+                        if (isMissingRankKeyError(err)) {
+                            missingRankKeys.add(key);
+                            finish({ ok: false, reason: "missing_key", err: err });
+                            return;
+                        }
+                        finish({ ok: false, reason: "fail", err: err });
+                    }
+                );
+            }
+        } catch (err) {
+            if (isRankTransferUnsupportedError(err)) {
+                rankTransferUnsupported = true;
+                finish({ ok: false, reason: "unsupported", err: err });
+                return;
+            }
+            if (isMissingRankKeyError(err)) {
+                missingRankKeys.add(key);
+                finish({ ok: false, reason: "missing_key", err: err });
+                return;
+            }
+            finish({ ok: false, reason: "error", err: err });
+        }
+    }
+
+    function middleUpdateRankScore(scoreKey, score, extraOrCb, maybeCb) {
+        const extra = (extraOrCb && typeof extraOrCb === "object") ? extraOrCb : null;
+        const done = typeof extraOrCb === "function"
+            ? extraOrCb
+            : (typeof maybeCb === "function" ? maybeCb : function () {});
+        let settled = false;
+        const finish = function (res) {
+            if (settled) return;
+            settled = true;
+            done(res);
+        };
+        const key = typeof scoreKey === "string" ? scoreKey.trim() : "";
+        const numScore = Math.floor(Number(score));
+        if (!key || !Number.isFinite(numScore)) {
+            finish({ ok: false, reason: "invalid" });
+            return;
+        }
+        if (rankTransferUnsupported) {
+            finish({ ok: false, reason: "unsupported" });
+            return;
+        }
+        if (missingRankKeys.has(key)) {
+            finish({ ok: false, reason: "missing_key" });
+            return;
+        }
+        const rm = ensureRankManager();
+        if (!rm || typeof rm.middleUpdate !== "function") {
+            finish({ ok: false, reason: "unsupported" });
+            return;
+        }
+        const req = {
+            scoreKey: key,
+            score: numScore,
+            success: function (res) { finish({ ok: true, res: res }); },
+            fail: function (err) {
+                if (isRankTransferUnsupportedError(err)) {
+                    rankTransferUnsupported = true;
+                    finish({ ok: false, reason: "unsupported", err: err });
+                    return;
+                }
+                if (isMissingRankKeyError(err)) missingRankKeys.add(key);
+                finish({ ok: false, reason: "fail", err: err });
+            },
+            complete: function (res) {
+                if (settled) return;
+                const msg = String((res && res.errMsg) || "");
+                if (/:ok\b/i.test(msg)) {
+                    finish({ ok: true, res: res });
+                    return;
+                }
+                if (isRankTransferUnsupportedError(res)) {
+                    rankTransferUnsupported = true;
+                    finish({ ok: false, reason: "unsupported", err: res });
+                    return;
+                }
+                if (isMissingRankKeyError(res)) missingRankKeys.add(key);
+                finish({ ok: false, reason: "fail", err: res });
+            },
+        };
+        if (extra && typeof extra.subScoreKey === "number") {
+            const sub = extra.subScoreKey | 0;
+            if (sub >= 1 && sub <= 1000) req.subScoreKey = sub;
+        }
+        try {
+            const ret = rm.middleUpdate(req);
+            if (ret && typeof ret.then === "function") {
+                ret.then(
+                    function (r) { finish({ ok: true, res: r }); },
+                    function (err) {
+                        if (isRankTransferUnsupportedError(err)) {
+                            rankTransferUnsupported = true;
+                            finish({ ok: false, reason: "unsupported", err: err });
+                            return;
+                        }
+                        if (isMissingRankKeyError(err)) missingRankKeys.add(key);
+                        finish({ ok: false, reason: "fail", err: err });
+                    }
+                );
+            }
+        } catch (err) {
+            if (isRankTransferUnsupportedError(err)) {
+                rankTransferUnsupported = true;
+                finish({ ok: false, reason: "unsupported", err: err });
+                return;
+            }
+            if (isMissingRankKeyError(err)) missingRankKeys.add(key);
+            finish({ ok: false, reason: "error", err: err });
+        }
+    }
+
+    function abortRankChallenge(cb) {
+        const done = typeof cb === "function" ? cb : function () {};
+        let settled = false;
+        const finish = function (res) {
+            if (settled) return;
+            settled = true;
+            done(res);
+        };
+        if (rankTransferUnsupported) {
+            finish({ ok: false, reason: "unsupported" });
+            return;
+        }
+        const rm = ensureRankManager();
+        if (!rm || typeof rm.abort !== "function") {
+            finish({ ok: false, reason: "unsupported" });
+            return;
+        }
+        try {
+            const ret = rm.abort({
+                success: function (res) { finish({ ok: true, res: res }); },
+                fail: function (err) {
+                    if (isRankTransferUnsupportedError(err)) {
+                        rankTransferUnsupported = true;
+                        finish({ ok: false, reason: "unsupported", err: err });
+                        return;
+                    }
+                    finish({ ok: false, reason: "fail", err: err });
+                },
+                complete: function (res) {
+                    if (settled) return;
+                    const msg = String((res && res.errMsg) || "");
+                    if (/:ok\b/i.test(msg)) {
+                        finish({ ok: true, res: res });
+                        return;
+                    }
+                    if (isRankTransferUnsupportedError(res)) {
+                        rankTransferUnsupported = true;
+                        finish({ ok: false, reason: "unsupported", err: res });
+                        return;
+                    }
+                    finish({ ok: false, reason: "fail", err: res });
+                },
+            });
+            if (ret && typeof ret.then === "function") {
+                ret.then(
+                    function (r) { finish({ ok: true, res: r }); },
+                    function (err) {
+                        if (isRankTransferUnsupportedError(err)) {
+                            rankTransferUnsupported = true;
+                            finish({ ok: false, reason: "unsupported", err: err });
+                            return;
+                        }
+                        finish({ ok: false, reason: "fail", err: err });
+                    }
+                );
+            }
+        } catch (err) {
+            if (isRankTransferUnsupportedError(err)) {
+                rankTransferUnsupported = true;
+                finish({ ok: false, reason: "unsupported", err: err });
+                return;
+            }
+            finish({ ok: false, reason: "error", err: err });
+        }
+    }
+
+    function onRankChallengeStart(cb) {
+        if (typeof cb !== "function") return false;
+        const rm = ensureRankManager();
+        if (!rm || typeof rm.onChallengeStart !== "function") return false;
+        try {
+            rm.onChallengeStart(cb);
+            return true;
+        } catch (_e) {
+            return false;
+        }
+    }
+
+    function offRankChallengeStart(cb) {
+        if (typeof cb !== "function") return false;
+        const rm = ensureRankManager();
+        if (!rm || typeof rm.offChallengeStart !== "function") return false;
+        try {
+            rm.offChallengeStart(cb);
+            return true;
+        } catch (_e) {
+            return false;
+        }
+    }
+
     return {
         platform: platform,
         api: api,
@@ -1157,9 +1572,16 @@ function createHostAdapter(platformName, options = {}) {
         destroyRecommend: destroyRecommend,
         canOpenGameClub: canOpenGameClub,
         openGameClub: openGameClub,
+        ensureLogin: ensureLogin,
         canRankScore: canRankScore,
         updateRankScore: updateRankScore,
         getRankScore: getRankScore,
+        canArenaChallenge: canArenaChallenge,
+        createRankChallenge: createRankChallenge,
+        middleUpdateRankScore: middleUpdateRankScore,
+        abortRankChallenge: abortRankChallenge,
+        onRankChallengeStart: onRankChallengeStart,
+        offRankChallengeStart: offRankChallengeStart,
         getPowerState: function () {
             let batteryPct = 100;
             let charging = true;

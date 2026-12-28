@@ -1,5 +1,10 @@
 # Nexus Engine Releases
 
+## v0.2.2
+
+- Added WebGL minigame login, arena rank challenge, and score-update host adapter APIs (`platform/webgl/minigame_host.js`).
+- Aligned all 52 `xu.xun` manifests, code constants, tests, and documentation to Xu SDK `0.21.1`.
+
 ## v0.1.10
 
 Aligns all 53 manifests and toolchain gates with **Xu SDK v0.20.27**, adds the unified WebGL `NX3D` v1 pipeline & SDK, delivers a four-pipeline material/lighting parity gate, pure-Xu KTX2/DDS compressed texture codecs with async VFS streaming, editor `PrefabInstance` visual diff/revert & ASM/timeline curve editing, and a XuScript debugger with Argus XACP/MCP introspection.

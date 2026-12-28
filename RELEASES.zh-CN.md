@@ -1,5 +1,10 @@
 # Nexus Engine 发布说明
 
+## v0.2.2
+
+- 新增 WebGL 小游戏登录、排行榜挑战与分数上报宿主适配接口（`platform/webgl/minigame_host.js`）。
+- 同步全部 52 个 `xu.xun` 清单、代码常量、测试与文档至 Xu SDK `0.21.1`。
+
 ## v0.1.10
 
 将全仓 53 份清单与发布门禁统一对齐 **Xu SDK v0.20.27**，新增统一 WebGL `NX3D` v1 管线与双格式 SDK、四管线材质与光照一致性门禁、纯 Xu KTX2/DDS 压缩纹理编解码与 VFS 异步流式加载、编辑器 `PrefabInstance` 多覆写可视差异/还原与 ASM/时间轴曲线画布，以及 XuScript 调试器与 Argus XACP/MCP 自省。
