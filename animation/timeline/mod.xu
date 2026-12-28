@@ -307,7 +307,9 @@ pub fn (p $&TimelinePlayer) advance(clip &AnimationClip, dt f64) TimelineSample 
                         full_loops += 1
                     }
                     if clip.events.len > 0 {
-                        for _w in 0:full_loops {
+                        $emit_loops := full_loops
+                        if emit_loops > 64 { emit_loops = 64 }
+                        for _w in 0:emit_loops {
                             collect_events_range(clip, -1e-9, clip.duration, $&fired)
                         }
                     }

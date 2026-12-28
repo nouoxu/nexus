@@ -4,6 +4,7 @@ bm #"github.com/xulang-org/nexus/integration/bundle"
 proj #"github.com/xulang-org/nexus/integration/project"
 rc #"github.com/xulang-org/nexus/resources/console"
 rt #"github.com/xulang-org/nexus/resources/taptap"
+rms #"github.com/xulang-org/nexus/resources/mobile_store"
 snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
 #encoding/json
 #errors
@@ -394,5 +395,105 @@ fn run_taptap_stage(args &[]string) int {
     snapshot.write_atomic(filepath.join([output_dir + "", "taptap_stage_manifest.json"]), &mraw) >>>
 
     println("STAGED_TAPTAP client_id=" + cfg.client_id + " files=" + str(staged_count))
+    << 0
+}
+
+fn run_mobile_validate(args &[]string) int {
+    if has_help_flag(args, 2) {
+        println("usage: nexus-project mobile-validate <mobile_store.json>")
+        << 0
+    }
+    if args.len != 3 { >> errors.new("usage: nexus-project mobile-validate <mobile_store.json>") }
+    raw := snapshot.read(args[2] + "", 1048576) >>>
+    cfg := rms.decode_config_json(&raw) >>>
+    rep := rms.audit_mobile_submission(&cfg)
+    if !rep.passed {
+        >> errors.new("nexus mobile_store: submission audit failed: " + rep.issues[0].message)
+    }
+    $mon := "paid"
+    if cfg.monetization_mode == rms.MONETIZATION_FREE_TRIAL_UNLOCK { mon = "free_trial_unlock" }
+    $ipad_s := "false"
+    if cfg.supports_ipad { ipad_s = "true" }
+    println("VALID_MOBILE_STORE ios=" + cfg.ios_bundle_id + " android=" + cfg.android_application_id +
+        " ipad=" + ipad_s + " monetization=" + mon + " achievements=" + str(cfg.achievements.len))
+    << 0
+}
+
+fn run_mobile_stage(args &[]string) int {
+    if has_help_flag(args, 2) {
+        println("usage: nexus-project mobile-stage <project.json> --mobile-store <mobile_store.json> --output <dir> [--binary <path>]")
+        << 0
+    }
+    $project_path := ""
+    $store_path := ""
+    $output_dir := ""
+    $bin_path := ""
+    $i := 2
+    while i < args.len {
+        arg := args[i] + ""
+        if arg == "--mobile-store" && i + 1 < args.len {
+            store_path = args[i + 1] + ""
+            i = i + 2
+        } else if arg == "--output" && i + 1 < args.len {
+            output_dir = args[i + 1] + ""
+            i = i + 2
+        } else if arg == "--binary" && i + 1 < args.len {
+            bin_path = args[i + 1] + ""
+            i = i + 2
+        } else if project_path.len == 0 {
+            project_path = arg
+            i = i + 1
+        } else {
+            >> errors.new("unexpected argument in mobile-stage: " + arg)
+        }
+    }
+    if project_path.len == 0 || store_path.len == 0 || output_dir.len == 0 {
+        >> errors.new("usage: nexus-project mobile-stage <project.json> --mobile-store <mobile_store.json> --output <dir> [--binary <path>]")
+    }
+    project := proj.load_project(project_path + "") >>>
+    sraw := snapshot.read(store_path + "", 1048576) >>>
+    cfg := rms.decode_config_json(&sraw) >>>
+    rep := rms.audit_mobile_submission(&cfg)
+    if !rep.passed {
+        >> errors.new("nexus mobile_store: submission audit failed: " + rep.issues[0].message)
+    }
+
+    content_dir := filepath.join([output_dir + "", "content"])
+    ms_dir := filepath.join([output_dir + "", "mobile_store"])
+    os.mkdir_all(content_dir + "") >>>
+    os.mkdir_all(ms_dir + "") >>>
+    $manifest_entries := []string{}
+    $rel_list := []string{}
+    copy_project_into_content(&project, &content_dir, &bin_path, $&manifest_entries, $&rel_list) >>>
+
+    info_plist := rms.generate_ios_info_plist(&cfg) >>>
+    snapshot.write_atomic(filepath.join([ms_dir + "", "Info.plist"]), &info_plist) >>>
+    privacy_xml := rms.generate_ios_privacy_manifest(&cfg) >>>
+    snapshot.write_atomic(filepath.join([ms_dir + "", "PrivacyInfo.xcprivacy"]), &privacy_xml) >>>
+    entitlements := rms.generate_ios_entitlements_plist(&cfg) >>>
+    snapshot.write_atomic(filepath.join([ms_dir + "", "Entitlements.plist"]), &entitlements) >>>
+    and_man := rms.generate_android_manifest(&cfg) >>>
+    snapshot.write_atomic(filepath.join([ms_dir + "", "AndroidManifest.xml"]), &and_man) >>>
+    rt_json := rms.generate_mobile_runtime_config_json(&cfg) >>>
+    snapshot.write_atomic(filepath.join([ms_dir + "", "mobile_runtime_config.json"]), &rt_json) >>>
+
+    ib := cfg.ios_bundle_id + ""
+    aa := cfg.android_application_id + ""
+    up := cfg.unlock_product_id + ""
+    staged_count := manifest_entries.len
+    $mb := strings.new_byte_builder(512)
+    mb.write_str("{\n")
+    mb.write_str("  \"ios_bundle_id\": " + json.quote(&ib) + ",\n")
+    mb.write_str("  \"android_application_id\": " + json.quote(&aa) + ",\n")
+    mb.write_str("  \"unlock_product_id\": " + json.quote(&up) + ",\n")
+    mb.write_str("  \"supports_ipad\": ")
+    if cfg.supports_ipad { mb.write_str("true") } else { mb.write_str("false") }
+    mb.write_str(",\n  \"enable_gyro_parallax\": ")
+    if cfg.enable_gyro_parallax { mb.write_str("true") } else { mb.write_str("false") }
+    mb.write_str(",\n  \"files\": [\n" + strings.join(manifest_entries, ",\n") + "\n  ]\n}\n")
+    mraw := mb.to_string()
+    snapshot.write_atomic(filepath.join([output_dir + "", "mobile_stage_manifest.json"]), &mraw) >>>
+
+    println("STAGED_MOBILE_STORE ios=" + cfg.ios_bundle_id + " android=" + cfg.android_application_id + " files=" + str(staged_count))
     << 0
 }

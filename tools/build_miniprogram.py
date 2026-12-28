@@ -13,6 +13,11 @@ import tempfile
 
 from minigame_fortify import fortify_minigame_package, sanitize_nexus_runtime_js
 from webgl_demo_model import crate_glb
+from webgl_sdk import (
+    DEFAULT_MINIGAME_2D_MODULES,
+    DEFAULT_MINIGAME_3D_MODULES,
+    RUNTIME_MODULES,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples/miniprogram"
@@ -120,7 +125,15 @@ def main():
     with tempfile.TemporaryDirectory(prefix=".nexus-miniprogram-", dir=output.parent) as temporary:
         stage = Path(temporary)
         shutil.copytree(template, stage, dirs_exist_ok=True)
-        shutil.copytree(ROOT / "platform/webgl", stage / "runtime")
+        runtime_dst = stage / "runtime"
+        runtime_dst.mkdir(parents=True, exist_ok=True)
+        if args.platform == "web":
+            shutil.copytree(ROOT / "platform/webgl", runtime_dst, dirs_exist_ok=True)
+        else:
+            selected_mods = DEFAULT_MINIGAME_3D_MODULES if mesh else DEFAULT_MINIGAME_2D_MODULES
+            for mod_name in selected_mods:
+                spec = RUNTIME_MODULES[mod_name]
+                shutil.copyfile(ROOT / "platform/webgl" / spec.src_file, runtime_dst / spec.src_file)
         if args.fortify or args.platform in ("wechat-game", "douyin"):
             for rt_js in sorted((stage / "runtime").rglob("*.js")):
                 rt_js.write_text(

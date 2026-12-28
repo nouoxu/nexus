@@ -1,5 +1,7 @@
 """Prepare explicit 3D and presentation shaders without any nexus native module."""
 import argparse
+import hashlib
+import json
 from pathlib import Path
 import platform
 import re
@@ -8,6 +10,22 @@ import subprocess
 from canvas_shaders import prepare, vulkan_shader_command
 
 INCLUDE_RE = re.compile(rb'^\s*#\s*include\s+"([^"]+\.inc)"\s*$', re.MULTILINE)
+
+
+def _mesh_stamp(source: Path, backend: str, items) -> str:
+    h = hashlib.sha256()
+    h.update(f'mesh-v1:{backend}\n'.encode('ascii'))
+    for inc in sorted(source.glob('*.inc')):
+        h.update(inc.name.encode('utf-8'))
+        h.update(b'\0')
+        h.update(inc.read_bytes())
+    ext = '.msl' if backend == 'metal' else ('.hlsl' if backend == 'd3d12' else '')
+    for shader, _, _ in items:
+        p = source / f'{shader}{ext}'
+        h.update(p.name.encode('utf-8'))
+        h.update(b'\0')
+        h.update(p.read_bytes())
+    return h.hexdigest()
 
 
 def main():
@@ -57,13 +75,25 @@ def expand_includes(raw: bytes, source: Path, stack: tuple[str, ...] = ()) -> by
 def prepare_mesh(backend, out_dir):
     prepare(backend, out_dir)
     source = Path(__file__).resolve().parents[1] / 'rendering/three_d/shaders'
+    items = discover_shaders(source)
+    stamp_path = out_dir / '.mesh_stamp.json'
+    digest = _mesh_stamp(source, backend, items)
+    if stamp_path.is_file():
+        try:
+            old = json.loads(stamp_path.read_text(encoding='utf-8'))
+            if old.get('backend') == backend and old.get('sha256') == digest:
+                if all((out_dir / f'{shader}.bin').is_file() for shader, _, _ in items):
+                    print(f'Up-to-date {backend} cross-backend 3D shader artifacts in {out_dir}')
+                    return
+        except Exception:
+            pass
     if backend == 'd3d12':
         compiler = shutil.which('dxc')
         if not compiler:
             raise SystemExit('d3d12 shaders require DXC')
     elif backend == 'vulkan':
         vulkan = vulkan_shader_command()
-    for shader, stage, profile in discover_shaders(source):
+    for shader, stage, profile in items:
         output = out_dir / f'{shader}.bin'
         if backend == 'metal':
             data = expand_includes((source / f'{shader}.msl').read_bytes(), source)
@@ -75,6 +105,7 @@ def prepare_mesh(backend, out_dir):
             )
         else:
             subprocess.run([*vulkan, '-I' + str(source), '-o', str(output), str(source / shader)], check=True)
+    stamp_path.write_text(json.dumps({'backend': backend, 'sha256': digest}) + '\n', encoding='utf-8')
     print(f'Prepared {backend} cross-backend 3D shader artifacts in {out_dir}')
 
 

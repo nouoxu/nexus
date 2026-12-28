@@ -1,0 +1,488 @@
+@"github.com/xulang-org/nexus/platform/mobile_native"
+
+// Pure-Xu binding to Nexus native mobile services & system font rasterizer.
+// Resolves C FFI symbols dynamically via ffi.dlsym_default so desktop builds
+// compile and run cleanly with safe fallbacks.
+
+#ffi
+
+pub const PLATFORM_DESKTOP = 0
+pub const PLATFORM_IOS = 1
+pub const PLATFORM_ANDROID = 2
+
+pub const DEVICE_PHONE = 0
+pub const DEVICE_TABLET = 1
+
+pub const HAPTIC_LIGHT = 0
+pub const HAPTIC_MEDIUM = 1
+pub const HAPTIC_HEAVY = 2
+pub const HAPTIC_SUCCESS = 3
+pub const HAPTIC_WARNING = 4
+pub const HAPTIC_ERROR = 5
+pub const HAPTIC_SELECTION = 6
+
+pub const IAP_IDLE = 0
+pub const IAP_PENDING = 1
+pub const IAP_PURCHASED = 2
+pub const IAP_RESTORED = 3
+pub const IAP_CANCELLED = 4
+pub const IAP_FAILED = 5
+
+pub const UPDATE_IDLE = 0
+pub const UPDATE_CHECKING = 1
+pub const UPDATE_AVAILABLE = 2
+pub const UPDATE_UP_TO_DATE = 3
+pub const UPDATE_UNAVAILABLE = 4
+
+pub struct SafeInsets {
+    pub width int
+    pub height int
+    pub left int
+    pub top int
+    pub right int
+    pub bottom int
+    pub scale f64
+    pub valid bool
+}
+
+pub struct MotionSample {
+    pub parallax_yaw f64
+    pub parallax_pitch f64
+    pub light_shift_x f64
+    pub light_shift_y f64
+    pub gravity_x f64
+    pub gravity_y f64
+    pub valid bool
+}
+
+pub struct FontMetrics {
+    pub width f64
+    pub height f64
+    pub ok bool
+}
+
+pub struct RasterGlyphs {
+    pub width int
+    pub height int
+    pub rgba []u8
+    pub ok bool
+}
+
+extern "C" {
+    fn c_mn_i32_0(fp c_ptr) i32 = dynamic
+    fn c_mn_v_0(fp c_ptr) = dynamic
+    fn c_mn_v_i32(fp c_ptr, a i32) = dynamic
+    fn c_mn_i32_p(fp c_ptr, p c_ptr) i32 = dynamic
+    fn c_mn_i32_pi(fp c_ptr, p c_ptr, cap i32) i32 = dynamic
+    fn c_mn_i32_ppi(fp c_ptr, k c_ptr, buf c_ptr, cap i32) i32 = dynamic
+    fn c_mn_v_p(fp c_ptr, s c_ptr) = dynamic
+    fn c_mn_v_pp(fp c_ptr, k c_ptr, v c_ptr) = dynamic
+    fn c_mn_v_piip(fp c_ptr, rgba c_ptr, w i32, h i32, title c_ptr) = dynamic
+    fn c_mn_font_meas(fp c_ptr, utf8 c_ptr, sz f32, wt i32, ow c_ptr, oh c_ptr) i32 = dynamic
+    fn c_mn_font_rast(fp c_ptr, utf8 c_ptr, sz f32, wt i32, mw i32, mh i32, buf c_ptr, ow c_ptr, oh c_ptr) i32 = dynamic
+}
+
+fn sym(name &string) c_ptr {
+    unsafe { << ffi.dlsym_default(name) }
+}
+
+pub fn platform() int {
+    fp := sym(&"nexus_mobile_platform")
+    if ffi.is_null(fp) { << PLATFORM_DESKTOP }
+    unsafe { << int(c_mn_i32_0(fp)) }
+}
+
+pub fn device_class() int {
+    fp := sym(&"nexus_mobile_device_class")
+    if ffi.is_null(fp) { << DEVICE_PHONE }
+    unsafe { << int(c_mn_i32_0(fp)) }
+}
+
+pub fn locale_code() int {
+    fp := sym(&"nexus_mobile_locale_code")
+    if ffi.is_null(fp) { << 1 }
+    unsafe { << int(c_mn_i32_0(fp)) }
+}
+
+pub fn safe_insets() SafeInsets {
+    fp := sym(&"xu_mobile_host_metrics")
+    if ffi.is_null(fp) {
+        << SafeInsets{width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0, scale: 1.0, valid: false}
+    }
+    unsafe {
+        buf := ffi.calloc(80)
+        if ffi.is_null(buf) {
+            << SafeInsets{width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0, scale: 1.0, valid: false}
+        }
+        ok := c_mn_i32_p(fp, buf) != i32(0)
+        w := int(ffi.read_i64(buf, 0))
+        h := int(ffi.read_i64(buf, 8))
+        sc := f64(ffi.read_i64(buf, 32)) / 1000.0
+        sx := int(ffi.read_i64(buf, 40))
+        sy := int(ffi.read_i64(buf, 48))
+        sw := int(ffi.read_i64(buf, 56))
+        sh := int(ffi.read_i64(buf, 64))
+        ffi.free(buf)
+        if !ok || w <= 0 || h <= 0 {
+            << SafeInsets{width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0, scale: 1.0, valid: false}
+        }
+        $left := sx
+        if left < 0 { left = 0 }
+        $top := sy
+        if top < 0 { top = 0 }
+        $right := w - (sx + sw)
+        if right < 0 { right = 0 }
+        $bottom := h - (sy + sh)
+        if bottom < 0 { bottom = 0 }
+        $eff_sc := sc
+        if eff_sc < 0.5 { eff_sc = 1.0 }
+        << SafeInsets{
+            width: w, height: h,
+            left: left, top: top, right: right, bottom: bottom,
+            scale: eff_sc, valid: true
+        }
+    }
+}
+
+pub fn has_haptics() bool {
+    fp := sym(&"nexus_mobile_has_haptics")
+    if ffi.is_null(fp) { << false }
+    unsafe { << c_mn_i32_0(fp) != i32(0) }
+}
+
+pub fn has_motion() bool {
+    fp := sym(&"nexus_mobile_has_motion")
+    if ffi.is_null(fp) { << false }
+    unsafe { << c_mn_i32_0(fp) != i32(0) }
+}
+
+pub fn haptic(kind int) {
+    fp := sym(&"nexus_mobile_haptic")
+    if ffi.is_null(fp) { << }
+    unsafe { c_mn_v_i32(fp, i32(kind)) }
+}
+
+pub fn motion_set_enabled(on bool) {
+    fp := sym(&"nexus_mobile_motion_set_enabled")
+    if ffi.is_null(fp) { << }
+    $v := i32(0)
+    if on { v = i32(1) }
+    unsafe { c_mn_v_i32(fp, v) }
+}
+
+pub fn motion_recenter() {
+    fp := sym(&"nexus_mobile_motion_recenter")
+    if ffi.is_null(fp) { << }
+    unsafe { c_mn_v_0(fp) }
+}
+
+pub fn motion_read() MotionSample {
+    fp := sym(&"nexus_mobile_motion_read")
+    if ffi.is_null(fp) {
+        << MotionSample{parallax_yaw: 0.0, parallax_pitch: 0.0, light_shift_x: 0.0, light_shift_y: 0.0, gravity_x: 0.0, gravity_y: 0.0, valid: false}
+    }
+    unsafe {
+        buf := ffi.calloc(48)
+        if ffi.is_null(buf) {
+            << MotionSample{parallax_yaw: 0.0, parallax_pitch: 0.0, light_shift_x: 0.0, light_shift_y: 0.0, gravity_x: 0.0, gravity_y: 0.0, valid: false}
+        }
+        ok := c_mn_i32_p(fp, buf) != i32(0)
+        res := MotionSample{
+            parallax_yaw: ffi.read_f64(buf, 0),
+            parallax_pitch: ffi.read_f64(buf, 8),
+            light_shift_x: ffi.read_f64(buf, 16),
+            light_shift_y: ffi.read_f64(buf, 24),
+            gravity_x: ffi.read_f64(buf, 32),
+            gravity_y: ffi.read_f64(buf, 40),
+            valid: ok
+        }
+        ffi.free(buf)
+        << res
+    }
+}
+
+pub fn storage_get(key &string) string {
+    fp := sym(&"nexus_mobile_storage_get")
+    if ffi.is_null(fp) { << "" }
+    unsafe {
+        ck := ffi.cstring(key)
+        buf := ffi.calloc(8193)
+        if ffi.is_null(ck) || ffi.is_null(buf) {
+            if !ffi.is_null(ck) { ffi.free(ck) }
+            if !ffi.is_null(buf) { ffi.free(buf) }
+            << ""
+        }
+        n := int(c_mn_i32_ppi(fp, ck, buf, i32(8192)))
+        $out := ""
+        if n > 0 { out = ffi.string_from(buf) }
+        ffi.free(buf)
+        ffi.free(ck)
+        << out
+    }
+}
+
+pub fn storage_set(key &string, val &string) {
+    fp := sym(&"nexus_mobile_storage_set")
+    if ffi.is_null(fp) { << }
+    unsafe {
+        ck := ffi.cstring(key)
+        cv := ffi.cstring(val)
+        if !ffi.is_null(ck) && !ffi.is_null(cv) {
+            c_mn_v_pp(fp, ck, cv)
+        }
+        if !ffi.is_null(ck) { ffi.free(ck) }
+        if !ffi.is_null(cv) { ffi.free(cv) }
+    }
+}
+
+pub fn cloud_save(val &string) {
+    fp := sym(&"nexus_mobile_cloud_save")
+    if ffi.is_null(fp) { << }
+    unsafe {
+        cv := ffi.cstring(val)
+        if !ffi.is_null(cv) {
+            c_mn_v_p(fp, cv)
+            ffi.free(cv)
+        }
+    }
+}
+
+pub fn cloud_load() string {
+    fp := sym(&"nexus_mobile_cloud_load")
+    if ffi.is_null(fp) { << "" }
+    unsafe {
+        buf := ffi.calloc(8193)
+        if ffi.is_null(buf) { << "" }
+        n := int(c_mn_i32_pi(fp, buf, i32(8192)))
+        $out := ""
+        if n > 0 { out = ffi.string_from(buf) }
+        ffi.free(buf)
+        << out
+    }
+}
+
+pub fn iap_is_unlocked() bool {
+    fp := sym(&"nexus_mobile_iap_is_unlocked")
+    if ffi.is_null(fp) { << false }
+    unsafe { << c_mn_i32_0(fp) != i32(0) }
+}
+
+pub fn iap_price() string {
+    fp := sym(&"nexus_mobile_iap_price")
+    if ffi.is_null(fp) { << "" }
+    unsafe {
+        buf := ffi.calloc(128)
+        if ffi.is_null(buf) { << "" }
+        n := int(c_mn_i32_pi(fp, buf, i32(128)))
+        $out := ""
+        if n > 0 { out = ffi.string_from(buf) }
+        ffi.free(buf)
+        << out
+    }
+}
+
+pub fn iap_purchase() {
+    fp := sym(&"nexus_mobile_iap_purchase")
+    if ffi.is_null(fp) { << }
+    unsafe { c_mn_v_0(fp) }
+}
+
+pub fn iap_restore() {
+    fp := sym(&"nexus_mobile_iap_restore")
+    if ffi.is_null(fp) { << }
+    unsafe { c_mn_v_0(fp) }
+}
+
+pub fn iap_poll_status() int {
+    fp := sym(&"nexus_mobile_iap_poll_status")
+    if ffi.is_null(fp) { << IAP_IDLE }
+    unsafe { << int(c_mn_i32_0(fp)) }
+}
+
+pub fn unlock_achievement(id &string) {
+    fp := sym(&"nexus_mobile_games_unlock_achievement")
+    if ffi.is_null(fp) { << }
+    unsafe {
+        cid := ffi.cstring(id)
+        if !ffi.is_null(cid) {
+            c_mn_v_p(fp, cid)
+            ffi.free(cid)
+        }
+    }
+}
+
+pub fn show_achievements() {
+    fp := sym(&"nexus_mobile_games_show_achievements")
+    if ffi.is_null(fp) { << }
+    unsafe { c_mn_v_0(fp) }
+}
+
+pub fn share_rgba(rgba &[]u8, w int, h int, title &string) {
+    fp := sym(&"nexus_mobile_share_rgba")
+    if ffi.is_null(fp) || w <= 0 || h <= 0 || rgba.len < w * h * 4 { << }
+    unsafe {
+        ct := ffi.cstring(title)
+        if !ffi.is_null(ct) {
+            c_mn_v_piip(fp, ffi.bytes_ptr(rgba), i32(w), i32(h), ct)
+            ffi.free(ct)
+        }
+    }
+}
+
+pub fn update_check() {
+    fp := sym(&"nexus_mobile_update_check")
+    if ffi.is_null(fp) { << }
+    unsafe { c_mn_v_0(fp) }
+}
+
+pub fn update_status() int {
+    fp := sym(&"nexus_mobile_update_status")
+    if ffi.is_null(fp) { << UPDATE_IDLE }
+    unsafe { << int(c_mn_i32_0(fp)) }
+}
+
+pub fn update_available_version() string {
+    fp := sym(&"nexus_mobile_update_version")
+    if ffi.is_null(fp) { << "" }
+    unsafe {
+        buf := ffi.calloc(128)
+        if ffi.is_null(buf) { << "" }
+        n := int(c_mn_i32_pi(fp, buf, i32(128)))
+        $out := ""
+        if n > 0 { out = ffi.string_from(buf) }
+        ffi.free(buf)
+        << out
+    }
+}
+
+pub fn update_open_store() {
+    fp := sym(&"nexus_mobile_update_open_store")
+    if ffi.is_null(fp) { << }
+    unsafe { c_mn_v_0(fp) }
+}
+
+fn parse_version_parts(raw &string) []int {
+    $parts := []int{}
+    $i := 0
+    n := raw.len
+    if i < n && (raw[i] == 118 || raw[i] == 86) { // 'v' or 'V'
+        i += 1
+    }
+    $val := 0
+    $has_digit := false
+    while i < n {
+        c := raw[i]
+        if c >= 48 && c <= 57 {
+            val = val * 10 + (c - 48)
+            has_digit = true
+            i += 1
+        } else if c == 46 { // '.'
+            if !has_digit { <- }
+            parts.push(val)
+            val = 0
+            has_digit = false
+            i += 1
+        } else {
+            <-
+        }
+    }
+    if has_digit {
+        parts.push(val)
+    }
+    << parts
+}
+
+pub fn is_newer_version(remote &string, local &string) bool {
+    r := parse_version_parts(remote)
+    if r.len == 0 { << false }
+    l := parse_version_parts(local)
+    $max_len := r.len
+    if l.len > max_len { max_len = l.len }
+    for i in 0:max_len {
+        $rv := 0
+        if i < r.len { rv = r[i] }
+        $lv := 0
+        if i < l.len { lv = l[i] }
+        if rv > lv { << true }
+        if rv < lv { << false }
+    }
+    << false
+}
+
+pub fn is_newer_store_release(remote &string, local_ver &string, local_build int) bool {
+    if remote.len >= 2 && remote[0] == 35 { // '#' Android Play Core versionCode
+        $code := 0
+        $has_digit := false
+        for i in 1:remote.len {
+            c := remote[i]
+            if c >= 48 && c <= 57 {
+                code = code * 10 + (c - 48)
+                has_digit = true
+            } else {
+                << false
+            }
+        }
+        << has_digit && code > local_build
+    }
+    << is_newer_version(remote, local_ver)
+}
+
+pub fn font_measure(text &string, size_px f64, weight int) FontMetrics {
+    fp := sym(&"nexus_font_measure")
+    if ffi.is_null(fp) || text.len == 0 {
+        << FontMetrics{width: 0.0, height: 0.0, ok: false}
+    }
+    unsafe {
+        cs := ffi.cstring(text)
+        ow := ffi.calloc(4)
+        oh := ffi.calloc(4)
+        if ffi.is_null(cs) || ffi.is_null(ow) || ffi.is_null(oh) {
+            if !ffi.is_null(cs) { ffi.free(cs) }
+            if !ffi.is_null(ow) { ffi.free(ow) }
+            if !ffi.is_null(oh) { ffi.free(oh) }
+            << FontMetrics{width: 0.0, height: 0.0, ok: false}
+        }
+        ok := c_mn_font_meas(fp, cs, f32(size_px), i32(weight), ow, oh) != i32(0)
+        res := FontMetrics{width: f64(ffi.read_f32(ow, 0)), height: f64(ffi.read_f32(oh, 0)), ok: ok}
+        ffi.free(ow)
+        ffi.free(oh)
+        ffi.free(cs)
+        << res
+    }
+}
+
+pub fn font_rasterize(text &string, size_px f64, weight int, max_w int, max_h int) RasterGlyphs {
+    fp := sym(&"nexus_font_rasterize")
+    if ffi.is_null(fp) || text.len == 0 || max_w <= 0 || max_h <= 0 || max_w > 4096 || max_h > 4096 {
+        << RasterGlyphs{width: 0, height: 0, rgba: []u8{}, ok: false}
+    }
+    byte_cap := max_w * max_h * 4
+    unsafe {
+        cs := ffi.cstring(text)
+        buf := ffi.calloc(byte_cap)
+        ow := ffi.calloc(4)
+        oh := ffi.calloc(4)
+        if ffi.is_null(cs) || ffi.is_null(buf) || ffi.is_null(ow) || ffi.is_null(oh) {
+            if !ffi.is_null(cs) { ffi.free(cs) }
+            if !ffi.is_null(buf) { ffi.free(buf) }
+            if !ffi.is_null(ow) { ffi.free(ow) }
+            if !ffi.is_null(oh) { ffi.free(oh) }
+            << RasterGlyphs{width: 0, height: 0, rgba: []u8{}, ok: false}
+        }
+        ok := c_mn_font_rast(fp, cs, f32(size_px), i32(weight), i32(max_w), i32(max_h), buf, ow, oh) != i32(0)
+        rw := int(ffi.read_i32(ow, 0))
+        rh := int(ffi.read_i32(oh, 0))
+        $pixels := []u8{}
+        $valid := ok && rw > 0 && rh > 0 && rw <= max_w && rh <= max_h
+        if valid {
+            nbytes := rw * rh * 4
+            pixels.resize_zero(nbytes)
+            ffi.copy_bytes_from($&pixels, 0, buf, nbytes)
+        }
+        ffi.free(ow)
+        ffi.free(oh)
+        ffi.free(buf)
+        ffi.free(cs)
+        << RasterGlyphs{width: rw, height: rh, rgba: pixels, ok: valid}
+    }
+}

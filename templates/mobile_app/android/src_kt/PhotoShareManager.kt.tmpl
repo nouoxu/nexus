@@ -1,0 +1,80 @@
+package __ANDROID_APP_ID__
+
+import android.app.Activity
+import android.content.ContentValues
+import android.content.Intent
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Base64
+import androidx.core.content.FileProvider
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+
+class PhotoShareManager(
+    private val activity: Activity,
+    private val appName: String
+) {
+    fun savePhoto(pngBase64: String): JSONObject {
+        val bytes = decodePng(pngBase64)
+            ?: return JSONObject().put("ok", false).put("error", "invalid_image")
+        return try {
+            val fileName = "${appName}_${System.currentTimeMillis()}.png"
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/$appName")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+            }
+            val uri = activity.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: return JSONObject().put("ok", false).put("error", "media_store_insert_failed")
+            activity.contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(bytes)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                activity.contentResolver.update(uri, values, null, null)
+            }
+            JSONObject().put("ok", true)
+        } catch (err: Exception) {
+            JSONObject().put("ok", false).put("error", err.message ?: "save_failed")
+        }
+    }
+
+    fun sharePhoto(pngBase64: String, caption: String): JSONObject {
+        val bytes = decodePng(pngBase64)
+            ?: return JSONObject().put("ok", false).put("error", "invalid_image")
+        return try {
+            val sharedDir = File(activity.cacheDir, "shared").apply { mkdirs() }
+            val outFile = File(sharedDir, "${appName.lowercase()}_snapshot.png")
+            FileOutputStream(outFile).use { it.write(bytes) }
+            val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", outFile)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                if (caption.isNotEmpty()) putExtra(Intent.EXTRA_TEXT, caption)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            activity.runOnUiThread {
+                activity.startActivity(Intent.createChooser(intent, caption.ifEmpty { appName }))
+            }
+            JSONObject().put("ok", true)
+        } catch (err: Exception) {
+            JSONObject().put("ok", false).put("error", err.message ?: "share_failed")
+        }
+    }
+
+    private fun decodePng(raw: String): ByteArray? {
+        val idx = raw.indexOf("base64,")
+        val body = if (idx >= 0) raw.substring(idx + 7) else raw
+        return try {
+            Base64.decode(body, Base64.DEFAULT)
+        } catch (_: Exception) {
+            null
+        }
+    }
+}

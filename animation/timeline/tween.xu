@@ -4,6 +4,7 @@ fm #"github.com/xulang-org/nexus/foundation/math"
 #errors
 #math
 
+pub const MAX_TWEENS = 4096
 pub const TWEEN_SCALAR = 0
 pub const TWEEN_VEC2 = 1
 pub const TWEEN_VEC3 = 2
@@ -52,10 +53,12 @@ struct TweenSlot {
 pub struct TweenManager {
     slots []TweenSlot
     free_ids []int
+    completed_ids []int
+    completed_head int
 }
 
 pub fn new_tween_manager() TweenManager {
-    << TweenManager{slots: []TweenSlot{}, free_ids: []int{}}
+    << TweenManager{slots: []TweenSlot{}, free_ids: []int{}, completed_ids: []int{}, completed_head: 0}
 }
 
 fn alloc_tween(m $&TweenManager, slot TweenSlot) TweenHandle {
@@ -63,6 +66,7 @@ fn alloc_tween(m $&TweenManager, slot TweenSlot) TweenHandle {
         last := m.free_ids.len - 1
         id := m.free_ids[last]
         $nf := []int{}
+        nf.reserve(last)
         for i in 0:last { nf.push(m.free_ids[i]) }
         m.free_ids = nf
         gen := m.slots[id].generation
@@ -70,13 +74,39 @@ fn alloc_tween(m $&TweenManager, slot TweenSlot) TweenHandle {
         s.generation = gen
         m.slots[id] = s
         << TweenHandle{id: id, generation: gen}
-    } else {
+    }
+    if m.slots.len < MAX_TWEENS {
         id := m.slots.len
         $s := slot
         s.generation = 1
         m.slots.push(s)
         << TweenHandle{id: id, generation: 1}
     }
+    while m.completed_head < m.completed_ids.len {
+        cid := m.completed_ids[m.completed_head]
+        m.completed_head += 1
+        if m.completed_head > 64 && m.completed_head * 2 >= m.completed_ids.len {
+            $nc := []int{}
+            nc.reserve(m.completed_ids.len - m.completed_head)
+            for i in m.completed_head:m.completed_ids.len {
+                nc.push(m.completed_ids[i])
+            }
+            m.completed_ids = nc
+            m.completed_head = 0
+        }
+        if cid >= 0 && cid < m.slots.len && !m.slots[cid].alive {
+            gen := m.slots[cid].generation
+            $s := slot
+            s.generation = gen
+            m.slots[cid] = s
+            << TweenHandle{id: cid, generation: gen}
+        }
+    }
+    id := m.slots.len
+    $s := slot
+    s.generation = 1
+    m.slots.push(s)
+    << TweenHandle{id: id, generation: 1}
 }
 
 pub fn (m $&TweenManager) tween_scalar(from f64, to f64, duration f64, ease_kind int, tag string) TweenHandle {
@@ -300,7 +330,7 @@ pub fn (m $&TweenManager) step(scaled_dt f64, unscaled_dt f64) []TweenValue {
             m.slots[i].alive = false
             m.slots[i].completed = true
             m.slots[i].generation = m.slots[i].generation + 1
-            m.free_ids.push(i)
+            m.completed_ids.push(i)
         }
     }
     << completed

@@ -6,6 +6,7 @@ mdl #"github.com/xulang-org/nexus/modeling"
 proj #"github.com/xulang-org/nexus/integration/project"
 rm #"github.com/xulang-org/nexus/resources/modeling"
 snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+xuhead #"github.com/xulang-org/nexus/formats/xuhead"
 #encoding/json
 #errors
 #math
@@ -39,53 +40,8 @@ fn safe_string(doc &json.Doc, node int) string {
     }
 }
 
-fn serialize_json_node(doc &json.Doc, node int, out $&strings.ByteBuilder) {
-    if doc.is_null(node) {
-        out.write_str("null")
-        <<
-    }
-    if doc.is_bool(node) {
-        if safe_bool(doc, node) { out.write_str("true") } else { out.write_str("false") }
-        <<
-    }
-    if doc.is_number(node) {
-        out.write_str(doc.text(node))
-        <<
-    }
-    if doc.is_string(node) {
-        s := safe_string(doc, node)
-        out.write_str(json.quote(&s))
-        <<
-    }
-    if doc.is_list(node) {
-        out.write_str("[")
-        for i in 0:doc.count(node) {
-            if i > 0 { out.write_str(",") }
-            serialize_json_node(doc, doc.at(node, i), out)
-        }
-        out.write_str("]")
-        <<
-    }
-    if doc.is_dict(node) {
-        out.write_str("{")
-        for i in 0:doc.count(node) {
-            if i > 0 { out.write_str(",") }
-            child := doc.at(node, i)
-            ck := doc.key(child)
-            out.write_str(json.quote(&ck))
-            out.write_str(":")
-            serialize_json_node(doc, child, out)
-        }
-        out.write_str("}")
-        <<
-    }
-    out.write_str("null")
-}
-
 fn node_to_json(doc &json.Doc, node int) string {
-    $b := strings.new_byte_builder(256)
-    serialize_json_node(doc, node, $&b)
-    << b.to_string()
+    << doc.encode(node)
 }
 
 pub fn list_tools_json() string {
@@ -108,7 +64,10 @@ pub fn list_tools_json() string {
         "{\"name\":\"solid.eval\",\"description\":\"Evaluate a .xupipe script (inline or file) at frame time_t, audit 2-manifold watertightness/genus/volume per part, export lights+camera GLB 2.0 / binary STL / OBJ, and render an AgX-tonemapped multi-core SAH-BVH path-traced PNG.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"script\":{\"type\":\"string\"},\"pipe_path\":{\"type\":\"string\"},\"time_t\":{\"type\":\"number\"},\"out_glb_path\":{\"type\":\"string\"},\"out_stl_path\":{\"type\":\"string\"},\"out_obj_path\":{\"type\":\"string\"},\"out_png_path\":{\"type\":\"string\"}}}}," +
         "{\"name\":\"solid.audit\",\"description\":\"Audit 2-manifold watertightness, kissing non-manifold edges/vertices, floating shell count, Euler characteristic, genus, signed volume, and actionable hints on a .xupipe, .glb, .stl, or .obj file.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\"},\"time_t\":{\"type\":\"number\"}},\"required\":[\"path\"]}}," +
         "{\"name\":\"character.attach_prop\",\"description\":\"Build and manifold-audit a .xupipe hard-surface prop, skin it rigidly to any named or indexed joint (0..126) on a .xuhuman 127-joint character, and export a unified 127-joint skinned GLB 2.0.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"xuhuman_path\":{\"type\":\"string\"},\"script\":{\"type\":\"string\"},\"pipe_path\":{\"type\":\"string\"},\"time_t\":{\"type\":\"number\"},\"joint\":{\"type\":\"string\"},\"offset\":{\"type\":\"array\"},\"rotation_deg\":{\"type\":\"array\"},\"scale\":{\"type\":\"number\"},\"out_glb_path\":{\"type\":\"string\"},\"neutral_pose\":{\"type\":\"boolean\"}},\"required\":[\"xuhuman_path\",\"out_glb_path\"]}}," +
-        "{\"name\":\"scene.render\",\"description\":\"Render an entire .xuscene 3D world (EditableMeshAttachment, CsgTreeAttachment, GLB Surface primitives, MaterialOverrideAttachment, EnvironmentAttachment, LightAttachment, and camera nodes) to an AgX-tonemapped multi-core SAH-BVH path-traced (with A-Trous denoiser) or fast soft-HDR raster PNG.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"scene_path\":{\"type\":\"string\"},\"project_path\":{\"type\":\"string\"},\"out_png_path\":{\"type\":\"string\"},\"mode\":{\"type\":\"string\"},\"tonemap\":{\"type\":\"string\"},\"width\":{\"type\":\"integer\"},\"height\":{\"type\":\"integer\"},\"spp\":{\"type\":\"integer\"},\"bounces\":{\"type\":\"integer\"},\"denoise\":{\"type\":\"boolean\"},\"exposure\":{\"type\":\"number\"},\"eye\":{\"type\":\"array\"},\"target\":{\"type\":\"array\"},\"fov_deg\":{\"type\":\"number\"}},\"required\":[\"scene_path\",\"out_png_path\"]}}" +
+        "{\"name\":\"scene.render\",\"description\":\"Render an entire .xuscene 3D world (EditableMeshAttachment, CsgTreeAttachment, GLB Surface primitives, MaterialOverrideAttachment, EnvironmentAttachment, LightAttachment, and camera nodes) to an AgX-tonemapped multi-core SAH-BVH path-traced (with A-Trous denoiser) or fast soft-HDR raster PNG.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"scene_path\":{\"type\":\"string\"},\"project_path\":{\"type\":\"string\"},\"out_png_path\":{\"type\":\"string\"},\"mode\":{\"type\":\"string\"},\"tonemap\":{\"type\":\"string\"},\"width\":{\"type\":\"integer\"},\"height\":{\"type\":\"integer\"},\"spp\":{\"type\":\"integer\"},\"bounces\":{\"type\":\"integer\"},\"denoise\":{\"type\":\"boolean\"},\"exposure\":{\"type\":\"number\"},\"eye\":{\"type\":\"array\"},\"target\":{\"type\":\"array\"},\"fov_deg\":{\"type\":\"number\"}},\"required\":[\"scene_path\",\"out_png_path\"]}}," +
+        "{\"name\":\"xuhead.studio\",\"description\":\"Inspect or build native/studio .xuhead parametric anatomical head models, map between OpenXR 68 (XR_ANDROID_face_tracking) and ARKit 52 blendshape weights, render single soft-HDR portrait frames, or export a rigged GLB 2.0/OBJ/JSON/portrait bundle.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"action\":{\"type\":\"string\"},\"xuhead_path\":{\"type\":\"string\"},\"out_xuhead_path\":{\"type\":\"string\"},\"out_png_path\":{\"type\":\"string\"},\"params_json_path\":{\"type\":\"string\"},\"out_dir\":{\"type\":\"string\"},\"panel_size\":{\"type\":\"integer\"},\"head_yaw_deg\":{\"type\":\"number\"},\"head_pitch_deg\":{\"type\":\"number\"},\"openxr_weights\":{\"type\":\"array\"},\"arkit_weights\":{\"type\":\"array\"}},\"required\":[\"action\"]}}," +
+        "{\"name\":\"material.parity\",\"description\":\"Run cross-pipeline material & lighting parity gate across CPU Soft-HDR, CPU SAH-BVH Path Tracer, WebGL NX3D v1, and optional hardware GPU PBR.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"suite\":{\"type\":\"boolean\"},\"name\":{\"type\":\"string\"},\"base_color\":{\"type\":\"array\"},\"metallic\":{\"type\":\"number\"},\"roughness\":{\"type\":\"number\"},\"emission\":{\"type\":\"array\"},\"try_gpu\":{\"type\":\"boolean\"}}}}," +
+        "{\"name\":\"script.inspect\",\"description\":\"Inspect a compiled .xubc XuScript module (metadata, fields, vectors, signals, functions, optional disassembly) and optionally execute one debugged tick with line breakpoint or field watchpoint.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"xubc_path\":{\"type\":\"string\"},\"disassemble\":{\"type\":\"boolean\"},\"run_tick\":{\"type\":\"boolean\"},\"delta\":{\"type\":\"number\"},\"axis\":{\"type\":\"number\"},\"bp_line\":{\"type\":\"integer\"},\"watch_field\":{\"type\":\"string\"}},\"required\":[\"xubc_path\"]}}" +
         "]"
 }
 
@@ -585,5 +544,267 @@ pub fn call_tool(name &string, doc &json.Doc, args_node int) string {
         << rep.to_json()
     }
 
+    if *name == "material.parity" {
+        $try_gpu := false
+        if args_node >= 0 && doc.has(args_node, "try_gpu") {
+            try_gpu = doc.as_bool(doc.get(args_node, "try_gpu")) >>>
+        }
+        $run_suite := true
+        if args_node >= 0 && doc.has(args_node, "suite") {
+            run_suite = doc.as_bool(doc.get(args_node, "suite")) >>>
+        } else if args_node >= 0 && doc.has(args_node, "base_color") {
+            run_suite = false
+        }
+        if run_suite {
+            rep := agent.run_render_parity_suite(try_gpu) >>>
+            << agent.encode_parity_suite_json(&rep)
+        }
+        $nm := "custom"
+        if args_node >= 0 && doc.has(args_node, "name") {
+            nm = doc.as_string(doc.get(args_node, "name")) >>>
+        }
+        bc := mcp_read_vec3(doc, args_node, "base_color", fm.vec3(0.5, 0.5, 0.5)) >>>
+        $met := 0.0
+        if args_node >= 0 && doc.has(args_node, "metallic") { met = doc.as_f64(doc.get(args_node, "metallic")) >>> }
+        $rough := 0.5
+        if args_node >= 0 && doc.has(args_node, "roughness") { rough = doc.as_f64(doc.get(args_node, "roughness")) >>> }
+        em := mcp_read_vec3(doc, args_node, "emission", fm.vec3(0.0, 0.0, 0.0)) >>>
+        mrep := agent.evaluate_material_parity(nm, bc, met, rough, em, try_gpu) >>>
+        << agent.encode_material_parity_json(&mrep)
+    }
+
+    if *name == "script.inspect" {
+        if args_node < 0 || !doc.has(args_node, "xubc_path") {
+            >> errors.new("script.inspect requires 'xubc_path'")
+        }
+        xp := doc.as_string(doc.get(args_node, "xubc_path")) >>>
+        $disasm := false
+        if doc.has(args_node, "disassemble") { disasm = doc.as_bool(doc.get(args_node, "disassemble")) >>> }
+        $run_tick := false
+        if doc.has(args_node, "run_tick") { run_tick = doc.as_bool(doc.get(args_node, "run_tick")) >>> }
+        $dt := 1.0 / 60.0
+        if doc.has(args_node, "delta") { dt = doc.as_f64(doc.get(args_node, "delta")) >>> }
+        $ax := 0.0
+        if doc.has(args_node, "axis") { ax = doc.as_f64(doc.get(args_node, "axis")) >>> }
+        $bp_line := 0
+        if doc.has(args_node, "bp_line") { bp_line = doc.as_int(doc.get(args_node, "bp_line")) >>> }
+        $wf := ""
+        if doc.has(args_node, "watch_field") { wf = doc.as_string(doc.get(args_node, "watch_field")) >>> }
+        << agent.inspect_xubc_module_json(xp, disasm, run_tick, dt, ax, bp_line, wf) >>>
+    }
+
+    if *name == "xuhead.studio" {
+        << handle_xuhead_studio_tool(doc, args_node) >>>
+    }
+
     >> errors.new("unknown MCP tool: " + *name)
+}
+
+fn fmt_xuhead_f4(v f64) string {
+    << strconv.format_float(math.round(v * 10000.0) / 10000.0, 102, 4) >>> (err) {
+        _ := err
+        << "0.0"
+    }
+}
+
+fn handle_xuhead_studio_tool(doc &json.Doc, args_node int) string {
+    if args_node < 0 || !doc.has(args_node, "action") {
+        >> errors.new("xuhead.studio requires 'action'")
+    }
+    action := doc.as_string(doc.get(args_node, "action")) >>>
+    if action == "map_openxr_arkit" {
+        if doc.has(args_node, "openxr_weights") {
+            arr := doc.get(args_node, "openxr_weights")
+            if !doc.is_list(arr) || doc.count(arr) != rm.OPENXR_FACE_PARAM_COUNT {
+                >> errors.new("xuhead.studio map_openxr_arkit: openxr_weights must have 68 floats")
+            }
+            $oxr := []f64{}
+            for i in 0:rm.OPENXR_FACE_PARAM_COUNT {
+                oxr.push(doc.as_f64(doc.at(arr, i)) >>>)
+            }
+            arkit := rm.openxr68_to_arkit52(&oxr) >>>
+            names := rm.arkit_expression_names()
+            $sb := strings.new_byte_builder(512)
+            sb.write_str("{\"direction\":\"openxr68_to_arkit52\",\"count\":" + str(arkit.len) + ",\"arkit_weights\":[")
+            for i in 0:arkit.len {
+                if i > 0 { sb.write_str(",") }
+                s := strconv.format_float(math.round(arkit[i] * 1000000.0) / 1000000.0, 102, 6) >>> (err) {
+                    _ := err
+                    << "0.0"
+                }
+                sb.write_str(s)
+            }
+            sb.write_str("],\"names\":[")
+            for i in 0:names.len {
+                if i > 0 { sb.write_str(",") }
+                nm := names[i] + ""
+                sb.write_str(json.quote(&nm))
+            }
+            sb.write_str("]}")
+            << sb.to_string()
+        }
+        if doc.has(args_node, "arkit_weights") {
+            arr := doc.get(args_node, "arkit_weights")
+            if !doc.is_list(arr) || doc.count(arr) != rm.EXPR_PARAM_COUNT {
+                >> errors.new("xuhead.studio map_openxr_arkit: arkit_weights must have 52 floats")
+            }
+            $arkit := []f64{}
+            for i in 0:rm.EXPR_PARAM_COUNT {
+                arkit.push(doc.as_f64(doc.at(arr, i)) >>>)
+            }
+            oxr := rm.arkit52_to_openxr68(&arkit) >>>
+            names := rm.openxr_expression_names()
+            $sb := strings.new_byte_builder(1024)
+            sb.write_str("{\"direction\":\"arkit52_to_openxr68\",\"count\":" + str(oxr.len) + ",\"openxr_weights\":[")
+            for i in 0:oxr.len {
+                if i > 0 { sb.write_str(",") }
+                s := strconv.format_float(math.round(oxr[i] * 1000000.0) / 1000000.0, 102, 6) >>> (err) {
+                    _ := err
+                    << "0.0"
+                }
+                sb.write_str(s)
+            }
+            sb.write_str("],\"names\":[")
+            for i in 0:names.len {
+                if i > 0 { sb.write_str(",") }
+                nm := names[i] + ""
+                sb.write_str(json.quote(&nm))
+            }
+            sb.write_str("]}")
+            << sb.to_string()
+        }
+        >> errors.new("xuhead.studio map_openxr_arkit requires 'openxr_weights' or 'arkit_weights'")
+    }
+
+    if action == "build_studio" {
+        if !doc.has(args_node, "out_xuhead_path") {
+            >> errors.new("xuhead.studio build_studio requires 'out_xuhead_path'")
+        }
+        out_xh := doc.as_string(doc.get(args_node, "out_xuhead_path")) >>>
+        smodel := xuhead.build_studio_xuhead_template()
+        nbytes := agent.save_xuhead_model_file(out_xh + "", &smodel) >>>
+        xp_q := out_xh + ""
+        << "{\"path\":" + json.quote(&xp_q) +
+            ",\"bytes\":" + str(nbytes) +
+            ",\"vertex_count\":" + str(smodel.header.vertex_count) +
+            ",\"triangle_count\":" + str(smodel.header.triangle_count) +
+            ",\"joint_count\":" + str(smodel.header.joint_count) +
+            ",\"identity_dim\":" + str(smodel.header.identity_dim) +
+            ",\"expression_dim\":" + str(smodel.header.expression_dim) + "}"
+    }
+
+    $xuhead_path := ""
+    if doc.has(args_node, "xuhead_path") {
+        xuhead_path = doc.as_string(doc.get(args_node, "xuhead_path")) >>>
+    }
+    $model := xuhead.build_native_xuhead_template()
+    if xuhead_path == "studio" {
+        model = xuhead.build_studio_xuhead_template()
+    } else if xuhead_path.len > 0 && xuhead_path != "native" {
+        model = agent.load_xuhead_model_file(xuhead_path) >>>
+    }
+
+    if action == "inspect" {
+        rc := model.region_vertex_counts()
+        $oxr_dir_s := "false"
+        if model.header.is_openxr68_direct() { oxr_dir_s = "true" }
+        $sb := strings.new_byte_builder(256)
+        sb.write_str("{\"version\":" + str(model.header.version) +
+            ",\"flags\":" + str(model.header.flags) +
+            ",\"openxr68_direct\":" + oxr_dir_s +
+            ",\"vertex_count\":" + str(model.header.vertex_count) +
+            ",\"triangle_count\":" + str(model.header.triangle_count) +
+            ",\"identity_dim\":" + str(model.header.identity_dim) +
+            ",\"expression_dim\":" + str(model.header.expression_dim) +
+            ",\"joint_count\":" + str(model.header.joint_count) +
+            ",\"region_vertex_counts\":[")
+        for i in 0:rc.len {
+            if i > 0 { sb.write_str(",") }
+            sb.write_str(str(rc[i]))
+        }
+        sb.write_str("]}")
+        << sb.to_string()
+    }
+
+    if action == "render_frame" {
+        if !doc.has(args_node, "out_png_path") {
+            >> errors.new("xuhead.studio render_frame requires 'out_png_path'")
+        }
+        out_png := doc.as_string(doc.get(args_node, "out_png_path")) >>>
+        $panel_size := 256
+        if doc.has(args_node, "panel_size") {
+            panel_size = doc.as_int(doc.get(args_node, "panel_size")) >>>
+        }
+        $params := rm.new_xuhead_params(model.header.identity_dim, model.header.expression_dim, model.header.joint_count)
+        if doc.has(args_node, "params_json_path") {
+            pp := doc.as_string(doc.get(args_node, "params_json_path")) >>>
+            raw := snapshot.read(pp, rm.MAX_XUHEAD_PARAMS_JSON_BYTES) >>>
+            params = rm.decode_xuhead_params_json(&raw) >>>
+        }
+        if doc.has(args_node, "openxr_weights") {
+            arr := doc.get(args_node, "openxr_weights")
+            if !doc.is_list(arr) || doc.count(arr) != rm.OPENXR_FACE_PARAM_COUNT {
+                >> errors.new("xuhead.studio render_frame: openxr_weights must have 68 floats")
+            }
+            $oxr := []f64{}
+            for i in 0:rm.OPENXR_FACE_PARAM_COUNT {
+                oxr.push(doc.as_f64(doc.at(arr, i)) >>>)
+            }
+            params.openxr_weights = oxr
+        }
+        d2r := math.pi() / 180.0
+        if doc.has(args_node, "head_yaw_deg") && model.header.joint_count > xuhead.XUHEAD_JOINT_HEAD {
+            yv := doc.as_f64(doc.get(args_node, "head_yaw_deg")) >>>
+            cur_r := params.joint_rotations[xuhead.XUHEAD_JOINT_HEAD]
+            params.joint_rotations[xuhead.XUHEAD_JOINT_HEAD] = fm.vec3(cur_r.x, yv * d2r, cur_r.z)
+        }
+        if doc.has(args_node, "head_pitch_deg") && model.header.joint_count > xuhead.XUHEAD_JOINT_HEAD {
+            pv := doc.as_f64(doc.get(args_node, "head_pitch_deg")) >>>
+            cur_r := params.joint_rotations[xuhead.XUHEAD_JOINT_HEAD]
+            params.joint_rotations[xuhead.XUHEAD_JOINT_HEAD] = fm.vec3(pv * d2r, cur_r.y, cur_r.z)
+        }
+        $any_ex := false
+        for i in 0:params.expression.len {
+            if math.abs(params.expression[i]) > 1e-9 { any_ex = true }
+        }
+        $any_oxr := false
+        for i in 0:params.openxr_weights.len {
+            if math.abs(params.openxr_weights[i]) > 1e-9 { any_oxr = true }
+        }
+        if !any_ex && any_oxr && params.openxr_weights.len == rm.OPENXR_FACE_PARAM_COUNT {
+            params.expression = mdl.openxr68_to_xuhead_expression(&model, &params.openxr_weights) >>>
+        }
+        eval := mdl.evaluate_xuhead(&model, &params) >>>
+        cap := agent.render_xuhead_portrait(&eval, panel_size, panel_size, out_png + "") >>>
+        luma_s := fmt_xuhead_f4(cap.mean_luma)
+        pq := cap.png_path + ""
+        << "{\"png_path\":" + json.quote(&pq) +
+            ",\"width\":" + str(cap.width) +
+            ",\"height\":" + str(cap.height) +
+            ",\"foreground_pixels\":" + str(cap.foreground_pixels) +
+            ",\"mean_luma\":" + luma_s +
+            ",\"vertex_count\":" + str(model.header.vertex_count) +
+            ",\"triangle_count\":" + str(model.header.triangle_count) + "}"
+    }
+
+    if action == "export" {
+        if !doc.has(args_node, "out_dir") {
+            >> errors.new("xuhead.studio export requires 'out_dir'")
+        }
+        out_dir := doc.as_string(doc.get(args_node, "out_dir")) >>>
+        $panel_size := 256
+        if doc.has(args_node, "panel_size") {
+            panel_size = doc.as_int(doc.get(args_node, "panel_size")) >>>
+        }
+        $params := rm.new_xuhead_params(model.header.identity_dim, model.header.expression_dim, model.header.joint_count)
+        if doc.has(args_node, "params_json_path") {
+            pp := doc.as_string(doc.get(args_node, "params_json_path")) >>>
+            raw := snapshot.read(pp, rm.MAX_XUHEAD_PARAMS_JSON_BYTES) >>>
+            params = rm.decode_xuhead_params_json(&raw) >>>
+        }
+        bundle := agent.export_xuhead_bundle(&model, &params, out_dir, panel_size) >>>
+        << bundle.to_json()
+    }
+
+    >> errors.new("xuhead.studio: unknown action '" + action + "'")
 }

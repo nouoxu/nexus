@@ -729,6 +729,8 @@ fn run_embed_server(config &Options) int {
     }
 
     $rem := ""
+    $rem_parts := []string{}
+    $rem_len := 0
     $running := true
     while running {
         $line := ""
@@ -749,7 +751,30 @@ fn run_embed_server(config &Options) int {
                 running = false
                 <-
             }
-            rem = rem + chunk
+            nl_in_chunk := strings.index_byte(&chunk, 10)
+            rem_len += chunk.len
+            if rem_len > 16777216 {
+                running = false
+                <-
+            }
+            if nl_in_chunk >= 0 {
+                if rem.len > 0 { rem_parts.push(rem) }
+                rem_parts.push(chunk)
+                joined := strings.join(rem_parts, "")
+                rem_parts = []string{}
+                rem_len = 0
+                jidx := strings.index_byte(&joined, 10)
+                line = strings.trim_space(&(joined[0:jidx] + ""))
+                rem = joined[jidx + 1:joined.len] + ""
+                rem_len = rem.len
+                if line.len > 0 { <- }
+                ->
+            }
+            if rem.len > 0 {
+                rem_parts.push(rem)
+                rem = ""
+            }
+            rem_parts.push(chunk)
         }
         if !running || line.len == 0 { <- }
 

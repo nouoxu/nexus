@@ -79,6 +79,27 @@ fn push_tag(out $&[]int, name string) {
     for i in 0:name.len { out.push(name[i] & 255) }
 }
 
+fn put_tag_u8(out $&[]u8, pos $&int, tag string) {
+    for i in 0:tag.len {
+        out[*pos] = u8(tag[i] & 255)
+        *pos += 1
+    }
+}
+
+fn put_u16_u8(out $&[]u8, pos $&int, v int) {
+    out[*pos] = u8(v & 255)
+    out[*pos + 1] = u8((v >> 8) & 255)
+    *pos += 2
+}
+
+fn put_u32_u8(out $&[]u8, pos $&int, v int) {
+    out[*pos] = u8(v & 255)
+    out[*pos + 1] = u8((v >> 8) & 255)
+    out[*pos + 2] = u8((v >> 16) & 255)
+    out[*pos + 3] = u8((v >> 24) & 255)
+    *pos += 4
+}
+
 // Encodes any validated mono/stereo PCM16 clip into Microsoft IMA ADPCM (0x0011, ~4:1).
 pub fn encode_ima_adpcm_wav(clip &pcm.Clip) string {
     clip.validate() >>>
@@ -100,25 +121,27 @@ pub fn encode_ima_adpcm_wav(clip &pcm.Clip) string {
     }
     avg_bps := int(math.round_to_even(f64(rate) * f64(block_align) / f64(spb)))
 
-    $bytes := []int{}
-    push_tag($&bytes, "RIFF")
-    push_u32($&bytes, total_bytes - 8)
-    push_tag($&bytes, "WAVE")
-    push_tag($&bytes, "fmt ")
-    push_u32($&bytes, 20)
-    push_u16($&bytes, ENCODING_IMA_ADPCM)
-    push_u16($&bytes, ch)
-    push_u32($&bytes, rate)
-    push_u32($&bytes, avg_bps)
-    push_u16($&bytes, block_align)
-    push_u16($&bytes, 4)
-    push_u16($&bytes, 2)
-    push_u16($&bytes, spb)
-    push_tag($&bytes, "fact")
-    push_u32($&bytes, 4)
-    push_u32($&bytes, frames)
-    push_tag($&bytes, "data")
-    push_u32($&bytes, data_bytes)
+    $buf := []u8{}
+    buf.resize_zero(total_bytes)
+    $pos := 0
+    put_tag_u8($&buf, $&pos, "RIFF")
+    put_u32_u8($&buf, $&pos, total_bytes - 8)
+    put_tag_u8($&buf, $&pos, "WAVE")
+    put_tag_u8($&buf, $&pos, "fmt ")
+    put_u32_u8($&buf, $&pos, 20)
+    put_u16_u8($&buf, $&pos, ENCODING_IMA_ADPCM)
+    put_u16_u8($&buf, $&pos, ch)
+    put_u32_u8($&buf, $&pos, rate)
+    put_u32_u8($&buf, $&pos, avg_bps)
+    put_u16_u8($&buf, $&pos, block_align)
+    put_u16_u8($&buf, $&pos, 4)
+    put_u16_u8($&buf, $&pos, 2)
+    put_u16_u8($&buf, $&pos, spb)
+    put_tag_u8($&buf, $&pos, "fact")
+    put_u32_u8($&buf, $&pos, 4)
+    put_u32_u8($&buf, $&pos, frames)
+    put_tag_u8($&buf, $&pos, "data")
+    put_u32_u8($&buf, $&pos, data_bytes)
 
     $preds := [0, 0]
     $idxs := [0, 0]
@@ -148,9 +171,11 @@ pub fn encode_ima_adpcm_wav(clip &pcm.Clip) string {
                 idxs[c] = best_idx
             }
             u16_pred := init_s & 65535
-            push_u16($&bytes, u16_pred)
-            bytes.push(idxs[c])
-            bytes.push(0)
+            put_u16_u8($&buf, $&pos, u16_pred)
+            buf[pos] = u8(idxs[c] & 255)
+            pos += 1
+            buf[pos] = u8(0)
+            pos += 1
         }
         for w in 0:words_per_channel {
             for c in 0:ch {
@@ -164,7 +189,8 @@ pub fn encode_ima_adpcm_wav(clip &pcm.Clip) string {
                     if s_idx + 1 < frames { s1 = clip.sample(s_idx + 1, c) >>> }
                     n0 := ima_step_encode(s0, $&p, $&idx)
                     n1 := ima_step_encode(s1, $&p, $&idx)
-                    bytes.push((n0 & 15) | ((n1 & 15) << 4))
+                    buf[pos] = u8((n0 & 15) | ((n1 & 15) << 4))
+                    pos += 1
                     s_idx += 2
                 }
                 preds[c] = p
@@ -172,7 +198,11 @@ pub fn encode_ima_adpcm_wav(clip &pcm.Clip) string {
             }
         }
     }
-    << string_from_bytes(bytes)
+    $out := make_string(pos)
+    for i in 0:pos {
+        out[i] = int(buf[i])
+    }
+    << out
 }
 
 // Decodes a complete Microsoft IMA ADPCM (0x0011) data chunk into interleaved PCM16 samples.

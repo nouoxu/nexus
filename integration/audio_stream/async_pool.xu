@@ -542,9 +542,24 @@ fn (pool $&AsyncAudioPool) schedule_stream(mixer &mix.Mixer, handle int) int {
     << 0
 }
 
+fn try_ingest_result(pool $&AsyncAudioPool, msg DecodeResult) string {
+    pool.ingest_result(msg) >>> (err) {
+        << err.msg()
+    }
+    << ""
+}
+
+fn try_feed_stream(mixer $&mix.Mixer, source int, samples &[]int, finished bool) string {
+    mixer.feed_stream(source, samples, finished) >>> (err) {
+        << err.msg()
+    }
+    << ""
+}
+
 // Non-blocking drain + ordered reassembly + feed + refill scheduling. Returns newly fed frames.
 pub fn (pool $&AsyncAudioPool) pump(mixer $&mix.Mixer) int {
     if pool.closed { >> errors.new("nexus async_audio: pool is closed") }
+    $first_err := ""
     $draining := true
     while draining {
         select {
@@ -553,7 +568,10 @@ pub fn (pool $&AsyncAudioPool) pump(mixer $&mix.Mixer) int {
                     pool.result_slots <- 1 {}
                     else {}
                 }
-                pool.ingest_result(msg) >>>
+                ierr := try_ingest_result(pool, msg)
+                if ierr.len > 0 && first_err.len == 0 {
+                    first_err = ierr
+                }
             }
             else {
                 draining = false
@@ -582,7 +600,13 @@ pub fn (pool $&AsyncAudioPool) pump(mixer $&mix.Mixer) int {
             chunk_frames := chunk.frames
             if chunk_frames > info.room_frames { <- }
             chunk_finished := chunk.finished
-            mixer.feed_stream(pool.streams[i].source, &chunk.samples, chunk_finished) >>>
+            ferr := try_feed_stream(mixer, pool.streams[i].source, &chunk.samples, chunk_finished)
+            if ferr.len > 0 {
+                slot_err := $&pool.streams[i]
+                slot_err.errored = true
+                if first_err.len == 0 { first_err = ferr }
+                <-
+            }
             slot := $&pool.streams[i]
             slot.pending_used[found] = false
             slot.pending_slots[found].samples = []int{}
@@ -599,6 +623,9 @@ pub fn (pool $&AsyncAudioPool) pump(mixer $&mix.Mixer) int {
             progressed = true
         }
         pool.schedule_stream(mixer, i) >>>
+    }
+    if first_err.len > 0 && newly_fed == 0 {
+        >> errors.new(first_err)
     }
     << newly_fed
 }

@@ -143,7 +143,8 @@ fn build_soft_tex_slot_pixels(width int, height int, repeat bool, pixels &[]int)
             $bands := 8
             if npix >= 1048576 && gh >= 16 { bands = 16 }
             if gh < bands { bands = gh }
-            safe_bands := soft_max_i(1, bands)
+            $safe_bands := bands
+            if safe_bands < 1 { safe_bands = 1 }
             done_ch := chan SoftTexPixelBandOut{cap: 16}
             $active := 0
             for bi in 0:bands {
@@ -1093,7 +1094,7 @@ fn (device $&Device3D) begin_discard_render_pass() int {
     }
     << 0
 }
-fn (device $&Device3D) seal() int {
+fn (device $&Device3D) submit_seal(sync bool) int {
     device.recording() >>>
     if device.sealed { << 0 }
     if !device.is_gpu() {
@@ -1106,14 +1107,22 @@ fn (device $&Device3D) seal() int {
     encoder := $&device.encoders[0]
     $fence := encoder.submit() >>>(err){ device.abandon_frame()
         >> err }
-    fence.wait() >>>(err){ _ := fence.close()
-        device.abandon_frame()
-        >> err }
+    if sync {
+        fence.wait() >>>(err){ _ := fence.close()
+            device.abandon_frame()
+            >> err }
+    }
     fence.close() >>>
     device.gpu_submits += 1
     device.frame_graph_active = false
     device.sealed = true
     << 0
+}
+fn (device $&Device3D) seal() int {
+    << device.submit_seal(true) >>>
+}
+fn (device $&Device3D) seal_async() int {
+    << device.submit_seal(false) >>>
 }
 fn (device $&Device3D) abandon_frame() {
     // Submission failure can consume the standard encoder. Preserve the first

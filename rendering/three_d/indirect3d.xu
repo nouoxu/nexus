@@ -81,7 +81,13 @@ fn hiz_allocate_mips(dev &gpu.Device, widths &[]int, heights &[]int) []gpu.Textu
             height: heights[lvl],
             levels: 1,
             usage: gpu.TEXTURE_SAMPLED | gpu.TEXTURE_COMPUTE_STORAGE_WRITE
-        }) >>>
+        }) >>> (err) {
+            for j in 0:mips.len {
+                mj := $&mips[j]
+                _ := mj.close()
+            }
+            >> err
+        }
         mips.push(tex)
     }
     << mips
@@ -175,11 +181,12 @@ pub fn (hiz $&HizPyramid3D) resize(device &Device3D, w int, h int) int {
     check_rt_vram_budget(device, mip_widths.len - hiz.mips.len, total_bytes - old_bytes,
         "nexus 3D: Hi-Z pyramid exceeds texture count or 256 MiB RT VRAM budget") >>>
 
+    next_mips := hiz_allocate_mips(dev, &mip_widths, &mip_heights) >>>
     for i in 0:hiz.mips.len {
         m := $&hiz.mips[i]
         m.close() >>>
     }
-    hiz.mips = hiz_allocate_mips(dev, &mip_widths, &mip_heights) >>>
+    hiz.mips = next_mips
     nb := sum_texture_bytes(&hiz.mips)
     nc := hiz.mips.len
     if hiz.rt_budget.len > 0 {
@@ -747,6 +754,9 @@ pub fn (scene $&IndirectScene3D) commit(device &Device3D) int {
     scene.dirty_min = scene.instances.len
     scene.dirty_max = -1
     scene.buffers = [vb, ib, inst_buf, mat_buf, cmd_buf, res_buf, id_buf]
+    for mi in 0:scene.meshes.len {
+        scene.meshes[mi].data = meshes.new_mesh_data_3d()
+    }
     scene.committed = true
     scene.instances_dirty = false
     scene.culled = false
@@ -1091,6 +1101,12 @@ pub fn (scene $&IndirectScene3D) close() int {
     scene.compute = []gpu.ComputePipeline{}
     scene.pipelines = []gpu.GraphicsPipeline{}
     scene.buffers = []gpu.Buffer{}
+    scene.meshes = []IndirectMeshEntry{}
+    scene.materials = []Material3D{}
+    scene.instances = []IndirectInstanceEntry{}
+    scene.packed_instances = []u8{}
+    scene.inst_neg_orient = []bool{}
+    scene.upload_scratch = []u8{}
     scene.committed = false
     scene.culled = false
     scene.closed = true

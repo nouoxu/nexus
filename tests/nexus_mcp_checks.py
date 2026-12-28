@@ -107,10 +107,10 @@ def main() -> int:
                 "controls.list", "controls.set", "viewport.capture_triptych",
                 "character.measurements", "fitting.critic", "character.studio",
                 "solid.spec", "solid.eval", "solid.audit", "character.attach_prop",
-                "scene.render",
+                "scene.render", "xuhead.studio", "material.parity", "script.inspect",
             ):
                 assert required in tool_names, f"missing MCP tool: {required}"
-            assert len(tool_names) == 19, tool_names
+            assert len(tool_names) == 22, tool_names
 
             res_list = send_rpc(proc, {"jsonrpc": "2.0", "id": 3, "method": "resources/list"})
             uris = {r["uri"] for r in res_list["result"]["resources"]}
@@ -151,6 +151,40 @@ def main() -> int:
                 "ref_luma": 0.65,
             })
             assert not err and len(mc["rigs"]) == 3 and len(mc["advices"]) >= 1, mc
+
+            err, mp = call_tool(proc, 80, "material.parity", {"suite": True, "try_gpu": False})
+            assert not err and mp["passed"] is True and mp["metallic_tint_ok"] is True, mp
+
+            xubc_path = Path(td) / "probe.xubc"
+            xubc_payload = json.dumps({
+                "format": 1,
+                "api": 1,
+                "profile": "xu-scalar-v1",
+                "module": "mcp_probe",
+                "class": "McpProbe",
+                "source_hash": "0" * 64,
+                "fields": [{"id": 1, "name": "acc", "default": 0.0}],
+                "signals": [],
+                "functions": [{"id": 0, "name": "tick", "kind": 1, "entry": 0, "end": 4}],
+                "registers": [1, 1, 1, 1],
+                "constants": [],
+                "code": [
+                    [4, 2, 0, 0, 5, 4],
+                    [6, 3, 2, 0, 5, 10],
+                    [5, 0, 3, 0, 5, 4],
+                    [20, 0, 3, 0, 6, 4],
+                ],
+            })
+            xubc_path.write_text("XUSCRIPT-1\n" + xubc_payload, encoding="utf-8")
+            err, si = call_tool(proc, 81, "script.inspect", {
+                "xubc_path": str(xubc_path),
+                "disassemble": True,
+                "run_tick": True,
+                "delta": 0.25,
+                "watch_field": "acc",
+            })
+            assert not err and si["module"] == "mcp_probe" and len(si["disassembly"]) == 4, si
+            assert si["pause_event"]["watch_field"] == "acc" and abs(si["pause_event"]["new_value"] - 0.25) < 1e-6, si
 
             err, play = call_tool(proc, 9, "critic.play", {
                 "scenario": {
@@ -340,6 +374,42 @@ def main() -> int:
             })
             assert not err and sren["instance_count"] == 2 and sren["bvh_nodes"] > 0 and scene_render_png.is_file(), sren
 
+            err, xh_insp = call_tool(proc, 30, "xuhead.studio", {"action": "inspect", "xuhead_path": "native"})
+            assert not err and xh_insp["version"] == 1 and xh_insp["vertex_count"] > 0 and xh_insp["joint_count"] == 4, xh_insp
+
+            oxr_w = [0.0] * 68
+            oxr_w[12] = 0.9
+            oxr_w[24] = 0.65
+            err, xh_map = call_tool(proc, 31, "xuhead.studio", {"action": "map_openxr_arkit", "openxr_weights": oxr_w})
+            assert not err and xh_map["count"] == 52 and abs(xh_map["arkit_weights"][8] - 0.9) < 1e-5 and abs(xh_map["arkit_weights"][24] - 0.65) < 1e-5, xh_map
+
+            xh_out = Path(td) / "xuhead_export"
+            err, xh_exp = call_tool(proc, 32, "xuhead.studio", {
+                "action": "export",
+                "xuhead_path": "native",
+                "out_dir": str(xh_out),
+                "panel_size": 256,
+            })
+            assert not err and xh_exp["foreground_pixels"] > 100 and (xh_out / "xuhead.glb").is_file() and (xh_out / "portrait.png").is_file(), xh_exp
+
+            studio_xh = Path(td) / "studio.xuhead"
+            err, xh_bld = call_tool(proc, 33, "xuhead.studio", {
+                "action": "build_studio",
+                "out_xuhead_path": str(studio_xh),
+            })
+            assert not err and studio_xh.is_file() and xh_bld["vertex_count"] > 1000 and xh_bld["triangle_count"] > 2000, xh_bld
+
+            studio_png = Path(td) / "studio_frame.png"
+            err, xh_rf = call_tool(proc, 34, "xuhead.studio", {
+                "action": "render_frame",
+                "xuhead_path": str(studio_xh),
+                "out_png_path": str(studio_png),
+                "panel_size": 256,
+                "head_yaw_deg": 14.0,
+                "openxr_weights": oxr_w,
+            })
+            assert not err and studio_png.is_file() and xh_rf["foreground_pixels"] > 4000, xh_rf
+
             assert proc.stdin is not None
             proc.stdin.close()
             proc.wait(timeout=10)
@@ -348,7 +418,7 @@ def main() -> int:
             if proc.poll() is None:
                 proc.terminate()
 
-    print("PASS: nexus-mcp JSON-RPC 2.0 end-to-end checks (initialize, 19 tools, 6 recipes, CAS, triptych, measurements, fitting.critic, solid.eval/audit, character.attach_prop, scene.render)")
+    print("PASS: nexus-mcp JSON-RPC 2.0 end-to-end checks (initialize, 22 tools, 6 recipes, CAS, triptych, measurements, fitting.critic, solid.eval/audit, character.attach_prop, scene.render, xuhead.studio, material.parity, script.inspect)")
     return 0
 
 

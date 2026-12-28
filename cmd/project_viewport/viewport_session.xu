@@ -325,6 +325,12 @@ fn apply_snapshot(editor $&EditorView, tree $&scene.SceneTree, snap &ViewportSna
 
 fn push_undo_snapshot(editor $&EditorView, snap &ViewportSnapshot) {
     editor.undo_stack.push(clone_snapshot(snap))
+    if editor.undo_stack.len > 32 {
+        $trimmed := []ViewportSnapshot{}
+        start := editor.undo_stack.len - 32
+        for i in start:editor.undo_stack.len { trimmed.push(~editor.undo_stack[i]) }
+        editor.undo_stack = trimmed
+    }
     editor.redo_stack = []ViewportSnapshot{}
 }
 
@@ -332,10 +338,16 @@ fn perform_undo(editor $&EditorView, tree $&scene.SceneTree) int {
     if editor.undo_stack.len == 0 { << 0 }
     cur := capture_snapshot(editor, tree)
     editor.redo_stack.push(clone_snapshot(&cur))
+    if editor.redo_stack.len > 32 {
+        $trimmed_r := []ViewportSnapshot{}
+        rstart := editor.redo_stack.len - 32
+        for i in rstart:editor.redo_stack.len { trimmed_r.push(~editor.redo_stack[i]) }
+        editor.redo_stack = trimmed_r
+    }
     last_idx := editor.undo_stack.len - 1
-    prev := clone_snapshot(&editor.undo_stack[last_idx])
+    prev := ~editor.undo_stack[last_idx]
     $next_stack := []ViewportSnapshot{}
-    for i in 0:last_idx { next_stack.push(clone_snapshot(&editor.undo_stack[i])) }
+    for i in 0:last_idx { next_stack.push(~editor.undo_stack[i]) }
     editor.undo_stack = next_stack
     apply_snapshot(editor, tree, &prev) >>>
     << 1
@@ -345,10 +357,16 @@ fn perform_redo(editor $&EditorView, tree $&scene.SceneTree) int {
     if editor.redo_stack.len == 0 { << 0 }
     cur := capture_snapshot(editor, tree)
     editor.undo_stack.push(clone_snapshot(&cur))
+    if editor.undo_stack.len > 32 {
+        $trimmed_u := []ViewportSnapshot{}
+        ustart := editor.undo_stack.len - 32
+        for i in ustart:editor.undo_stack.len { trimmed_u.push(~editor.undo_stack[i]) }
+        editor.undo_stack = trimmed_u
+    }
     last_idx := editor.redo_stack.len - 1
-    nxt := clone_snapshot(&editor.redo_stack[last_idx])
+    nxt := ~editor.redo_stack[last_idx]
     $next_stack := []ViewportSnapshot{}
-    for i in 0:last_idx { next_stack.push(clone_snapshot(&editor.redo_stack[i])) }
+    for i in 0:last_idx { next_stack.push(~editor.redo_stack[i]) }
     editor.redo_stack = next_stack
     apply_snapshot(editor, tree, &nxt) >>>
     << 1

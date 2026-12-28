@@ -80,7 +80,7 @@ fn lighting_uniform_bytes_2d(
     occs := env.visible_occluders(view_bounds, layer_mask, l2d.MAX_GPU_OCCLUDERS_2D) >>>
 
     $bytes := []u8{}
-    for _ in 0:LIGHTING_UNIFORM_BYTES_2D { bytes.push(u8(0)) }
+    bytes.resize_zero(LIGHTING_UNIFORM_BYTES_2D)
     order := binary.little_endian()
 
     // [0..16] view_rect

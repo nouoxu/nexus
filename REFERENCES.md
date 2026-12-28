@@ -43,6 +43,7 @@ Nexus Engine's rendering, geometry, animation, physics, navigation, AI, and audi
 - **Parallel Transport Frames**: Richard L. Bishop (American Mathematical Monthly, 1975), [*There Is More Than One Way to Frame a Curve*](https://doi.org/10.1080/00029890.1975.11993807) — implemented in `vfx/ribbon.xu`.
 - **FABRIK Inverse Kinematics**: Andreas Aristidou & Joan Lasenby (Graphical Models, 2011), [*FABRIK: A Fast, Iterative Solver for the Inverse Kinematics Problem*](https://doi.org/10.1016/j.gmod.2011.05.003) — implemented in `animation/skeletal/ik.xu`.
 - **Dual Quaternion Skinning (DQS) & Inertialization**: Ladislav Kavan, Steven Collins, Jiří Žára, Carol O'Sullivan (ACM TOG, 2008), [*Geometric Skinning with Approximate Dual Quaternion Blending*](https://doi.org/10.1145/1409625.1409627); David Bollo (GDC 2018), [*Inertialization: High-Performance Animation Transitions in 'Gears of War'*](https://www.gdcvault.com/play/1025331/Inertialization-High-Performance-) — implemented in `formats/gltf/skin_pose.xu` and `animation/skeletal/state_machine.xu`.
+- **Ear-Clipping Polygon Triangulation**: David Eberly (Geometric Tools, 2002), [*Triangulation by Ear Clipping*](https://www.geometrictools.com/Documentation/TriangulationByEarClipping.pdf) — implemented in `platform/mobile_native/nx2d_geom.xu`.
 
 ### Physics Simulation, Vehicle Dynamics & Spatial Acceleration Structures
 
@@ -62,7 +63,7 @@ Nexus Engine's rendering, geometry, animation, physics, navigation, AI, and audi
 ### Audio DSP & 3D Spatial Audio
 
 - **Artificial Reverberation (Schroeder & Moorer)**: Manfred R. Schroeder (JAES 1962, 10(3): 219–223), [*Natural Sounding Artificial Reverberation*](https://www.aes.org/e-lib/browse.cfm?elib=659); James A. Moorer (Computer Music Journal, 1979), [*About This Reverberation Business*](https://doi.org/10.2307/3680280) — implemented in `audio/mixer/dsp.xu`.
-- **Audio EQ Biquad Filter Cookbook**: Robert Bristow-Johnson (W3C Audio Working Group Note), [*Cookbook Formulae for Audio EQ Biquad Filter Coefficients*](https://www.w3.org/TR/audio-eq-cookbook/) — implemented in `audio/mixer/dsp.xu`.
+- **Audio EQ Biquad Filter Cookbook**: Robert Bristow-Johnson (W3C Audio Working Group Note), [*Cookbook Formulae for Audio EQ Biquad Filter Coefficients*](https://www.w3.org/TR/audio-eq-cookbook/) — implemented in `audio/mixer/dsp.xu` and `platform/mobile_native/nxa1_audio.xu`.
 - **Spherical-Head Interaural Time Difference (Woodworth ITD)**: Robert S. Woodworth (1938), *Experimental Psychology* (Henry Holt & Co.); and azimuthal spherical-head ITD analysis George F. Kuhn (JASA 1977), [*Model for the interaural time differences in the azimuthal plane*](https://doi.org/10.1121/1.381498) — implemented in `audio/mixer/spatial.xu`.
 
 ### Path Tracing, Denoising, Display Transform & Hair Scattering
@@ -71,6 +72,23 @@ Nexus Engine's rendering, geometry, animation, physics, navigation, AI, and audi
 - **AgX Filmic Display Transform**: Troy Sobotka, [*AgX Display Transform*](https://github.com/sobotka/AgX) — implemented in `rendering/three_d/soft_pathtrace_denoise3d.xu`.
 - **Marschner Hair Scattering**: Stephen R. Marschner, Henrik Wann Jensen, Mike Cammarano, Steve Worley, Pat Hanrahan (ACM TOG / SIGGRAPH 2003), [*Light Scattering from Human Hair Fibers*](https://doi.org/10.1145/882262.882345) — implemented in `modeling/hair_groom.xu` and `rendering/three_d/soft_hdr_hair3d.xu`.
 
-### WebAssembly Host Boundary & Text Encoding
+### Graphics APIs, Shading Languages & 3D Interchange Standards
+
+- **Apple Metal Shading Language (MSL)**: Apple Inc., [*Metal Shading Language Specification*](https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf) — targeted natively in `rendering/three_d/shaders/*.msl` and `rendering/two_d/shaders/`.
+- **Khronos OpenGL Shading Language (GLSL 4.50) & SPIR-V**: Khronos Group, [*The OpenGL Shading Language, Version 4.50*](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.450.pdf) and [*SPIR-V Specification*](https://registry.khronos.org/SPIR-V/) — targeted natively in `rendering/three_d/shaders/*.{vert,frag,comp}` and `rendering/two_d/shaders/`, with cross-backend parity verified by `tests/shader_cross_backend_checks.py`.
+- **Microsoft HLSL Shader Model 6.0**: Microsoft Corporation, [*HLSL Specification (Shader Model 6.0)*](https://microsoft.github.io/hlsl-specs/specs/hlsl.pdf) — targeted natively in `rendering/three_d/shaders/*.hlsl`.
+- **Khronos WebGL 2.0**: Khronos Group, [*WebGL 2.0 Specification*](https://registry.khronos.org/webgl/specs/latest/2.0/) — targeted in `platform/webgl/canvas.js`, `platform/webgl/minigame_host.js`, and `platform/webgl/wasm.js`.
+- **Khronos glTF 2.0**: Khronos Group, [*glTF 2.0 Specification*](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html) — implemented in `formats/gltf/glb.xu`, `formats/gltf/encode_glb.xu`, `formats/gltf/glb_meshes.xu`, and `formats/gltf/skin_pose.xu`.
+- **Khronos KTX 2.0 & Data Format Specification v1.3 (BCn, ETC2/EAC, ASTC)**: Khronos Group, [*KTX File Format Specification v2.0*](https://registry.khronos.org/KTX/specs/2.0/ktxspec.v2.html) and [*Khronos Data Format Specification v1.3*](https://registry.khronos.org/DataFormat/specs/1.3/dataformat.1.3.html) — implemented in `resources/image/compressed.xu` and `formats/ktx2/mod.xu`.
+- **Microsoft DirectDraw Surface (DDS / DX10)**: Microsoft Corporation, [*Programming Guide for DDS*](https://learn.microsoft.com/en-us/windows/win32/direct3ddds/dx-graphics-dds-pguide) — implemented in `formats/ktx2/dds.xu`.
+- **Apple StoreKit 2 / GameKit & Google Play Billing / Play Games Native Mobile Bridges**: Apple Inc. ([*StoreKit 2*](https://developer.apple.com/documentation/storekit)), Google Developers ([*Google Play Billing Library*](https://developer.android.com/google/play/billing)) — unified zero-WebView native mobile FFI contract in `platform/mobile_native/mod.xu`, `resources/mobile_store/`, and `templates/mobile_app_native/`.
+
+### Parametric Digital Humans & Facial Expression Standards
+
+- **Generative aNthropometric Model (Weights Importer & Architectural Inspiration)**: Google Research (July 2026), [*GNM Head: A Generative aNthropometric Model of the human head*](https://arxiv.org/abs/2607.23687), official Apache-2.0 weights [`google/gnm-v4`](https://huggingface.co/google/gnm-v4) — pure-Xu `.xuhead` v1 runtime (`formats/xuhead/`, `resources/modeling/xuhead_params.xu`, `modeling/xuhead_eval.xu`, `integration/agent/xuhead_agent.xu`) plus optional offline `.npz` -> `.xuhead` converter in `tools/import_gnm_xuhead.py` (SHA-256 verified, zero runtime Python/NumPy dependency, no large weights committed to git).
+- **OpenXR Facial Tracking (`XR_ANDROID_face_tracking`)**: Khronos Group OpenXR Specification ([`XrFaceParameterIndicesANDROID`, 68 facial & tongue parameters](https://registry.khronos.org/OpenXR/specs/1.1/man/html/XrFaceParameterIndicesANDROID.html)) — implemented in `resources/modeling/xuhead_params.xu`.
+
+### WebAssembly Host Boundary, Agent Protocols & Text Encoding
 
 - **WASI Preview 1 & Strict UTF-8**: WASI [*wasi_snapshot_preview1*](https://github.com/WebAssembly/WASI/blob/main/legacy/preview1/docs.md) and IETF [*RFC 3629 (UTF-8)*](https://www.rfc-editor.org/rfc/rfc3629) — implemented in `platform/webgl/wasm.js`.
+- **Model Context Protocol (MCP `2024-11-05`) & JSON-RPC 2.0**: Model Context Protocol [*Specification (2024-11-05)*](https://spec.modelcontextprotocol.io/specification/2024-11-05/) and JSON-RPC Working Group [*JSON-RPC 2.0 Specification*](https://www.jsonrpc.org/specification) — implemented in `cmd/nexus_mcp/main.xu` and `cmd/nexus_mcp/mcp_tools.xu`.

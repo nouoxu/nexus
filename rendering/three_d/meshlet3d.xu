@@ -1062,6 +1062,9 @@ pub fn (mv $&MeshletVisRenderer3D) commit(device &Device3D) int {
     u7.close() >>>
 
     mv.buffers = [vb, ib, ml_buf, inst_buf, cmd_buf, res_buf, dummy_p, id_buf, disp_buf, cand_buf, tile_args_buf]
+    for mi in 0:mv.meshes.len {
+        mv.meshes[mi].data = meshes.new_mesh_data_3d()
+    }
     mv.rebuild_cull_spans()
     mv.committed = true
     mv.instances_dirty = false
@@ -1454,10 +1457,6 @@ pub fn (mv $&MeshletVisRenderer3D) resize(device &Device3D, w int, h int) int {
     check_rt_vram_budget(device, 0, new_bytes - old_bytes,
         "nexus 3D: visibility buffer exceeds texture count or 256 MiB RT VRAM budget") >>>
 
-    for i in 0:mv.textures.len {
-        t := $&mv.textures[i]
-        t.close() >>>
-    }
     $vis_tex := dev.texture_2d(gpu.Texture2DDesc{
         format: layout.R32_UINT,
         width: w, height: h, levels: 1,
@@ -1467,7 +1466,14 @@ pub fn (mv $&MeshletVisRenderer3D) resize(device &Device3D, w int, h int) int {
         format: layout.R32_UINT,
         width: new_tx, height: new_ty, levels: 1,
         usage: gpu.TEXTURE_COMPUTE_STORAGE_WRITE | gpu.TEXTURE_COMPUTE_STORAGE_READ
-    }) >>>
+    }) >>> (err) {
+        _ := vis_tex.close()
+        >> err
+    }
+    for i in 0:mv.textures.len {
+        t := $&mv.textures[i]
+        t.close() >>>
+    }
     nb := vis_tex.size_bytes() + active_tile_tex.size_bytes()
     mv.textures = [vis_tex, active_tile_tex]
     if mv.rt_budget.len > 0 {
@@ -1513,6 +1519,10 @@ pub fn (mv $&MeshletVisRenderer3D) close() int {
     mv.textures = []gpu.Texture{}
     mv.buffers = []gpu.Buffer{}
     mv.cull_spans = []MeshletCullSpan{}
+    mv.meshes = []MeshletProtoEntry{}
+    mv.instances = []MeshletInstanceEntry{}
+    mv.instance_dirty = []bool{}
+    mv.albedo_refs = []TextureRef3D{}
     mv.albedo_array = []TextureRef3D{}
     mv.albedo_array_layers = 0
     mv.ao_bent_ref = []TextureRef3D{}

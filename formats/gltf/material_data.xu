@@ -232,6 +232,12 @@ pub fn (asset &GlbGeometry) texture_sampler(index int) SamplerDescription {
     if texture.sampler < 0 { << default_sampler() }
     << asset.samplers[texture.sampler]
 }
+pub fn (asset &GlbGeometry) image_raw_bytes(index int) string {
+    if index < 0 || index >= asset.images.len { >> errors.new("nexus GLB: image index out of range") }
+    raw := &asset.images[index].raw_bytes
+    if raw.len == 0 { >> errors.new("nexus GLB: external image is unresolved; use assets/gltf loader") }
+    << raw + ""
+}
 pub fn (asset &GlbGeometry) image_bytes(index int) []int {
     if index < 0 || index >= asset.images.len { >> errors.new("nexus GLB: image index out of range") }
     raw := &asset.images[index].raw_bytes

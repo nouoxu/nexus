@@ -45,12 +45,12 @@ fn object(doc &json.Doc, node int, label string) int {
     << node
 }
 fn required(doc &json.Doc, node int, key string) int {
-    value := glb_doc_get(doc, node, &key)
+    value := glb_doc_get_lit(doc, node, key + "")
     if value < 0 { >> errors.new("nexus GLB: missing " + key) }
     << value
 }
 fn integer(doc &json.Doc, node int, key string, fallback int, minimum int, maximum int) int {
-    value := glb_doc_get(doc, node, &key)
+    value := glb_doc_get_lit(doc, node, key + "")
     if value < 0 { << fallback }
     num := glb_doc_as_int(doc, value) >>>
     if num < minimum || num > maximum { >> errors.new("nexus GLB: integer outside limits: " + key) }
@@ -62,12 +62,12 @@ fn number(doc &json.Doc, node int) f64 {
     << value
 }
 fn boolean(doc &json.Doc, node int, key string, fallback bool) bool {
-    value := glb_doc_get(doc, node, &key)
+    value := glb_doc_get_lit(doc, node, key)
     if value < 0 { << fallback }
     << glb_doc_as_bool(doc, value) >>>
 }
 fn text(doc &json.Doc, node int, key string, fallback string) string {
-    value := glb_doc_get(doc, node, &key)
+    value := glb_doc_get_lit(doc, node, key)
     if value < 0 { << fallback }
     << glb_doc_as_string(doc, value) >>>
 }

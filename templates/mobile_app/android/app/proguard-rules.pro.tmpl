@@ -1,0 +1,6 @@
+-keepattributes JavascriptInterface
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keep class __ANDROID_APP_ID__.NexusBridgeInterface { *; }
+-dontwarn com.google.android.gms.games.**

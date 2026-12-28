@@ -1,0 +1,80 @@
+package __ANDROID_APP_ID__
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class StoreIdEntry(
+    val logicalId: String,
+    val iosId: String,
+    val androidId: String
+)
+
+data class NexusRuntimeConfig(
+    val appName: String,
+    val androidApplicationId: String,
+    val monetizationMode: String,
+    val unlockProductId: String,
+    val trialContentLimit: Int,
+    val supportsTablet: Boolean,
+    val enableGyroParallax: Boolean,
+    val defaultLocale: String,
+    val achievements: List<StoreIdEntry>,
+    val leaderboards: List<StoreIdEntry>
+) {
+    fun androidAchievementId(logicalId: String): String =
+        achievements.firstOrNull { it.logicalId == logicalId }?.androidId ?: logicalId
+
+    fun androidLeaderboardId(logicalId: String): String =
+        leaderboards.firstOrNull { it.logicalId == logicalId }?.androidId ?: logicalId
+
+    companion object {
+        fun load(context: Context): NexusRuntimeConfig {
+            return try {
+                val raw = context.assets.open("www/mobile_runtime_config.json").bufferedReader().use { it.readText() }
+                val json = JSONObject(raw)
+                NexusRuntimeConfig(
+                    appName = json.optString("appName", context.applicationInfo.loadLabel(context.packageManager).toString()),
+                    androidApplicationId = json.optString("androidApplicationId", context.packageName),
+                    monetizationMode = json.optString("monetizationMode", "paid"),
+                    unlockProductId = json.optString("unlockProductId", ""),
+                    trialContentLimit = json.optInt("trialContentLimit", 0),
+                    supportsTablet = json.optBoolean("supportsIpad", true),
+                    enableGyroParallax = json.optBoolean("enableGyroParallax", true),
+                    defaultLocale = json.optString("defaultLocale", "en"),
+                    achievements = parseEntries(json.optJSONArray("achievements")),
+                    leaderboards = parseEntries(json.optJSONArray("leaderboards"))
+                )
+            } catch (_: Exception) {
+                NexusRuntimeConfig(
+                    appName = "NexusApp",
+                    androidApplicationId = context.packageName,
+                    monetizationMode = "paid",
+                    unlockProductId = "",
+                    trialContentLimit = 0,
+                    supportsTablet = true,
+                    enableGyroParallax = true,
+                    defaultLocale = "en",
+                    achievements = emptyList(),
+                    leaderboards = emptyList()
+                )
+            }
+        }
+
+        private fun parseEntries(arr: JSONArray?): List<StoreIdEntry> {
+            if (arr == null) return emptyList()
+            val out = ArrayList<StoreIdEntry>(arr.length())
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                out.add(
+                    StoreIdEntry(
+                        logicalId = obj.optString("logical_id", ""),
+                        iosId = obj.optString("ios_id", ""),
+                        androidId = obj.optString("android_id", "")
+                    )
+                )
+            }
+            return out
+        }
+    }
+}

@@ -147,19 +147,87 @@ fn (q &TransparentQueue3D) collect_visible_sorted(
     if !view.is_affine() || !view_projection.is_finite() {
         >> errors.new("nexus 3D: transparent flush requires valid view and view-projection")
     }
-    if q.draws.len == 0 { << []int{} }
-    order := q.sorted_indices(view) >>>
+    n := q.draws.len
+    if n == 0 { << []int{} }
     dref := device.reference()
-    $visible_order := []int{}
-    for idx in order {
+    $depths := []f64{}
+    $vis_draws := []int{}
+    $order := []int{}
+    $scratch := []int{}
+    depths.reserve(n)
+    vis_draws.reserve(n)
+    order.reserve(n)
+    scratch.reserve(n)
+    $vis_i := 0
+    for idx in 0:n {
         d := &q.draws[idx]
         dref.validate_material(d.mesh, &d.material) >>>
+        wb := d.mesh.world_bounds(d.world) >>>
+        center := wb.minimum.add(wb.maximum).scaled(0.5)
+        vpos := view.transform(fm.vec4(center.x, center.y, center.z, 1.0))
+        if !vpos.is_finite() {
+            >> errors.new("nexus 3D: transparent draw bounds overflow view transform")
+        }
         mvp := view_projection.multiply(d.world)
         if dref.mesh_in_view(d.mesh, mvp) >>> {
-            visible_order.push(idx)
+            depths.push(-vpos.z)
+            vis_draws.push(idx)
+            order.push(vis_i)
+            scratch.push(vis_i)
+            vis_i += 1
         }
     }
-    << visible_order
+    k := order.len
+    if k <= 1 { << vis_draws }
+    $width := 1
+    while width < k {
+        $left := 0
+        while left < k {
+            $mid := left + width
+            if mid > k { mid = k }
+            $right := left + width * 2
+            if right > k { right = k }
+            $li := left
+            $ri := mid
+            $out := left
+            while li < mid && ri < right {
+                ka := order[li]
+                kb := order[ri]
+                ia := vis_draws[ka]
+                ib := vis_draws[kb]
+                if transparent_comes_before(ia, depths[ka], q.draws[ia].order_bias,
+                        ib, depths[kb], q.draws[ib].order_bias) {
+                    scratch[out] = ka
+                    li += 1
+                } else {
+                    scratch[out] = kb
+                    ri += 1
+                }
+                out += 1
+            }
+            while li < mid {
+                scratch[out] = order[li]
+                li += 1
+                out += 1
+            }
+            while ri < right {
+                scratch[out] = order[ri]
+                ri += 1
+                out += 1
+            }
+            for m in left:right {
+                order[m] = scratch[m]
+            }
+            left += width * 2
+        }
+        width = width * 2
+    }
+    $result := []int{}
+    result.reserve(k)
+    for m in 0:k {
+        result.push(vis_draws[order[m]])
+    }
+    << result
 }
 
 fn (q &TransparentQueue3D) draw_sorted_into_hdr(

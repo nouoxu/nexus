@@ -779,6 +779,12 @@ pub fn generate_brush_mesh(brush &rm.CsgBrush) rm.EditableMesh {
     << m
 }
 
+fn weld_bucket_key(qx int, qy int, qz int) int {
+    // Spread 3D integer grid coordinates into a 64-bit hash key (collisions are verified by exact distance).
+    h1 := (qx * 73856093) ^ (qy * 19349663) ^ (qz * 83492791)
+    << h1
+}
+
 // Imports a triangle MeshData3D into an EditableMesh by welding coincident
 // vertex positions within weld_eps while keeping per-corner UV/normal seams.
 pub fn from_mesh_data(name string, src &meshes.MeshData3D, weld_eps f64) rm.EditableMesh {
@@ -786,20 +792,20 @@ pub fn from_mesh_data(name string, src &meshes.MeshData3D, weld_eps f64) rm.Edit
     eps := math.max(1e-7, weld_eps)
     inv_eps := 1.0 / eps
     $m := rm.new_editable_mesh(name)
-    $buckets := map[string][]int{}
+    $buckets := map[int][]int{}
     $src_to_v := []int{}
     for v in src.vertices {
         qx := int(math.round_to_even(v.position.x * inv_eps))
         qy := int(math.round_to_even(v.position.y * inv_eps))
         qz := int(math.round_to_even(v.position.z * inv_eps))
-        key := str(qx) + ":" + str(qy) + ":" + str(qz)
+        key := weld_bucket_key(qx, qy, qz)
         $found := -1
         for dx in -1:2 {
             if found >= 0 { <- }
             for dy in -1:2 {
                 if found >= 0 { <- }
                 for dz in -1:2 {
-                    nkey := str(qx + dx) + ":" + str(qy + dy) + ":" + str(qz + dz)
+                    nkey := weld_bucket_key(qx + dx, qy + dy, qz + dz)
                     if buckets.has(nkey) {
                         for cand in buckets[nkey] {
                             if m.vertices[cand].position.distance_sq(v.position) <= eps * eps {

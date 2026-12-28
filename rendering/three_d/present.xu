@@ -51,7 +51,7 @@ pub fn (device $&Device3D) begin_present_frame() gpu.Frame {
 pub fn (device $&Device3D) acquire_present_frame() gpu.Frame {
     device.alive() >>>
     if !device.is_gpu() { >> errors.new("nexus 3D: acquire_present_frame requires GPU mode") }
-    device.seal() >>>
+    device.seal_async() >>>
     sess := $&device.session
     $frame := sess.acquire_frame() >>>
     if !frame.has_image() {

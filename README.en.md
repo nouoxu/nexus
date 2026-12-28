@@ -10,22 +10,22 @@
 
 [English](README.en.md) · [简体中文](README.md)
 
-Nexus Engine is a standalone Xu game engine library (`github.com/xulang-org/nexus`), currently at version `0.1.9` (aligned with **Xu SDK v0.19.0**).
+Nexus Engine is a standalone Xu game engine library (`github.com/xulang-org/nexus`), currently at version `0.2.1` (aligned with **Xu SDK v0.21.1**).
 
 The engine is built around composition and explicit lifetimes: 2D/3D rendering and windowing sit directly on top of the Xu standard library `gpu` and `window` packages, while Nexus independently provides the scene tree (`SceneTree` + `RuntimeWorld`), explicit frame graph (`FrameGraph3D` + `TransientTexturePool3D` + `ModernPipeline3D`), Meshlet + Reverse-Z Hi-Z + `R32_UINT` Visibility Buffer, Clustered Forward (`16×16×24`, up to 1,024 lights), Split-Sum GGX IBL, L1 SH + DDGI, GTAO / SSR / Karis Bloom / ACES / TAA, modular software HDR/raster rendering (`soft_hdr_*3d` / `software_*3d`), GPU Compute 3×4 linear skinning and animation state machines, 6-DOF rigid bodies (`MAX_RIGID_BODIES = 1024`) / XPBD / articulated ragdolls / vehicle physics, tiled NavMesh + RVO crowd avoidance, zero-allocation XuScript VM + dual-track C99/Xu AOT, the signed `AssetVfs` / `AssetServer` asset pipeline, Audio DSP and Spatial 2.0, XACP automation control, the XUUI editor (`cmd/project_editor`), and multi-platform export. All 56 3D shaders provide MSL / GLSL 450 / HLSL SM 6.0 source parity and verification (hardware GPU pixel verification currently covers macOS arm64 / Metal, alongside project export for iOS / Android / WeChat Mini Games / Douyin Mini Games).
 
-This release uses Xu **0.19.0** (the compiler, standard library, and native bridge tools must come from the same SDK). For historical phone hardware baselines (Android Sony XQ-BE72 / iOS iPhone 8) and mini-program / mini-game details, see the [Multi-Platform Build & Store Distribution Guide](guides/PLATFORMS.md).
+This release uses Xu **0.21.1** (the compiler, standard library, and native bridge tools must come from the same SDK). For historical phone hardware baselines (Android Sony XQ-BE72 / iOS iPhone 8) and mini-program / mini-game details, see the [Multi-Platform Build & Store Distribution Guide](guides/PLATFORMS.md).
 
 ## Required Xu SDK
 
-Use the Xu **0.19.0** toolchain (you can reuse a locally installed or bootstrapped SDK):
+Use the Xu **0.21.1** toolchain (you can reuse a locally installed or bootstrapped SDK):
 
 ```sh
 # 1. If the matching SDK is already installed in ~/.xu or via env, activate it first:
 source ~/.xu/env.sh
 make sdk
 
-# 2. Or point directly to a workspace/adjacent Xu 0.19.0 SDK:
+# 2. Or point directly to a workspace/adjacent Xu 0.21.1 SDK:
 NEXUS_XU_SDK="$(pwd)/build/xu-sdk-0.19.0"
 export NEXUS_XU_SDK
 export XU_ROOT="$NEXUS_XU_SDK" XU_STDLIB_ROOT="$NEXUS_XU_SDK/src" XUPATH="$NEXUS_XU_SDK/src:$NEXUS_XU_SDK/packages" XU="$NEXUS_XU_SDK/bin/xu"
@@ -33,14 +33,14 @@ export PATH="$NEXUS_XU_SDK/bin:$PATH"
 make sdk
 ```
 
-`make sdk` should print `PASS: Xu SDK 0.19.0`. Minimal consumer project manifest `xu.xun`:
+`make sdk` should print `PASS: Xu SDK 0.21.1`. Minimal consumer project manifest `xu.xun`:
 
 ```yaml
 module: example/my_game
 version: !ver 0.1.0
-xu: !ver 0.19.0
+xu: !ver 0.21.1
 deps:
-  nexus: github.com/xulang-org/nexus@^0.1.9
+  nexus: github.com/xulang-org/nexus@^0.1.10
 ```
 
 Common targeted and regression verification targets (see [Node Scenes, Project Scaffolding & Verification Contracts Guide](guides/SCENES_AND_PROJECTS.md#core-contracts) for the full test list):
@@ -48,6 +48,7 @@ Common targeted and regression verification targets (see [Node Scenes, Project S
 - `make nexus-v016-upgrades-test`: runs `tests/nexus_v016_upgrades_checks.xu` (Phases 1–12: multi-scattering PBR, PCSS, DDGI, `FrameGraph3D` transient pool, `WorldPartition`, netcode, Spatial 2.0, and more; set `NEXUS_V016_CPU_ONLY=1` for CPU-only gates).
 - `make tetris-3d-test` / `make face-sculpt-3d-test`: runs GPU/software/signed `.app` regressions for 3D Tetris and 3D Face Sculpt Studio.
 - `make shader-cross-backend-test`: validates MSL / GLSL 450 / HLSL SM 6.0 source parity, entry points, and binding slot conventions across all 56 3D shaders.
+- `make render-parity-test`: runs the four-pipeline material & lighting parity gate (CPU Soft-HDR, SAH-BVH path tracer, WebGL `NX3D` v1, optional hardware GPU PBR); see `guides/AI_AGENT_WORKFLOW.md` for KTX2/DDS compressed texture streaming, the XuScript debugger, and all 22 MCP tools.
 - `make modern-sandbox-test`: runs `examples/modern_sandbox` offscreen/headless for 60 frames across all modern features.
 - `make check-core test-core`: windowless, GPU-free, SDL-free core package checks and regressions.
 - `make layers` / `make release-identity-check`: verifies the 8-layer architecture dependency rules and repository-wide manifest/doc version consistency.
@@ -68,10 +69,10 @@ To keep the main README concise, detailed examples, CLI flags, and technical spe
 
 ## Quickstart & Common Commands
 
-Building and running requires **Xu 0.19.0**, Clang, Python 3, and SDL 3.4+ development headers and runtime libraries (on macOS, install with `brew install sdl3 pkg-config`; see [Rendering Guide](guides/RENDERING.md#gpu-backends) for environment and shader setup).
+Building and running requires **Xu 0.21.1**, Clang, Python 3, and SDL 3.4+ development headers and runtime libraries (on macOS, install with `brew install sdl3 pkg-config`; see [Rendering Guide](guides/RENDERING.md#gpu-backends) for environment and shader setup).
 
 ```sh
-# 1. Verify the toolchain (uses xu from PATH by default, or set XU to pick a Xu 0.19.0 SDK)
+# 1. Verify the toolchain (uses xu from PATH by default, or set XU to pick a Xu 0.21.1 SDK)
 make sdk
 
 # 2. Full cross-platform CI suite (contracts + native bridges + shaders + 62 static checks + 69 headless tests + 6 tool builds)
@@ -123,6 +124,8 @@ For GPU and window stdlib details and cross-backend samples, see [guides/RENDERI
 | Scalar math, binary I/O, serialization, cryptography, PNG/JPEG codecs | Xu stdlib `math`, `encoding/*`, `crypto/*`, `image/{png,jpeg}` |
 | XuScript bytecode, zero-alloc scalar VM, Fibers, dual-track AOT | Xu stdlib `script/{bytecode,vm,compiler,aot}` (34 host ABIs registered via `script/profile`) |
 | Scene tree, FrameGraph/PBR/IBL/DDGI pipelines, physics/nav/AI/audio/editor | Nexus Engine |
+
+> **Pure-Xu GPU & Shader Stack**: Nexus Engine's GPU rendering and 56-shader 3D pipeline are implemented natively in pure Xu over the Xu standard library `gpu` / `window` packages, targeting native backend shader languages (MSL / GLSL 450 / HLSL SM 6.0 / WebGL 2.0) with **zero dependency on Rust `wgpu` or `naga`**. Optional desktop interactive windowing links system SDL 3.4+ solely for OS surface and input presentation; headless core checks and software rendering (`make check-core test-core`) have zero SDL or GPU runtime dependency.
 
 ## CI & Releases
 

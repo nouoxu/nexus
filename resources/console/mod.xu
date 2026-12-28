@@ -16,6 +16,9 @@ pub const PLATFORM_SWITCH_2 = 9
 pub const PLATFORM_TAPTAP_ANDROID = 10
 pub const PLATFORM_TAPTAP_IOS = 11
 pub const PLATFORM_TAPTAP_PC = 12
+pub const PLATFORM_IOS_APPSTORE = 13
+pub const PLATFORM_IPADOS_APPSTORE = 14
+pub const PLATFORM_ANDROID_GOOGLEPLAY = 15
 
 pub const GFX_METAL = 1
 pub const GFX_VULKAN = 2
@@ -278,6 +281,51 @@ pub fn hardware_profile(platform int) ConsoleHardwareProfile {
             supports_spatial_audio: true
         }
     }
+    if platform == PLATFORM_IOS_APPSTORE {
+        << ConsoleHardwareProfile{
+            platform: platform,
+            name: "iOS App Store",
+            gfx_api: GFX_METAL,
+            target_width: 2532,
+            target_height: 1170,
+            max_refresh_hz: 120,
+            memory_budget_mb: 4096,
+            tv_safe_area_pct: 100,
+            supports_hdr: true,
+            supports_vrr: true,
+            supports_spatial_audio: true
+        }
+    }
+    if platform == PLATFORM_IPADOS_APPSTORE {
+        << ConsoleHardwareProfile{
+            platform: platform,
+            name: "iPadOS App Store",
+            gfx_api: GFX_METAL,
+            target_width: 2752,
+            target_height: 2064,
+            max_refresh_hz: 120,
+            memory_budget_mb: 8192,
+            tv_safe_area_pct: 100,
+            supports_hdr: true,
+            supports_vrr: true,
+            supports_spatial_audio: true
+        }
+    }
+    if platform == PLATFORM_ANDROID_GOOGLEPLAY {
+        << ConsoleHardwareProfile{
+            platform: platform,
+            name: "Android Google Play",
+            gfx_api: GFX_VULKAN,
+            target_width: 2400,
+            target_height: 1080,
+            max_refresh_hz: 120,
+            memory_budget_mb: 4096,
+            tv_safe_area_pct: 100,
+            supports_hdr: false,
+            supports_vrr: false,
+            supports_spatial_audio: false
+        }
+    }
     >> errors.new("nexus console: unknown platform id: " + str(platform))
 }
 
@@ -295,6 +343,10 @@ pub fn is_switch_platform(platform int) bool {
 
 pub fn is_taptap_platform(platform int) bool {
     << platform >= PLATFORM_TAPTAP_ANDROID && platform <= PLATFORM_TAPTAP_PC
+}
+
+pub fn is_mobile_store_platform(platform int) bool {
+    << platform >= PLATFORM_IOS_APPSTORE && platform <= PLATFORM_ANDROID_GOOGLEPLAY
 }
 
 pub fn switch_resolution(platform int, op_mode int) []int {

@@ -281,14 +281,17 @@ pub fn (renderer $&Renderer2D) begin(background int) int {
                 }
                 renderer.targets = new_targets
                 if renderer.bloom_enabled {
+                    bw := bloom_half_dim(state.pixel_width)
+                    bh := bloom_half_dim(state.pixel_height)
+                    $bt0 := target_texture(dev, bw, bh) >>>
+                    $bt1 := target_texture(dev, bw, bh) >>> (err) {
+                        _ := bt0.close()
+                        >> err
+                    }
                     for bi in 0:renderer.bloom_temps.len {
                         old_bt := $&renderer.bloom_temps[bi]
                         old_bt.close() >>>
                     }
-                    bw := bloom_half_dim(state.pixel_width)
-                    bh := bloom_half_dim(state.pixel_height)
-                    bt0 := target_texture(dev, bw, bh) >>>
-                    bt1 := target_texture(dev, bw, bh) >>>
                     renderer.bloom_temps = [bt0, bt1]
                 }
                 renderer.target_width = state.pixel_width

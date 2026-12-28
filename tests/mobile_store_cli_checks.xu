@@ -1,0 +1,118 @@
+@main
+
+snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+rms #"github.com/xulang-org/nexus/resources/mobile_store"
+#errors
+#os
+exec #os/exec
+#path/filepath
+#strings
+
+struct CmdOutcome {
+    ok bool
+    output string
+}
+
+fn check(ok bool, msg string) int {
+    if !ok { >> errors.new("mobile_store_cli_checks: " + msg) }
+    << 0
+}
+
+fn clean_dir(path string) int {
+    os.remove_all(path) >>> (err) {
+        _ := err.msg()
+        << 0
+    }
+    << 0
+}
+
+fn run_cmd(bin string, args &[]string) CmdOutcome {
+    $cmd := exec.command(bin + "")
+    for i in 0:args.len {
+        cmd.args.push(args[i] + "")
+    }
+    out := cmd.combined_output() >>> (err) {
+        << CmdOutcome{ok: false, output: err.msg()}
+    }
+    << CmdOutcome{ok: true, output: out}
+}
+
+fn resolve_cli() string {
+    args := os.args()
+    $i := 1
+    while i < args.len {
+        if args[i] == "--project-cli" && i + 1 < args.len {
+            << args[i + 1] + ""
+        }
+        i = i + 1
+    }
+    << "build/nexus-project"
+}
+
+fn run() int {
+    cli := resolve_cli()
+    tmp := filepath.join(["build", "mobile-store-cli-tmp"])
+    clean_dir(tmp + "")
+    os.mkdir_all(tmp + "") >>>
+
+    // 1. Valid ScrewCraft overseas config (iPhone + iPad Universal, Free-to-Try + Full Unlock, Gyro parallax)
+    $cfg := rms.default_config("ScrewCraft", "com.ripetap.screwcraft", "com.ripetap.screwcraft.full_unlock")
+    cfg.subtitle = "3D Mechanical Atelier"
+    cfg.privacy_policy_url = "https://ripetap.com/privacy"
+    cfg.support_url = "https://ripetap.com/support"
+    cfg.achievements.push(rms.MobileAchievementSpec{
+        logical_id: "FIRST_CABINET",
+        ios_id: "com.ripetap.screwcraft.ach.first_cabinet",
+        android_id: "CgkI_first_cabinet"
+    })
+    cfg_path := filepath.join([tmp + "", "mobile_store.json"])
+    cfg_raw := rms.encode_config_json(&cfg) >>>
+    snapshot.write_atomic(cfg_path + "", &cfg_raw) >>>
+
+    val_args := ["mobile-validate", cfg_path + ""]
+    val_res := run_cmd(cli + "", &val_args)
+    check(val_res.ok && strings.contains(&val_res.output, "VALID_MOBILE_STORE ios=com.ripetap.screwcraft android=com.ripetap.screwcraft ipad=true monetization=free_trial_unlock achievements=1"),
+        "mobile-validate: " + val_res.output) >>>
+
+    // 2. Stage project + generated iOS/Android manifests
+    out_dir := filepath.join([tmp + "", "staged"])
+    st_args := ["mobile-stage", "examples/modern_sandbox/project.json", "--mobile-store", cfg_path + "", "--output", out_dir + ""]
+    st_res := run_cmd(cli + "", &st_args)
+    check(st_res.ok && strings.contains(&st_res.output, "STAGED_MOBILE_STORE ios=com.ripetap.screwcraft android=com.ripetap.screwcraft"),
+        "mobile-stage: " + st_res.output) >>>
+
+    plist := snapshot.read(filepath.join([out_dir + "", "mobile_store", "Info.plist"]), 65536) >>>
+    privacy := snapshot.read(filepath.join([out_dir + "", "mobile_store", "PrivacyInfo.xcprivacy"]), 65536) >>>
+    ent := snapshot.read(filepath.join([out_dir + "", "mobile_store", "Entitlements.plist"]), 65536) >>>
+    and_man := snapshot.read(filepath.join([out_dir + "", "mobile_store", "AndroidManifest.xml"]), 65536) >>>
+    rt_cfg := snapshot.read(filepath.join([out_dir + "", "mobile_store", "mobile_runtime_config.json"]), 65536) >>>
+    stage_man := snapshot.read(filepath.join([out_dir + "", "mobile_stage_manifest.json"]), 65536) >>>
+
+    check(strings.contains(&plist, "UISupportedInterfaceOrientations~ipad"), "staged Info.plist") >>>
+    check(strings.contains(&privacy, "CA92.1"), "staged PrivacyInfo.xcprivacy") >>>
+    check(strings.contains(&ent, "com.apple.developer.game-center"), "staged Entitlements.plist") >>>
+    check(strings.contains(&and_man, "android.hardware.sensor.gyroscope"), "staged AndroidManifest.xml") >>>
+    check(strings.contains(&rt_cfg, "\"enableGyroParallax\": true"), "staged mobile_runtime_config.json") >>>
+    check(strings.contains(&stage_man, "\"supports_ipad\": true"), "staged mobile_stage_manifest.json") >>>
+
+    // 3. Reject invalid config (restore_purchases_enabled = false)
+    $bad_cfg := cfg.clone()
+    bad_cfg.restore_purchases_enabled = false
+    bad_path := filepath.join([tmp + "", "bad_mobile_store.json"])
+    bad_raw := rms.encode_config_json(&bad_cfg) >>>
+    snapshot.write_atomic(bad_path + "", &bad_raw) >>>
+    bad_args := ["mobile-validate", bad_path + ""]
+    check(!run_cmd(cli + "", &bad_args).ok, "mobile-validate must reject disabled restore purchases") >>>
+
+    clean_dir(tmp + "")
+    println("PASS: mobile_store_cli_checks")
+    << 0
+}
+
+fn main() int {
+    run() >>> (err) {
+        eprintln(err.msg())
+        << 1
+    }
+    << 0
+}

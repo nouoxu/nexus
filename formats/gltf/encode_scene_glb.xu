@@ -560,13 +560,13 @@ pub fn decode_scene_glb_merged_mesh(raw &string) meshes.MeshData3D {
 
     j_len := header_word(raw, 12) >>>
     j_kind := header_word(raw, 16) >>>
-    if j_kind != 1313821514 || j_len < 4 || 20 + j_len + 8 > raw.len {
+    if j_kind != 1313821514 || j_len < 4 || j_len > MAX_JSON_BYTES || 20 + j_len + 8 > raw.len {
         >> errors.new("nexus scene GLB decode: invalid JSON chunk")
     }
     b_off_hdr := 20 + j_len
     b_len := header_word(raw, b_off_hdr) >>>
     b_kind := header_word(raw, b_off_hdr + 4) >>>
-    if b_kind != 5130562 || b_off_hdr + 8 + b_len > raw.len {
+    if b_kind != 5130562 || b_len < 0 || b_len > raw.len - (b_off_hdr + 8) {
         >> errors.new("nexus scene GLB decode: invalid BIN chunk")
     }
     json_txt := (*raw)[20 : 20 + j_len] + ""
@@ -686,6 +686,9 @@ pub fn decode_scene_glb_merged_mesh(raw &string) meshes.MeshData3D {
                     ic = bin_bytes[io + 2] & 255
                 } else {
                     >> errors.new("nexus scene GLB decode: unsupported index componentType " + str(i_comp))
+                }
+                if ia < 0 || ia >= v_cnt || ib < 0 || ib >= v_cnt || ic < 0 || ic >= v_cnt {
+                    >> errors.new("nexus scene GLB decode: triangle index out of bounds for primitive")
                 }
                 out.triangle(v_base + ia, v_base + ib, v_base + ic) >>>
             }

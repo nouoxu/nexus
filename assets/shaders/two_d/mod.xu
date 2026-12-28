@@ -6,10 +6,8 @@ files #"github.com/xulang-org/nexus/internal/file_snapshot"
 #errors
 
 fn read_shader_bytes(path string, label string) []u8 {
-    raw := files.read(path, 1048576) >>>
-    if raw.len == 0 { >> errors.new("nexus shaders: empty " + label + " shader") }
-    $out := []u8{}
-    for i in 0:raw.len { out.push(u8(raw[i])) }
+    out := files.read_large_bytes_mmap(path, 1048576) >>>
+    if out.len == 0 { >> errors.new("nexus shaders: empty " + label + " shader") }
     << out
 }
 

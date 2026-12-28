@@ -88,11 +88,16 @@ fn depenetrate_capsule(world &CapsuleWorld3D, body Capsule3D, solid_mask int, ma
     eps := contact_epsilon()
     inner := (cur.radius - eps) * (cur.radius - eps)
     pad := max_pen + eps * 2.0 + 0.001
+    $bvh_stack := []int{}
+    $bvh_hits := []int{}
     for _pass in 0:4 {
         $moved := false
         qbox := pad_aabb_3d(capsule_aabb(cur), pad)
         if world.boxes.len > 0 {
-            for bi in world.box_bvh.query_aabb(qbox, &world.box_bounds) {
+            bcnt := world.box_bvh.query_aabb_into(qbox, &world.box_bounds, $&bvh_stack, $&bvh_hits, 0)
+            sort_hits_prefix($&bvh_hits, bcnt)
+            for hi in 0:bcnt {
+                bi := bvh_hits[hi]
                 box := world.boxes[bi]
                 if box.trigger || (box.layer & solid_mask) == 0 { -> }
                 delta := hull_delta(cur.center, capsule_hull(box.bounds, 0, cur.half_segment))
@@ -108,7 +113,10 @@ fn depenetrate_capsule(world &CapsuleWorld3D, body Capsule3D, solid_mask int, ma
             }
         }
         if world.ramps.len > 0 {
-            for ri in world.ramp_bvh.query_aabb(qbox, &world.ramp_bounds) {
+            rcnt := world.ramp_bvh.query_aabb_into(qbox, &world.ramp_bounds, $&bvh_stack, $&bvh_hits, 0)
+            sort_hits_prefix($&bvh_hits, rcnt)
+            for hi in 0:rcnt {
+                ri := bvh_hits[hi]
                 ramp := world.ramps[ri]
                 if (ramp.layer & solid_mask) == 0 { -> }
                 delta := hull_delta(cur.center, capsule_hull(ramp.bounds, ramp.direction, cur.half_segment))
@@ -124,7 +132,10 @@ fn depenetrate_capsule(world &CapsuleWorld3D, body Capsule3D, solid_mask int, ma
             }
         }
         if world.triangles.len > 0 {
-            for ti in world.triangle_bvh.query_aabb(qbox, &world.triangle_bounds) {
+            tcnt := world.triangle_bvh.query_aabb_into(qbox, &world.triangle_bounds, $&bvh_stack, $&bvh_hits, 0)
+            sort_hits_prefix($&bvh_hits, tcnt)
+            for hi in 0:tcnt {
+                ti := bvh_hits[hi]
                 tri := world.triangles[ti]
                 if (tri.layer & solid_mask) == 0 { -> }
                 delta := segment_triangle_delta(cur.center, cur.half_segment, tri)
@@ -147,8 +158,12 @@ fn depenetrate_capsule(world &CapsuleWorld3D, body Capsule3D, solid_mask int, ma
 fn nearest_capsule(world &CapsuleWorld3D, body Capsule3D, motion fm.Vec3, solid_mask int) CapsuleContact {
     $nearest := no_capsule_contact()
     swept := pad_aabb_3d(swept_aabb(capsule_aabb(body), motion), contact_epsilon() * 4.0)
+    $bvh_stack := []int{}
+    $bvh_hits := []int{}
     if world.boxes.len > 0 {
-        for bi in world.box_bvh.query_aabb(swept, &world.box_bounds) {
+        bcnt := world.box_bvh.query_aabb_into(swept, &world.box_bounds, $&bvh_stack, $&bvh_hits, 0)
+        for hi in 0:bcnt {
+            bi := bvh_hits[hi]
             box := world.boxes[bi]
             if box.trigger || (box.layer & solid_mask) == 0 { -> }
             hit := sweep_hull(body, motion, capsule_hull(box.bounds, 0, body.half_segment)) >>>
@@ -159,7 +174,9 @@ fn nearest_capsule(world &CapsuleWorld3D, body Capsule3D, motion fm.Vec3, solid_
         }
     }
     if world.ramps.len > 0 {
-        for i in world.ramp_bvh.query_aabb(swept, &world.ramp_bounds) {
+        rcnt := world.ramp_bvh.query_aabb_into(swept, &world.ramp_bounds, $&bvh_stack, $&bvh_hits, 0)
+        for hi in 0:rcnt {
+            i := bvh_hits[hi]
             ramp := world.ramps[i]
             if (ramp.layer & solid_mask) == 0 { -> }
             hit := sweep_hull(body, motion, capsule_hull(ramp.bounds, ramp.direction, body.half_segment)) >>>
@@ -170,7 +187,9 @@ fn nearest_capsule(world &CapsuleWorld3D, body Capsule3D, motion fm.Vec3, solid_
         }
     }
     if world.triangles.len > 0 {
-        for i in world.triangle_bvh.query_aabb(swept, &world.triangle_bounds) {
+        tcnt := world.triangle_bvh.query_aabb_into(swept, &world.triangle_bounds, $&bvh_stack, $&bvh_hits, 0)
+        for hi in 0:tcnt {
+            i := bvh_hits[hi]
             tri := world.triangles[i]
             if (tri.layer & solid_mask) == 0 { -> }
             hit := sweep_capsule_triangle_unchecked(body, motion, tri) >>>
@@ -188,7 +207,12 @@ pub fn (world &CapsuleWorld3D) overlap_capsule_triggers(body Capsule3D, mask int
     check_mask(mask) >>>
     $overlaps := []int{}
     if world.boxes.len == 0 { << overlaps }
-    for i in world.box_bvh.query_aabb(bb, &world.box_bounds) {
+    $bvh_stack := []int{}
+    $bvh_hits := []int{}
+    bcnt := world.box_bvh.query_aabb_into(bb, &world.box_bounds, $&bvh_stack, $&bvh_hits, 0)
+    sort_hits_prefix($&bvh_hits, bcnt)
+    for hi in 0:bcnt {
+        i := bvh_hits[hi]
         box := world.boxes[i]
         if !box.trigger || (box.layer & mask) == 0 { -> }
         delta := hull_delta(body.center, capsule_hull(box.bounds, 0, body.half_segment))

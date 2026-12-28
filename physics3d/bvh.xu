@@ -287,6 +287,18 @@ fn sort_hits(hits $&[]int) {
     }
 }
 
+fn sort_hits_prefix(hits $&[]int, count int) {
+    for i in 1:count {
+        key := hits[i]
+        $j := i - 1
+        while j >= 0 && hits[j] > key {
+            hits[j + 1] = hits[j]
+            j -= 1
+        }
+        hits[j + 1] = key
+    }
+}
+
 fn (bvh &StaticBvh3D) query_aabb(box fm.Aabb3, bounds &[]fm.Aabb3) []int {
     $hits := []int{}
     if bvh.nodes.len == 0 { << hits }

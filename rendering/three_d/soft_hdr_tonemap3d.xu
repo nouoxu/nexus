@@ -140,57 +140,79 @@ fn soft_dof_band_worker(job SoftDofBandJob, done chan SoftSsssBandOut) {
     done <- SoftSsssBandOut{y0: job.y0, y1: job.y1, bx0: job.bx0, bw: bw_band, rgb_band: hdr_out, mask_band: []u8{}}
 }
 
-fn soft_tonemap_aces_rgb_p048_vec3(cr f64, cg f64, cb f64, exp6 f64, lin_p c_ptr, p048_p c_ptr) fm.Vec3 {
-    $ar := 0.0
-    $ag := 0.0
-    $ab := 0.0
-    unsafe {
-        if cr > 0.0 {
-            c_r := cr * exp6
-            m_r := (c_r * (2.51 * c_r + 0.03)) / (c_r * (2.43 * c_r + 0.59) + 0.14)
-            if m_r >= 1.0 {
-                ar = 1.0
-            } else if m_r <= 0.0031308 {
-                ar = 12.92 * m_r
-            } else {
-                p_r := m_r * 4096.0
-                idx_r := int(p_r)
-                lp_r := ffi.offset(lin_p, idx_r << 3)
-                l0_r := ffi.read_f64(lp_r, 0)
-                ar = l0_r + (ffi.read_f64(lp_r, 8) - l0_r) * (p_r - f64(idx_r))
-            }
-        }
-        if cg > 0.0 {
-            c_g := cg * exp6
-            m_g := (c_g * (2.51 * c_g + 0.03)) / (c_g * (2.43 * c_g + 0.59) + 0.14)
-            if m_g >= 1.0 {
-                ag = 1.0
-            } else if m_g <= 0.0031308 {
-                ag = 12.92 * m_g
-            } else {
-                p_g := m_g * 4096.0
-                idx_g := int(p_g)
-                lp_g := ffi.offset(lin_p, idx_g << 3)
-                l0_g := ffi.read_f64(lp_g, 0)
-                ag = l0_g + (ffi.read_f64(lp_g, 8) - l0_g) * (p_g - f64(idx_g))
-            }
-        }
-        if cb > 0.0 {
-            c_b := cb * exp6
-            m_b := (c_b * (2.51 * c_b + 0.03)) / (c_b * (2.43 * c_b + 0.59) + 0.14)
-            if m_b >= 1.0 {
-                ab = 1.0
-            } else if m_b <= 0.0031308 {
-                ab = 12.92 * m_b
-            } else {
-                p_b := m_b * 4096.0
-                idx_b := int(p_b)
-                lp_b := ffi.offset(lin_p, idx_b << 3)
-                l0_b := ffi.read_f64(lp_b, 0)
-                ab = l0_b + (ffi.read_f64(lp_b, 8) - l0_b) * (p_b - f64(idx_b))
-            }
-        }
+fn soft_aces_chan_srgb_ptr(cv f64, exp6 f64, lin_p c_ptr) f64 {
+    if !(cv > 0.0) { << 0.0 }
+    if cv >= 1e7 || !(exp6 > 0.0) {
+        if !(exp6 > 0.0) { << 0.0 }
+        << 1.0
     }
+    c := cv * exp6
+    if !(c > 0.0) { << 0.0 }
+    if c >= 1e7 { << 1.0 }
+    m := (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14)
+    if !(m > 0.0) { << 0.0 }
+    if m >= 1.0 { << 1.0 }
+    if m <= 0.0031308 { << 12.92 * m }
+    pos := m * 4096.0
+    idx := int(pos)
+    if idx < 0 { << 0.0 }
+    if idx >= 4096 { << 1.0 }
+    unsafe {
+        lp := ffi.offset(lin_p, idx << 3)
+        l0 := ffi.read_f64(lp, 0)
+        << l0 + (ffi.read_f64(lp, 8) - l0) * (pos - f64(idx))
+    }
+}
+
+fn soft_aces_chan_srgb_lut(cv f64, exp6 f64, lin_lut &[]f64) f64 {
+    if !(cv > 0.0) || !(exp6 > 0.0) { << 0.0 }
+    if cv >= 1e7 { << 1.0 }
+    c := cv * exp6
+    if !(c > 0.0) { << 0.0 }
+    if c >= 1e7 { << 1.0 }
+    m := (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14)
+    if !(m > 0.0) { << 0.0 }
+    if m >= 1.0 { << 1.0 }
+    if m <= 0.0031308 { << 12.92 * m }
+    pos := m * 4096.0
+    idx := int(pos)
+    if idx < 0 { << 0.0 }
+    if idx >= 4096 { << 1.0 }
+    << lin_lut[idx] + (lin_lut[idx + 1] - lin_lut[idx]) * (pos - f64(idx))
+}
+
+fn soft_pow048_ratio_ptr(cv f64, inv_pk f64, p048_p c_ptr) f64 {
+    if !(cv > 0.0) || !(inv_pk > 0.0) { << 0.0 }
+    xr := cv * inv_pk
+    if !(xr > 0.0) { << 0.0 }
+    if xr >= 1.0 { << 1.0 }
+    pos := xr * 1024.0
+    idx := int(pos)
+    if idx < 0 { << 0.0 }
+    if idx >= 1024 { << 1.0 }
+    unsafe {
+        pp := ffi.offset(p048_p, idx << 3)
+        p0 := ffi.read_f64(pp, 0)
+        << p0 + (ffi.read_f64(pp, 8) - p0) * (pos - f64(idx))
+    }
+}
+
+fn soft_pow048_ratio_lut(cv f64, inv_pk f64, pow048_lut &[]f64) f64 {
+    if !(cv > 0.0) || !(inv_pk > 0.0) { << 0.0 }
+    xr := cv * inv_pk
+    if !(xr > 0.0) { << 0.0 }
+    if xr >= 1.0 { << 1.0 }
+    pos := xr * 1024.0
+    idx := int(pos)
+    if idx < 0 { << 0.0 }
+    if idx >= 1024 { << 1.0 }
+    << pow048_lut[idx] + (pow048_lut[idx + 1] - pow048_lut[idx]) * (pos - f64(idx))
+}
+
+fn soft_tonemap_aces_rgb_p048_vec3(cr f64, cg f64, cb f64, exp6 f64, lin_p c_ptr, p048_p c_ptr) fm.Vec3 {
+    $ar := soft_aces_chan_srgb_ptr(cr, exp6, lin_p)
+    $ag := soft_aces_chan_srgb_ptr(cg, exp6, lin_p)
+    $ab := soft_aces_chan_srgb_ptr(cb, exp6, lin_p)
     $pk := cr
     $apk := ar
     $pk_ch := 0
@@ -217,50 +239,9 @@ fn soft_tonemap_aces_rgb_p048_vec3(cr f64, cg f64, cb f64, exp6 f64, lin_p c_ptr
         $pr048 := 1.0
         $pg048 := 1.0
         $pb048 := 1.0
-        unsafe {
-            if pk_ch != 0 {
-                if cr <= 0.0 {
-                    pr048 = 0.0
-                } else {
-                    xr := cr * inv_pk
-                    if xr < 1.0 {
-                        pos_r := xr * 1024.0
-                        idx_pr := int(pos_r)
-                        pp_r := ffi.offset(p048_p, idx_pr << 3)
-                        p0_r := ffi.read_f64(pp_r, 0)
-                        pr048 = p0_r + (ffi.read_f64(pp_r, 8) - p0_r) * (pos_r - f64(idx_pr))
-                    }
-                }
-            }
-            if pk_ch != 1 {
-                if cg <= 0.0 {
-                    pg048 = 0.0
-                } else {
-                    xg := cg * inv_pk
-                    if xg < 1.0 {
-                        pos_g := xg * 1024.0
-                        idx_pg := int(pos_g)
-                        pp_g := ffi.offset(p048_p, idx_pg << 3)
-                        p0_g := ffi.read_f64(pp_g, 0)
-                        pg048 = p0_g + (ffi.read_f64(pp_g, 8) - p0_g) * (pos_g - f64(idx_pg))
-                    }
-                }
-            }
-            if pk_ch != 2 {
-                if cb <= 0.0 {
-                    pb048 = 0.0
-                } else {
-                    xb := cb * inv_pk
-                    if xb < 1.0 {
-                        pos_b := xb * 1024.0
-                        idx_pb := int(pos_b)
-                        pp_b := ffi.offset(p048_p, idx_pb << 3)
-                        p0_b := ffi.read_f64(pp_b, 0)
-                        pb048 = p0_b + (ffi.read_f64(pp_b, 8) - p0_b) * (pos_b - f64(idx_pb))
-                    }
-                }
-            }
-        }
+        if pk_ch != 0 { pr048 = soft_pow048_ratio_ptr(cr, inv_pk, p048_p) }
+        if pk_ch != 1 { pg048 = soft_pow048_ratio_ptr(cg, inv_pk, p048_p) }
+        if pk_ch != 2 { pb048 = soft_pow048_ratio_ptr(cb, inv_pk, p048_p) }
         ar = ar * omk + apk_k * pr048
         ag = ag * omk + apk_k * pg048
         ab = ab * omk + apk_k * pb048
@@ -269,72 +250,9 @@ fn soft_tonemap_aces_rgb_p048_vec3(cr f64, cg f64, cb f64, exp6 f64, lin_p c_ptr
 }
 
 fn soft_tonemap_aces_rgb_fast_ptr(cr f64, cg f64, cb f64, exp6 f64, lin_p c_ptr, p048_p c_ptr, has_p048 bool, out_r $&f64, out_g $&f64, out_b $&f64) {
-    $ar := 0.0
-    if cr > 0.0 {
-        c0 := cr * exp6
-        m0 := (c0 * (2.51 * c0 + 0.03)) / (c0 * (2.43 * c0 + 0.59) + 0.14)
-        if m0 >= 1.0 {
-            ar = 1.0
-        } else if m0 <= 0.0031308 {
-            if m0 > 0.0 { ar = 12.92 * m0 }
-        } else {
-            p0 := m0 * 4096.0
-            i0 := int(p0)
-            if i0 >= 4096 {
-                ar = 1.0
-            } else {
-                unsafe {
-                    lp0 := ffi.offset(lin_p, i0 << 3)
-                    l0 := ffi.read_f64(lp0, 0)
-                    ar = l0 + (ffi.read_f64(lp0, 8) - l0) * (p0 - f64(i0))
-                }
-            }
-        }
-    }
-    $ag := 0.0
-    if cg > 0.0 {
-        c1 := cg * exp6
-        m1 := (c1 * (2.51 * c1 + 0.03)) / (c1 * (2.43 * c1 + 0.59) + 0.14)
-        if m1 >= 1.0 {
-            ag = 1.0
-        } else if m1 <= 0.0031308 {
-            if m1 > 0.0 { ag = 12.92 * m1 }
-        } else {
-            p1 := m1 * 4096.0
-            i1 := int(p1)
-            if i1 >= 4096 {
-                ag = 1.0
-            } else {
-                unsafe {
-                    lp1 := ffi.offset(lin_p, i1 << 3)
-                    l1 := ffi.read_f64(lp1, 0)
-                    ag = l1 + (ffi.read_f64(lp1, 8) - l1) * (p1 - f64(i1))
-                }
-            }
-        }
-    }
-    $ab := 0.0
-    if cb > 0.0 {
-        c2 := cb * exp6
-        m2 := (c2 * (2.51 * c2 + 0.03)) / (c2 * (2.43 * c2 + 0.59) + 0.14)
-        if m2 >= 1.0 {
-            ab = 1.0
-        } else if m2 <= 0.0031308 {
-            if m2 > 0.0 { ab = 12.92 * m2 }
-        } else {
-            p2 := m2 * 4096.0
-            i2 := int(p2)
-            if i2 >= 4096 {
-                ab = 1.0
-            } else {
-                unsafe {
-                    lp2 := ffi.offset(lin_p, i2 << 3)
-                    l2 := ffi.read_f64(lp2, 0)
-                    ab = l2 + (ffi.read_f64(lp2, 8) - l2) * (p2 - f64(i2))
-                }
-            }
-        }
-    }
+    $ar := soft_aces_chan_srgb_ptr(cr, exp6, lin_p)
+    $ag := soft_aces_chan_srgb_ptr(cg, exp6, lin_p)
+    $ab := soft_aces_chan_srgb_ptr(cb, exp6, lin_p)
     $pk := cr
     $apk := ar
     $pk_ch := 0
@@ -359,62 +277,11 @@ fn soft_tonemap_aces_rgb_fast_ptr(cr f64, cg f64, cb f64, exp6 f64, lin_p c_ptr,
         omk := 1.0 - keep
         apk_k := apk * keep
         $pr := 1.0
-        if pk_ch != 0 {
-            if cr <= 0.0 {
-                pr = 0.0
-            } else {
-                xr := cr * inv_pk
-                if xr < 1.0 {
-                    pos_r := xr * 1024.0
-                    ir := int(pos_r)
-                    if ir < 1024 {
-                        unsafe {
-                            ppr := ffi.offset(p048_p, ir << 3)
-                            pr0 := ffi.read_f64(ppr, 0)
-                            pr = pr0 + (ffi.read_f64(ppr, 8) - pr0) * (pos_r - f64(ir))
-                        }
-                    }
-                }
-            }
-        }
         $pg := 1.0
-        if pk_ch != 1 {
-            if cg <= 0.0 {
-                pg = 0.0
-            } else {
-                xg := cg * inv_pk
-                if xg < 1.0 {
-                    pos_g := xg * 1024.0
-                    ig := int(pos_g)
-                    if ig < 1024 {
-                        unsafe {
-                            ppg := ffi.offset(p048_p, ig << 3)
-                            pg0 := ffi.read_f64(ppg, 0)
-                            pg = pg0 + (ffi.read_f64(ppg, 8) - pg0) * (pos_g - f64(ig))
-                        }
-                    }
-                }
-            }
-        }
         $pb := 1.0
-        if pk_ch != 2 {
-            if cb <= 0.0 {
-                pb = 0.0
-            } else {
-                xb := cb * inv_pk
-                if xb < 1.0 {
-                    pos_b := xb * 1024.0
-                    ib := int(pos_b)
-                    if ib < 1024 {
-                        unsafe {
-                            ppb := ffi.offset(p048_p, ib << 3)
-                            pb0 := ffi.read_f64(ppb, 0)
-                            pb = pb0 + (ffi.read_f64(ppb, 8) - pb0) * (pos_b - f64(ib))
-                        }
-                    }
-                }
-            }
-        }
+        if pk_ch != 0 { pr = soft_pow048_ratio_ptr(cr, inv_pk, p048_p) }
+        if pk_ch != 1 { pg = soft_pow048_ratio_ptr(cg, inv_pk, p048_p) }
+        if pk_ch != 2 { pb = soft_pow048_ratio_ptr(cb, inv_pk, p048_p) }
         ar = ar * omk + apk_k * pr
         ag = ag * omk + apk_k * pg
         ab = ab * omk + apk_k * pb
@@ -425,48 +292,9 @@ fn soft_tonemap_aces_rgb_fast_ptr(cr f64, cg f64, cb f64, exp6 f64, lin_p c_ptr,
 }
 
 fn soft_tonemap_aces_rgb_fast(cr f64, cg f64, cb f64, exp6 f64, lin_lut &[]f64, pow048_lut &[]f64, has_p048 bool, out_r $&f64, out_g $&f64, out_b $&f64) {
-    $ar := 0.0
-    if cr > 0.0 {
-        c0 := cr * exp6
-        m0 := (c0 * (2.51 * c0 + 0.03)) / (c0 * (2.43 * c0 + 0.59) + 0.14)
-        if m0 >= 1.0 {
-            ar = 1.0
-        } else if m0 <= 0.0031308 {
-            if m0 > 0.0 { ar = 12.92 * m0 }
-        } else {
-            p0 := m0 * 4096.0
-            i0 := int(p0)
-            if i0 >= 4096 { ar = 1.0 } else { ar = lin_lut[i0] + (lin_lut[i0 + 1] - lin_lut[i0]) * (p0 - f64(i0)) }
-        }
-    }
-    $ag := 0.0
-    if cg > 0.0 {
-        c1 := cg * exp6
-        m1 := (c1 * (2.51 * c1 + 0.03)) / (c1 * (2.43 * c1 + 0.59) + 0.14)
-        if m1 >= 1.0 {
-            ag = 1.0
-        } else if m1 <= 0.0031308 {
-            if m1 > 0.0 { ag = 12.92 * m1 }
-        } else {
-            p1 := m1 * 4096.0
-            i1 := int(p1)
-            if i1 >= 4096 { ag = 1.0 } else { ag = lin_lut[i1] + (lin_lut[i1 + 1] - lin_lut[i1]) * (p1 - f64(i1)) }
-        }
-    }
-    $ab := 0.0
-    if cb > 0.0 {
-        c2 := cb * exp6
-        m2 := (c2 * (2.51 * c2 + 0.03)) / (c2 * (2.43 * c2 + 0.59) + 0.14)
-        if m2 >= 1.0 {
-            ab = 1.0
-        } else if m2 <= 0.0031308 {
-            if m2 > 0.0 { ab = 12.92 * m2 }
-        } else {
-            p2 := m2 * 4096.0
-            i2 := int(p2)
-            if i2 >= 4096 { ab = 1.0 } else { ab = lin_lut[i2] + (lin_lut[i2 + 1] - lin_lut[i2]) * (p2 - f64(i2)) }
-        }
-    }
+    $ar := soft_aces_chan_srgb_lut(cr, exp6, lin_lut)
+    $ag := soft_aces_chan_srgb_lut(cg, exp6, lin_lut)
+    $ab := soft_aces_chan_srgb_lut(cb, exp6, lin_lut)
     $pk := cr
     $apk := ar
     if cg > pk {
@@ -484,36 +312,9 @@ fn soft_tonemap_aces_rgb_fast(cr f64, cg f64, cb f64, exp6 f64, lin_lut &[]f64, 
         inv_pk := 1.0 / pk
         omk := 1.0 - keep
         apk_k := apk * keep
-        $pr := 0.0
-        xr := cr * inv_pk
-        if xr >= 1.0 {
-            pr = 1.0
-        } else if xr > 0.0 {
-            pos_r := xr * 1024.0
-            ir := int(pos_r)
-            if ir >= 1024 { pr = 1.0 } else { pr = pow048_lut[ir] + (pow048_lut[ir + 1] - pow048_lut[ir]) * (pos_r - f64(ir)) }
-        }
-        $pg := 0.0
-        xg := cg * inv_pk
-        if xg >= 1.0 {
-            pg = 1.0
-        } else if xg > 0.0 {
-            pos_g := xg * 1024.0
-            ig := int(pos_g)
-            if ig >= 1024 { pg = 1.0 } else { pg = pow048_lut[ig] + (pow048_lut[ig + 1] - pow048_lut[ig]) * (pos_g - f64(ig)) }
-        }
-        $pb := 0.0
-        xb := cb * inv_pk
-        if xb >= 1.0 {
-            pb = 1.0
-        } else if xb > 0.0 {
-            pos_b := xb * 1024.0
-            ib := int(pos_b)
-            if ib >= 1024 { pb = 1.0 } else { pb = pow048_lut[ib] + (pow048_lut[ib + 1] - pow048_lut[ib]) * (pos_b - f64(ib)) }
-        }
-        ar = ar * omk + apk_k * pr
-        ag = ag * omk + apk_k * pg
-        ab = ab * omk + apk_k * pb
+        ar = ar * omk + apk_k * soft_pow048_ratio_lut(cr, inv_pk, pow048_lut)
+        ag = ag * omk + apk_k * soft_pow048_ratio_lut(cg, inv_pk, pow048_lut)
+        ab = ab * omk + apk_k * soft_pow048_ratio_lut(cb, inv_pk, pow048_lut)
     }
     *out_r = ar
     *out_g = ag
@@ -541,100 +342,7 @@ fn soft_tonemap_aces_rgb(cr f64, cg f64, cb f64, exposure f64, lin_lut &[]f64, p
         *out_b = ab_f
         <<
     }
-    exp6 := exposure * 0.6
-    $ar := 0.0
-    if cr > 0.0 {
-        c0 := cr * exp6
-        m0 := (c0 * (2.51 * c0 + 0.03)) / (c0 * (2.43 * c0 + 0.59) + 0.14)
-        if m0 >= 1.0 {
-            ar = 1.0
-        } else if m0 <= 0.0031308 {
-            if m0 > 0.0 { ar = 12.92 * m0 }
-        } else {
-            p0 := m0 * 4096.0
-            i0 := int(p0)
-            if i0 >= 4096 { ar = 1.0 } else { ar = lin_lut[i0] + (lin_lut[i0 + 1] - lin_lut[i0]) * (p0 - f64(i0)) }
-        }
-    }
-    $ag := 0.0
-    if cg > 0.0 {
-        c1 := cg * exp6
-        m1 := (c1 * (2.51 * c1 + 0.03)) / (c1 * (2.43 * c1 + 0.59) + 0.14)
-        if m1 >= 1.0 {
-            ag = 1.0
-        } else if m1 <= 0.0031308 {
-            if m1 > 0.0 { ag = 12.92 * m1 }
-        } else {
-            p1 := m1 * 4096.0
-            i1 := int(p1)
-            if i1 >= 4096 { ag = 1.0 } else { ag = lin_lut[i1] + (lin_lut[i1 + 1] - lin_lut[i1]) * (p1 - f64(i1)) }
-        }
-    }
-    $ab := 0.0
-    if cb > 0.0 {
-        c2 := cb * exp6
-        m2 := (c2 * (2.51 * c2 + 0.03)) / (c2 * (2.43 * c2 + 0.59) + 0.14)
-        if m2 >= 1.0 {
-            ab = 1.0
-        } else if m2 <= 0.0031308 {
-            if m2 > 0.0 { ab = 12.92 * m2 }
-        } else {
-            p2 := m2 * 4096.0
-            i2 := int(p2)
-            if i2 >= 4096 { ab = 1.0 } else { ab = lin_lut[i2] + (lin_lut[i2 + 1] - lin_lut[i2]) * (p2 - f64(i2)) }
-        }
-    }
-    $pk := cr
-    $apk := ar
-    if cg > pk {
-        pk = cg
-        apk = ag
-    }
-    if cb > pk {
-        pk = cb
-        apk = ab
-    }
-    if pk > 0.32 {
-        $t_kp := (pk - 0.32) * (1.0 / 1.35)
-        if t_kp > 1.0 { t_kp = 1.0 }
-        keep := 0.36 * t_kp
-        inv_pk := 1.0 / pk
-        omk := 1.0 - keep
-        apk_k := apk * keep
-        $pr := 0.0
-        xr := cr * inv_pk
-        if xr >= 1.0 {
-            pr = 1.0
-        } else if xr > 0.0 {
-            pos_r := xr * 1024.0
-            ir := int(pos_r)
-            if ir >= 1024 { pr = 1.0 } else { pr = pow048_lut[ir] + (pow048_lut[ir + 1] - pow048_lut[ir]) * (pos_r - f64(ir)) }
-        }
-        $pg := 0.0
-        xg := cg * inv_pk
-        if xg >= 1.0 {
-            pg = 1.0
-        } else if xg > 0.0 {
-            pos_g := xg * 1024.0
-            ig := int(pos_g)
-            if ig >= 1024 { pg = 1.0 } else { pg = pow048_lut[ig] + (pow048_lut[ig + 1] - pow048_lut[ig]) * (pos_g - f64(ig)) }
-        }
-        $pb := 0.0
-        xb := cb * inv_pk
-        if xb >= 1.0 {
-            pb = 1.0
-        } else if xb > 0.0 {
-            pos_b := xb * 1024.0
-            ib := int(pos_b)
-            if ib >= 1024 { pb = 1.0 } else { pb = pow048_lut[ib] + (pow048_lut[ib + 1] - pow048_lut[ib]) * (pos_b - f64(ib)) }
-        }
-        ar = ar * omk + apk_k * pr
-        ag = ag * omk + apk_k * pg
-        ab = ab * omk + apk_k * pb
-    }
-    *out_r = ar
-    *out_g = ag
-    *out_b = ab
+    soft_tonemap_aces_rgb_fast(cr, cg, cb, exposure * 0.6, lin_lut, pow048_lut, true, out_r, out_g, out_b)
 }
 
 fn soft_fill_tonemap_bg_span_1x(
@@ -3162,7 +2870,8 @@ fn soft_merge_ssss_v_band_out(
     res_bw := soft_max_i(1, res.bx1 - res.bx0 + 1)
     $h_stride := res.h_stride
     if h_stride <= 0 { h_stride = res.hw }
-    hdr_chunk_r := soft_max_i(1, res.hdr_chunk_rows)
+    $hdr_chunk_r := res.hdr_chunk_rows
+    if hdr_chunk_r < 1 { hdr_chunk_r = 1 }
     body_h_off := res.y0 - res.hy0
     for ly in 0:r_rows {
         y := res.y0 + ly
@@ -4349,7 +4058,7 @@ pub fn (device $&Device3D) apply_soft_postprocess(proj fm.Mat4, cfg &PostProcess
                     }
                 } else {
                     hy0 := soft_max_i(0, dof_y0 - dof_pad)
-                    hy1 := soft_min_i(sh, dof_y1 + dof_pad)
+                    hy1 := soft_min_i(sh, dof_y1 + 1 + dof_pad)
                     scratch_sub := soft_clone_f64_range(&device.soft_hdr_rgb, hy0 * sw * 3, hy1 * sw * 3)
                     tap_dx := [-1, 0, 1, -2, -1, 0, 1, 2, -2, -1, 0, 1, 2, -2, -1, 0, 1, 2, -1, 0, 1]
                     tap_dy := [-2, -2, -2, -1, -1, -1, -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2]
@@ -4520,10 +4229,14 @@ pub fn (device $&Device3D) apply_soft_postprocess(proj fm.Mat4, cfg &PostProcess
                 dbx1_base_addr = ffi.addr(ffi.int_ptr(&device.soft_drawn_bx1))
             }
         }
+        $safe_scale := scale
+        if safe_scale < 1 { safe_scale = 1 }
+        $safe_bands := bands
+        if safe_bands < 1 { safe_bands = 1 }
         $tm_inflight := 0
         $mid_tm_bi := bands >> 1
         if dy1_d >= dy0_d && th > 0 {
-            $mid_ty := ((dy0_d + dy1_d) >> 1) / scale
+            $mid_ty := ((dy0_d + dy1_d) >> 1) / safe_scale
             if mid_ty < 0 { mid_ty = 0 }
             if mid_ty >= th { mid_ty = th - 1 }
             mid_tm_bi = (mid_ty * bands) / th
@@ -4546,8 +4259,8 @@ pub fn (device $&Device3D) apply_soft_postprocess(proj fm.Mat4, cfg &PostProcess
         }
         for ord_i in 0:tm_order.len {
             bi := tm_order[ord_i]
-            ty0 := (th * bi) / bands
-            ty1 := (th * (bi + 1)) / bands
+            ty0 := (th * bi) / safe_bands
+            ty1 := (th * (bi + 1)) / safe_bands
             y0 := ty0 * scale
             y1 := ty1 * scale
             by0 := soft_min_i(bh - 1, y0 / 4)

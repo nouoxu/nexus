@@ -335,10 +335,15 @@ static bool copy_cstr(const xu_u8_span *span, char *out, size_t cap) {
 }
 
 static xu_int write_cstr(const char *src, const xu_u8_span_mut *out) {
-    if (!out || !out->data || out->len < 0) return fail("invalid mutable byte span");
-    if (!src) return 0;
+    if (!out || out->len < 0 || (out->len > 0 && !out->data)) return fail("invalid mutable byte span");
+    if (!src || out->len == 0) return 0;
     size_t len = strlen(src);
-    if ((xu_int)len > out->len) len = (size_t)out->len;
+    if ((xu_int)len > out->len) {
+        len = (size_t)out->len;
+        while (len > 0 && (((unsigned char)src[len]) & 0xC0u) == 0x80u) {
+            len--;
+        }
+    }
     if (len > 0) memcpy(out->data, src, len);
     return (xu_int)len;
 }
@@ -703,7 +708,7 @@ xu_int API(cloud_write)(const xu_u8_span *filename, const xu_u8_span *data) {
     if (!require_init()) return -1;
     char path[260];
     if (!copy_cstr(filename, path, sizeof(path))) return -1;
-    if (!data || data->len < 0 || data->len > 16 * 1024 * 1024) return fail("invalid cloud write buffer");
+    if (!data || data->len < 0 || data->len > 16 * 1024 * 1024 || (data->len > 0 && !data->data)) return fail("invalid cloud write buffer");
     if (!p_SteamRemoteStorage || !p_CloudWrite) return fail("SteamRemoteStorage FileWrite unavailable");
     void *rs = p_SteamRemoteStorage();
     if (!rs) return fail("SteamRemoteStorage singleton null");
@@ -782,11 +787,17 @@ xu_int API(subscribed_ugc_ids)(const xu_i64_span_mut *out) {
     if (!p_SteamUGC || !p_UGCGetSubscribed) return 0;
     void *u = p_SteamUGC();
     if (!u) return 0;
-    uint32_t max_items = out->len > 256 ? 256 : (uint32_t)out->len;
-    uint64_t tmp[256];
+    uint32_t max_items = out->len > 65536 ? 65536 : (uint32_t)out->len;
+    uint64_t stack_tmp[256];
+    uint64_t *tmp = stack_tmp;
+    if (max_items > 256) {
+        tmp = (uint64_t *)malloc((size_t)max_items * sizeof(uint64_t));
+        if (!tmp) return fail("out of memory reading subscribed UGC IDs");
+    }
     uint32_t count = p_UGCGetSubscribed(u, tmp, max_items);
     if (count > max_items) count = max_items;
     for (uint32_t i = 0; i < count; ++i) out->data[i] = (xu_int)tmp[i];
+    if (tmp != stack_tmp) free(tmp);
     return (xu_int)count;
 }
 

@@ -31,9 +31,10 @@ pub fn (v Vec2) distance_sq(other Vec2) f64 {
 }
 pub fn (v Vec2) distance(other Vec2) f64 { << math.sqrt(v.distance_sq(other)) }
 pub fn (v Vec2) normalized() Vec2 {
-    length := v.length()
-    if length <= 0.000000001 { << vec2(0.0, 0.0) }
-    << v.scaled(1.0 / length)
+    if !v.is_finite() { << vec2(0.0, 0.0) }
+    length := math.hypot(v.x, v.y)
+    if !finite(length) || length <= 0.000000001 { << vec2(0.0, 0.0) }
+    << vec2(v.x / length, v.y / length)
 }
 pub fn (v Vec2) lerp(other Vec2, weight f64) Vec2 {
     << v.add(other.sub(v).scaled(weight))

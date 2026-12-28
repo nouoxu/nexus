@@ -5,7 +5,7 @@ images #"github.com/xulang-org/nexus/assets/image"
 rm #"github.com/xulang-org/nexus/resources/modeling"
 wav #"github.com/xulang-org/nexus/formats/wav"
 bytecode #script/bytecode
-model #"github.com/xulang-org/nexus/integration/gltf_render"
+model #"github.com/xulang-org/nexus/integration/gltf_validate"
 scenes #"github.com/xulang-org/nexus/integration/scene"
 snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
 #errors

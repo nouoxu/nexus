@@ -71,11 +71,12 @@ fn tet_signed_volume(p0 fm.Vec3, p1 fm.Vec3, p2 fm.Vec3, p3 fm.Vec3) f64 {
 }
 
 fn wrap_angle_pi(a f64) f64 {
+    if !fm.finite(a) { << 0.0 }
     pi := math.pi()
     tau := 2.0 * pi
-    $x := a
-    while x > pi { x -= tau }
-    while x < -pi { x += tau }
+    $x := a - math.floor((a + pi) / tau) * tau
+    if x > pi { x -= tau }
+    if x < -pi { x += tau }
     << x
 }
 

@@ -22,6 +22,7 @@ pub fn (scripts $&SceneScripts) reload_many(tree &nexus.SceneTree, ids &[]int, r
         if targets.has(index) || !live_node(tree, scripts.slots[index].node) { >> errors.new("XuScript: duplicate or retired reload target") }
         targets[index] = true
     }
+    decoded := bc.decode(raw) >>>
     $next := []ScriptSlot{}
     $changed := 0
     for i in 0:scripts.slots.len {
@@ -33,7 +34,7 @@ pub fn (scripts $&SceneScripts) reload_many(tree &nexus.SceneTree, ids &[]int, r
             // Borrow the indexed owning field directly, avoiding nested views.
             behavior = duplicate_script(&scripts.slots[i].script) >>>
             if targets.has(i) {
-                candidate := bc.decode(raw) >>>
+                candidate := decoded.clone() >>>
                 changed = changed + (behavior.reload(tree, candidate) >>>)
             }
         }

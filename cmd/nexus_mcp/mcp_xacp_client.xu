@@ -36,8 +36,13 @@ fn xacp_read_line(fd int, rem $&string) string {
         if idx >= 0 {
             line := (*rem)[0:idx]
             *rem = (*rem)[idx + 1:rem.len]
+            if line.len > 4096 { >> errors.new("xacp.call: header line exceeds limit") }
+            if line.len > 0 && line[line.len - 1] == 13 {
+                << line[0:line.len - 1]
+            }
             << line
         }
+        if rem.len > 4096 { >> errors.new("xacp.call: header line exceeds limit") }
         xacp_wait_read(fd) >>>
         chunk := os.socket_read(fd, 4096) >>>
         if chunk.len == 0 { >> errors.new("xacp.call: unexpected EOF") }
@@ -50,15 +55,37 @@ fn xacp_read_frame(fd int, rem $&string) string {
     if magic != "XACP/1" { >> errors.new("xacp.call: invalid magic '" + magic + "'") }
     len_s := xacp_read_line(fd, rem) >>>
     n := strconv.atoi(&len_s) >>>
-    while rem.len < n {
+    if n < 0 || n > 16777216 {
+        >> errors.new("xacp.call: frame length out of bounds")
+    }
+    $chunks := []string{}
+    $have := rem.len
+    if rem.len > 0 {
+        if rem.len >= n {
+            body := (*rem)[0:n]
+            *rem = (*rem)[n:rem.len]
+            << body
+        }
+        chunks.push(*rem + "")
+        *rem = ""
+    }
+    while have < n {
         xacp_wait_read(fd) >>>
         chunk := os.socket_read(fd, 4096) >>>
         if chunk.len == 0 { >> errors.new("xacp.call: unexpected EOF reading body") }
-        *rem = *rem + chunk
+        need := n - have
+        if chunk.len >= need {
+            chunks.push(chunk[0:need])
+            if chunk.len > need {
+                *rem = chunk[need:chunk.len]
+            }
+            have = n
+        } else {
+            chunks.push(chunk)
+            have += chunk.len
+        }
     }
-    body := (*rem)[0:n]
-    *rem = (*rem)[n:rem.len]
-    << body
+    << strings.join(chunks, "")
 }
 
 fn xacp_escape_str(s &string) string {
@@ -66,8 +93,21 @@ fn xacp_escape_str(s &string) string {
     out.write_byte(34)
     for i in 0:s.len {
         c := (*s)[i] & 255
-        if c == 34 || c == 92 { out.write_byte(92) }
-        out.write_byte(c)
+        if c == 34 || c == 92 {
+            out.write_byte(92)
+            out.write_byte(c)
+        } else if c == 10 {
+            out.write_byte(92)
+            out.write_byte(110)
+        } else if c == 13 {
+            out.write_byte(92)
+            out.write_byte(114)
+        } else if c == 9 {
+            out.write_byte(92)
+            out.write_byte(116)
+        } else {
+            out.write_byte(c)
+        }
     }
     out.write_byte(34)
     << out.to_string()
@@ -76,6 +116,9 @@ fn xacp_escape_str(s &string) string {
 pub fn call_xacp_op(port int, token string, op string, args_xun string) string {
     if port <= 0 || port > 65535 {
         >> errors.new("xacp.call: port must be in 1..65535")
+    }
+    if op.len == 0 || strings.contains(&op, "\n") || strings.contains(&op, "\r") {
+        >> errors.new("xacp.call: invalid op name")
     }
     fd := net.dial("127.0.0.1:" + str(port)) >>>
     $rem := ""

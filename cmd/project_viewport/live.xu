@@ -94,6 +94,8 @@ fn signal_done(done chan int) {
 
 fn live_reader_worker(fd int, out chan string, stop chan int, done chan int) {
     $rem := ""
+    $rem_parts := []string{}
+    $rem_len := 0
     while true {
         select {
             _ := <-stop {
@@ -120,7 +122,31 @@ fn live_reader_worker(fd int, out chan string, stop chan int, done chan int) {
             signal_done(done)
             <<
         }
-        rem = rem + chunk
+        rem_len += chunk.len
+        if rem_len > 16777216 {
+            signal_done(done)
+            <<
+        }
+        if strings.index_byte(&chunk, 10) < 0 {
+            if rem.len > 0 {
+                rem_parts.push(rem)
+                rem = ""
+            }
+            rem_parts.push(chunk)
+            ->
+        }
+        if rem_parts.len > 0 {
+            $sb := strings.new_byte_builder(rem_len)
+            if rem.len > 0 { sb.write_str(rem) }
+            for pi in 0:rem_parts.len {
+                sb.write_str(rem_parts[pi])
+            }
+            sb.write_str(chunk)
+            rem = sb.to_string()
+            rem_parts = []string{}
+        } else {
+            rem = rem + chunk
+        }
         while true {
             idx := strings.index_byte(&rem, 10)
             if idx < 0 { <- }
@@ -136,6 +162,7 @@ fn live_reader_worker(fd int, out chan string, stop chan int, done chan int) {
                 }
             }
         }
+        rem_len = rem.len
     }
 }
 

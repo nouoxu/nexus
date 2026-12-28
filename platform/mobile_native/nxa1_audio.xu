@@ -1,0 +1,488 @@
+@"github.com/xulang-org/nexus/platform/mobile_native"
+
+#audio/stream
+#math
+
+pub const NXA1_MAGIC_LE = 0x3141584e
+pub const NXA1_MAX_VOICES = 64
+
+pub const NXA1_VOICE_OSC = 1
+pub const NXA1_VOICE_NOISE = 2
+pub const NXA1_VOICE_CHEWY_POP = 3
+
+pub const NXA1_WAVE_SINE = 0
+pub const NXA1_WAVE_TRI = 1
+pub const NXA1_WAVE_SAW = 2
+pub const NXA1_WAVE_SQUARE = 3
+
+pub const NXA1_FLT_NONE = 0
+pub const NXA1_FLT_LP = 1
+pub const NXA1_FLT_HP = 2
+pub const NXA1_FLT_BP = 3
+
+const NXA1_TWO_PI = 6.28318530717958647692
+
+struct Nxa1Voice {
+    active bool
+    kind int
+    sub_type int
+    filter_kind int
+    freq0 f64
+    freq1 f64
+    q_val f64
+    attack f64
+    dur f64
+    gain_peak f64
+    delay_samples int
+    age_samples int
+    dur_samples int
+    attack_samples int
+    phase f64
+    phase2 f64
+    noise_pos int
+    z1 f64
+    z2 f64
+    b0 f64
+    b1 f64
+    b2 f64
+    a1 f64
+    a2 f64
+    coeff_step int
+}
+
+pub struct Nxa1Mixer {
+    pub sample_rate int
+    pub master_gain f64
+    pub muted bool
+    voices []Nxa1Voice
+    white_noise []f64
+    wood_noise []f64
+    scratch []f32
+}
+
+fn empty_nxa1_voice() Nxa1Voice {
+    << Nxa1Voice{
+        active: false, kind: 0, sub_type: 0, filter_kind: 0,
+        freq0: 440.0, freq1: 440.0, q_val: 1.0,
+        attack: 0.005, dur: 0.1, gain_peak: 0.05,
+        delay_samples: 0, age_samples: 0, dur_samples: 1, attack_samples: 1,
+        phase: 0.0, phase2: 0.0, noise_pos: 0,
+        z1: 0.0, z2: 0.0, b0: 1.0, b1: 0.0, b2: 0.0, a1: 0.0, a2: 0.0,
+        coeff_step: 0
+    }
+}
+
+fn nxa1_u32_le(b &[]u8, off int) int {
+    << int(b[off]) | (int(b[off + 1]) << 8) | (int(b[off + 2]) << 16) | (int(b[off + 3]) << 24)
+}
+
+fn nxa1_f32_le(b &[]u8, off int, fallback f64) f64 {
+    bits := nxa1_u32_le(b, off)
+    v := math.float32_from_bits(bits)
+    if math.is_nan(v) || math.is_inf(v) {
+        << fallback
+    }
+    << v
+}
+
+fn nxa1_exp_ramp(v0 f64, v1 f64, u_raw f64) f64 {
+    $u := u_raw
+    if u < 0.0 { u = 0.0 }
+    if u > 1.0 { u = 1.0 }
+    a := math.max(0.00001, v0)
+    b := math.max(0.00001, v1)
+    << a * math.exp(math.log(b / a) * u)
+}
+
+fn nxa1_osc_sample(wave int, p_raw f64) f64 {
+    $p := p_raw - math.floor(p_raw)
+    if wave == NXA1_WAVE_SINE {
+        << math.sin(NXA1_TWO_PI * p)
+    }
+    if wave == NXA1_WAVE_TRI {
+        if p < 0.25 { << 4.0 * p }
+        if p < 0.75 { << 2.0 - 4.0 * p }
+        << 4.0 * p - 4.0
+    }
+    if wave == NXA1_WAVE_SAW {
+        << 2.0 * p - 1.0
+    }
+    if p < 0.5 { << 1.0 }
+    << -1.0
+}
+
+fn nxa1_xorshift32(state $&int) f64 {
+    $x := *state & 0xffffffff
+    x = (x ^ ((x << 13) & 0xffffffff)) & 0xffffffff
+    x = (x ^ (x >> 17)) & 0xffffffff
+    x = (x ^ ((x << 5) & 0xffffffff)) & 0xffffffff
+    *state = x
+    << (f64(x) / 2147483647.5) - 1.0
+}
+
+fn nxa1_update_biquad(v $&Nxa1Voice, freq_raw f64, sr f64) {
+    freq := math.max(40.0, math.min(sr * 0.44, freq_raw))
+    q := math.max(0.2, v.q_val)
+    w0 := NXA1_TWO_PI * freq / sr
+    cos_w0 := math.cos(w0)
+    sin_w0 := math.sin(w0)
+    alpha := sin_w0 / (2.0 * q)
+    a0 := 1.0 + alpha
+    inv_a0 := 1.0 / a0
+    $flt := v.filter_kind & 3
+    if flt == NXA1_FLT_NONE { flt = NXA1_FLT_BP }
+    if flt == NXA1_FLT_LP {
+        c := (1.0 - cos_w0) * 0.5
+        v.b0 = c * inv_a0
+        v.b1 = (1.0 - cos_w0) * inv_a0
+        v.b2 = c * inv_a0
+    } else if flt == NXA1_FLT_HP {
+        c := (1.0 + cos_w0) * 0.5
+        v.b0 = c * inv_a0
+        v.b1 = -(1.0 + cos_w0) * inv_a0
+        v.b2 = c * inv_a0
+    } else {
+        v.b0 = alpha * inv_a0
+        v.b1 = 0.0
+        v.b2 = -alpha * inv_a0
+    }
+    v.a1 = (-2.0 * cos_w0) * inv_a0
+    v.a2 = (1.0 - alpha) * inv_a0
+}
+
+pub fn new_nxa1_mixer(sample_rate int) Nxa1Mixer {
+    $sr := sample_rate
+    if sr < 8000 { sr = 48000 }
+    $white_len := int(f64(sr) * 0.18)
+    if white_len < 64 { white_len = 64 }
+    $wood_len := int(f64(sr) * 0.45)
+    if wood_len < 64 { wood_len = 64 }
+
+    $seed := 0x5f3759df
+    $white := []f64{}
+    white.reserve(white_len)
+    $prev_w := 0.0
+    denom := f64(white_len) * 0.34
+    for i in 0:white_len {
+        w := nxa1_xorshift32($&seed)
+        prev_w = prev_w * 0.36 + w * 0.64
+        white.push(prev_w * math.exp(-f64(i) / denom))
+    }
+
+    $wood := []f64{}
+    wood.reserve(wood_len)
+    $prev_d := 0.0
+    for _i in 0:wood_len {
+        w := nxa1_xorshift32($&seed) * 0.68
+        prev_d = prev_d * 0.66 + w * 0.34
+        wood.push(prev_d)
+    }
+
+    $voices := []Nxa1Voice{}
+    voices.reserve(NXA1_MAX_VOICES)
+    for _i in 0:NXA1_MAX_VOICES {
+        voices.push(empty_nxa1_voice())
+    }
+
+    << Nxa1Mixer{
+        sample_rate: sr,
+        master_gain: 1.0,
+        muted: false,
+        voices: voices,
+        white_noise: white,
+        wood_noise: wood,
+        scratch: []f32{}
+    }
+}
+
+pub fn (m $&Nxa1Mixer) set_muted(muted bool) {
+    m.muted = muted
+    if muted {
+        m.clear()
+    }
+}
+
+pub fn (m $&Nxa1Mixer) set_master_gain(gain f64) {
+    m.master_gain = math.max(0.0, math.min(2.0, gain))
+}
+
+pub fn (m &Nxa1Mixer) active_voices() int {
+    $count := 0
+    for i in 0:m.voices.len {
+        if m.voices[i].active { count += 1 }
+    }
+    << count
+}
+
+pub fn (m $&Nxa1Mixer) clear() {
+    for i in 0:m.voices.len {
+        m.voices[i].active = false
+    }
+}
+
+fn (m $&Nxa1Mixer) alloc_voice_slot() int {
+    $oldest := 0
+    $max_age := -1
+    for i in 0:m.voices.len {
+        if !m.voices[i].active { << i }
+        if m.voices[i].age_samples > max_age {
+            max_age = m.voices[i].age_samples
+            oldest = i
+        }
+    }
+    << oldest
+}
+
+pub fn (m $&Nxa1Mixer) play_packet(pkt &[]u8) bool {
+    if pkt.len < 8 { << false }
+    if nxa1_u32_le(pkt, 0) != NXA1_MAGIC_LE { << false }
+    voice_count := int(pkt[4])
+    haptic_kind := int(pkt[5])
+    if voice_count > NXA1_MAX_VOICES || 8 + voice_count * 36 > pkt.len {
+        << false
+    }
+    if haptic_kind >= 1 && haptic_kind <= 7 {
+        haptic(haptic_kind - 1)
+    }
+    if m.muted || voice_count == 0 {
+        << true
+    }
+
+    sr := f64(m.sample_rate)
+    $off := 8
+    for _i in 0:voice_count {
+        kind := int(pkt[off])
+        sub_type := int(pkt[off + 1])
+        filter_kind := int(pkt[off + 2])
+        raw_f0 := nxa1_f32_le(pkt, off + 4, 24.0)
+        raw_f1 := nxa1_f32_le(pkt, off + 8, raw_f0)
+        raw_q := nxa1_f32_le(pkt, off + 12, 1.0)
+        attack := math.max(0.001, nxa1_f32_le(pkt, off + 16, 0.01))
+        dur := math.max(attack + 0.004, nxa1_f32_le(pkt, off + 20, attack + 0.05))
+        gain_peak := math.max(0.0005, nxa1_f32_le(pkt, off + 24, 0.0005))
+        delay := math.max(0.0, nxa1_f32_le(pkt, off + 28, 0.0))
+        off += 36
+
+        if kind != NXA1_VOICE_OSC && kind != NXA1_VOICE_NOISE && kind != NXA1_VOICE_CHEWY_POP {
+            ->
+        }
+
+        slot := m.alloc_voice_slot()
+        $dur_s := int(math.round(dur * sr))
+        if dur_s < 1 { dur_s = 1 }
+        $atk_s := int(math.round(attack * sr))
+        if atk_s < 1 { atk_s = 1 }
+        if atk_s >= dur_s { atk_s = dur_s - 1 }
+        delay_s := int(math.max(0.0, math.round(delay * sr)))
+
+        $v := empty_nxa1_voice()
+        v.active = true
+        v.kind = kind
+        v.sub_type = sub_type
+        v.filter_kind = filter_kind
+        v.attack = attack
+        v.dur = dur
+        v.gain_peak = gain_peak
+        v.delay_samples = delay_s
+        v.age_samples = 0
+        v.dur_samples = dur_s
+        v.attack_samples = atk_s
+
+        if kind == NXA1_VOICE_CHEWY_POP {
+            v.freq0 = math.max(35.0, raw_f0)
+            v.freq1 = math.max(0.2, nxa1_f32_le(pkt, off - 28, 0.7))
+            v.q_val = math.max(0.5, nxa1_f32_le(pkt, off - 24, 1.2))
+        } else {
+            v.freq0 = math.max(24.0, raw_f0)
+            v.freq1 = math.max(24.0, raw_f1)
+            v.q_val = math.max(0.2, raw_q)
+            if kind == NXA1_VOICE_NOISE {
+                f0 := v.freq0
+                nxa1_update_biquad($&v, f0, sr)
+            }
+        }
+        m.voices[slot] = v
+    }
+    << true
+}
+
+pub fn (m $&Nxa1Mixer) play_packet_str(pkt &string) bool {
+    if pkt.len < 8 { << false }
+    $b := []u8{}
+    b.reserve(pkt.len)
+    for i in 0:pkt.len {
+        b.push(u8(pkt[i] & 255))
+    }
+    << m.play_packet(&b)
+}
+
+fn nxa1_render_voice_sample(v $&Nxa1Voice, sr f64, ns f64) f64 {
+    if v.delay_samples > 0 {
+        v.delay_samples -= 1
+        << 0.0
+    }
+    idx := v.age_samples
+    if idx >= v.dur_samples {
+        v.active = false
+        << 0.0
+    }
+    v.age_samples = idx + 1
+    inv_sr := 1.0 / sr
+    t := f64(idx) * inv_sr
+    u_total := f64(idx) / f64(v.dur_samples)
+
+    if v.kind == NXA1_VOICE_OSC {
+        $freq := v.freq0
+        if math.abs(v.freq1 - v.freq0) > 0.5 {
+            freq = nxa1_exp_ramp(v.freq0, v.freq1, u_total)
+        }
+        $env := 0.0001
+        if idx < v.attack_samples && v.attack_samples > 0 {
+            env = nxa1_exp_ramp(0.0001, v.gain_peak, f64(idx) / f64(v.attack_samples))
+        } else {
+            rem := math.max(1.0, f64(v.dur_samples - v.attack_samples))
+            env = nxa1_exp_ramp(v.gain_peak, 0.0001, f64(idx - v.attack_samples) / rem)
+        }
+        s := nxa1_osc_sample(v.sub_type & 3, v.phase)
+        v.phase += freq * inv_sr
+        if v.phase >= 1.0 { v.phase -= math.floor(v.phase) }
+        << s * env
+    }
+
+    if v.kind == NXA1_VOICE_NOISE {
+        v.noise_pos += 1
+        if v.coeff_step <= 0 {
+            $cf := math.max(40.0, v.freq0)
+            f1 := math.max(40.0, v.freq1)
+            if math.abs(f1 - cf) > 1.0 {
+                cf = nxa1_exp_ramp(cf, f1, u_total)
+            }
+            nxa1_update_biquad(v, cf, sr)
+            v.coeff_step = 16
+        }
+        v.coeff_step -= 1
+        y := v.b0 * ns + v.z1
+        v.z1 = v.b1 * ns - v.a1 * y + v.z2
+        v.z2 = v.b2 * ns - v.a2 * y
+        $env := 0.0001
+        if idx < v.attack_samples && v.attack_samples > 0 {
+            env = nxa1_exp_ramp(0.0001, v.gain_peak, f64(idx) / f64(v.attack_samples))
+        } else {
+            rem := math.max(1.0, f64(v.dur_samples - v.attack_samples))
+            env = nxa1_exp_ramp(v.gain_peak, 0.0001, f64(idx - v.attack_samples) / rem)
+        }
+        << y * env
+    }
+
+    // NXA1_VOICE_CHEWY_POP
+    f0 := v.freq0
+    f_dip := math.max(30.0, f0 * v.freq1)
+    f_peak := math.max(45.0, f0 * v.q_val)
+    dur := math.max(0.01, v.dur)
+    t_dip := dur * 0.24
+    t_peak := dur * 0.64
+
+    $freq1 := f0
+    $freq2 := f0 * 1.5
+    if t < t_dip && t_dip > 0.0001 {
+        u := t / t_dip
+        freq1 = nxa1_exp_ramp(f0, f_dip, u)
+        freq2 = nxa1_exp_ramp(f0 * 1.5, f_dip * 1.46, u)
+    } else if t < t_peak && (t_peak - t_dip) > 0.0001 {
+        u := (t - t_dip) / (t_peak - t_dip)
+        freq1 = nxa1_exp_ramp(f_dip, f_peak, u)
+        freq2 = nxa1_exp_ramp(f_dip * 1.46, f_peak * 1.54, u)
+    } else {
+        u := (t - t_peak) / math.max(0.0001, dur - t_peak)
+        freq1 = nxa1_exp_ramp(f_peak, f0 * 1.12, u)
+        freq2 = nxa1_exp_ramp(f_peak * 1.54, f0 * 1.66, u)
+    }
+
+    mid_gain := math.max(0.0008, v.gain_peak * 0.52)
+    $env := 0.0001
+    if t < 0.009 {
+        env = nxa1_exp_ramp(0.0001, v.gain_peak, t / 0.009)
+    } else if t < t_peak && (t_peak - 0.009) > 0.0001 {
+        env = nxa1_exp_ramp(v.gain_peak, mid_gain, (t - 0.009) / (t_peak - 0.009))
+    } else {
+        env = nxa1_exp_ramp(mid_gain, 0.0001, (t - t_peak) / math.max(0.0001, dur - t_peak))
+    }
+
+    s1 := math.sin(NXA1_TWO_PI * v.phase)
+    s2 := nxa1_osc_sample(NXA1_WAVE_TRI, v.phase2) * 0.28
+    v.phase += freq1 * inv_sr
+    v.phase2 += freq2 * inv_sr
+    if v.phase >= 1.0 { v.phase -= math.floor(v.phase) }
+    if v.phase2 >= 1.0 { v.phase2 -= math.floor(v.phase2) }
+    << (s1 + s2) * env
+}
+
+fn nxa1_soft_limit(x f64) f32 {
+    if math.is_nan(x) || math.is_inf(x) { << f32(0.0) }
+    $s := x
+    if s > 3.0 { s = 3.0 }
+    if s < -3.0 { s = -3.0 }
+    y := s * (27.0 + s * s) / (27.0 + 9.0 * s * s)
+    if y > 1.0 { << f32(1.0) }
+    if y < -1.0 { << f32(-1.0) }
+    << f32(y)
+}
+
+fn nxa1_render_into(
+    sample_rate int,
+    master_gain f64,
+    muted bool,
+    voices $&[]Nxa1Voice,
+    white_noise &[]f64,
+    wood_noise &[]f64,
+    frames int,
+    out $&[]f32
+) int {
+    if frames <= 0 {
+        out.resize_zero(0)
+        << 0
+    }
+    n_samples := frames * 2
+    out.resize_zero(n_samples)
+    if muted || master_gain <= 0.0001 {
+        << frames
+    }
+    sr := f64(sample_rate)
+    for i in 0:frames {
+        $acc := 0.0
+        for vi in 0:voices.len {
+            if voices[vi].active {
+                $ns := 0.0
+                if voices[vi].kind == NXA1_VOICE_NOISE {
+                    np := voices[vi].noise_pos
+                    if voices[vi].sub_type == 1 {
+                        if np < white_noise.len { ns = white_noise[np] }
+                    } else {
+                        if np < wood_noise.len { ns = wood_noise[np] }
+                    }
+                }
+                acc += nxa1_render_voice_sample($&voices[vi], sr, ns)
+            }
+        }
+        val := nxa1_soft_limit(acc * master_gain)
+        out[i * 2] = val
+        out[i * 2 + 1] = val
+    }
+    << frames
+}
+
+pub fn (m $&Nxa1Mixer) render_stereo_f32(frames int, out $&[]f32) int {
+    << nxa1_render_into(m.sample_rate, m.master_gain, m.muted, $&m.voices, &m.white_noise, &m.wood_noise, frames, out)
+}
+
+pub fn (m $&Nxa1Mixer) pump_stream(st &stream.Stream, target_frames int) int {
+    q := st.queued_frames() >>> (err) { << 0 }
+    if m.active_voices() == 0 && q >= 512 {
+        << 0
+    }
+    $need := target_frames - q
+    if need > 2048 { need = 2048 }
+    if need < 128 { << 0 }
+    _ := nxa1_render_into(m.sample_rate, m.master_gain, m.muted, $&m.voices, &m.white_noise, &m.wood_noise, need, $&m.scratch)
+    << st.submit_f32(&m.scratch) >>> (err) { << 0 }
+}

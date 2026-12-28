@@ -367,7 +367,7 @@ pub fn compute_embed_delta(
     }
 
     $seq := start_seq
-    $cmds := ""
+    $cb := strings.new_byte_builder(512)
     for i in 0:ncount {
         pa := prev_doc.describe_node(i) >>> (err) {
             _ := err
@@ -379,13 +379,13 @@ pub fn compute_embed_delta(
         }
         if pa.visible != nb.visible {
             seq += 1
-            cmds = cmds + "{\"cmd\":\"set_visibility\",\"seq\":" + str(seq) + ",\"node\":" + str(i) +
-                ",\"visible\":" + delta_bool_lit(nb.visible) + "}\n"
+            cb.write_str("{\"cmd\":\"set_visibility\",\"seq\":" + str(seq) + ",\"node\":" + str(i) +
+                ",\"visible\":" + delta_bool_lit(nb.visible) + "}\n")
         }
         if nb.kind == resource.NODE_3D && !delta_mat4_eq(&pa.local_3d, &nb.local_3d) {
             seq += 1
-            cmds = cmds + "{\"cmd\":\"set_transform\",\"seq\":" + str(seq) + ",\"node\":" + str(i) +
-                ",\"mat\":" + format_embed_mat4_json(&nb.local_3d) + "}\n"
+            cb.write_str("{\"cmd\":\"set_transform\",\"seq\":" + str(seq) + ",\"node\":" + str(i) +
+                ",\"mat\":" + format_embed_mat4_json(&nb.local_3d) + "}\n")
         }
     }
 
@@ -395,13 +395,13 @@ pub fn compute_embed_delta(
         seq += 1
         if next_ec == 0 {
             dummy := resource.default_environment_attachment(0)
-            cmds = cmds + format_embed_env_cmd(seq, false, &dummy)
+            cb.write_str(format_embed_env_cmd(seq, false, &dummy))
         } else {
             ev := next_doc.environment(0) >>> (err) {
                 _ := err
                 << reload
             }
-            cmds = cmds + format_embed_env_cmd(seq, true, &ev)
+            cb.write_str(format_embed_env_cmd(seq, true, &ev))
         }
     } else if next_ec == 1 {
         pev := prev_doc.environment(0) >>> (err) {
@@ -414,9 +414,9 @@ pub fn compute_embed_delta(
         }
         if !delta_env_eq(&pev, &nev) {
             seq += 1
-            cmds = cmds + format_embed_env_cmd(seq, true, &nev)
+            cb.write_str(format_embed_env_cmd(seq, true, &nev))
         }
     }
 
-    << EmbedSceneDelta{full_reload: false, cmds: cmds, next_seq: seq}
+    << EmbedSceneDelta{full_reload: false, cmds: cb.to_string(), next_seq: seq}
 }

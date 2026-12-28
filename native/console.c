@@ -265,6 +265,8 @@ xu_int API(is_available)(xu_int platform_id) {
 }
 
 xu_int API(init)(xu_int platform_id) {
+    if (platform_id < INT32_MIN || platform_id > INT32_MAX) return fail("console platform_id out of range");
+    if (initialized) unload_driver();
     if (!load_driver((int)platform_id)) return -1;
     if (p_init((int)platform_id) != 0) return fail("console driver init failed");
     initialized = true;
@@ -369,7 +371,7 @@ xu_int API(save_write)(const xu_u8_span *container, const xu_u8_span *blob, cons
     if (!require_init()) return -1;
     char cbuf[128], bbuf[128];
     if (!copy_cstr(container, cbuf, sizeof(cbuf)) || !copy_cstr(blob, bbuf, sizeof(bbuf))) return -1;
-    if (!data || data->len < 0 || data->len > 16 * 1024 * 1024) return fail("invalid save payload");
+    if (!data || data->len < 0 || data->len > 16 * 1024 * 1024 || (data->len > 0 && !data->data)) return fail("invalid save payload");
     if (!p_save_write) return fail("driver missing save_write");
     return p_save_write(cbuf, bbuf, data->data, (int)data->len) == 0 ? 0 : fail("save_write failed");
 }
@@ -433,6 +435,7 @@ xu_int API(session_create)(xu_int max_players, xu_int crossplay) {
 
 xu_int API(session_join)(xu_int session_id) {
     if (!require_init()) return -1;
+    if (session_id < 0 || session_id > INT32_MAX) return fail("session_id out of range");
     if (!p_session_join) return fail("driver missing session_join");
     return p_session_join((int)session_id) == 0 ? 0 : fail("session_join failed");
 }

@@ -1,0 +1,74 @@
+package __ANDROID_APP_ID__
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
+import java.nio.ByteBuffer
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
+
+object NexusFontHelper {
+    private fun buildPaint(sizePx: Float, weight: Int): Paint {
+        val style = when {
+            weight >= 650 -> Typeface.BOLD
+            else -> Typeface.NORMAL
+        }
+        return Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = max(1f, sizePx)
+            isSubpixelText = false
+            isFilterBitmap = true
+            typeface = Typeface.create(Typeface.SANS_SERIF, style)
+        }
+    }
+
+    @JvmStatic
+    fun measure(text: String, sizePx: Float, weight: Int): FloatArray {
+        if (text.isEmpty() || sizePx <= 0f) return floatArrayOf(0f, 0f)
+        val p = buildPaint(sizePx, weight)
+        val fm = p.fontMetrics
+        val w = max(1f, ceil(p.measureText(text)))
+        val h = max(1f, ceil(fm.descent - fm.ascent))
+        return floatArrayOf(w, h)
+    }
+
+    @JvmStatic
+    fun rasterize(
+        text: String,
+        sizePx: Float,
+        weight: Int,
+        maxW: Int,
+        maxH: Int,
+        outDims: IntArray
+    ): ByteArray? {
+        if (text.isEmpty() || sizePx <= 0f || maxW <= 0 || maxH <= 0) return null
+        val p = buildPaint(sizePx, weight)
+        val fm = p.fontMetrics
+        val tw = max(1, ceil(p.measureText(text)).toInt())
+        val th = max(1, ceil(fm.descent - fm.ascent).toInt())
+        val pad = 4
+        val rw = min(maxW, max(1, tw + pad * 2))
+        val rh = min(maxH, max(1, th + pad * 2))
+
+        val bmp = Bitmap.createBitmap(rw, rh, Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(Color.TRANSPARENT)
+        val canvas = Canvas(bmp)
+        val baseline = ((rh - th) * 0.5f) - fm.ascent
+        canvas.drawText(text, pad.toFloat(), baseline, p)
+
+        val buf = ByteBuffer.allocateDirect(rw * rh * 4)
+        bmp.copyPixelsToBuffer(buf)
+        val bytes = ByteArray(rw * rh * 4)
+        buf.rewind()
+        buf.get(bytes)
+        bmp.recycle()
+
+        outDims[0] = rw
+        outDims[1] = rh
+        return bytes
+    }
+}

@@ -263,12 +263,16 @@ fn run() int {
     cfg_full.bloom_threshold = 1.0
     cfg_full.bloom_intensity = 0.9
     cfg_full.taa_enabled = true
+    vram_before_taa := pp.allocated_vram_bytes()
     // Run 3 TAA frames + capture final combined scene frame.
     $halo_on := 0
     for f in 0:3 {
         show_wall := f == 2
         render_post_pass($&device, $&hdr, $&hiz, $&pp, &clustered, &neutral_irr, &floor_m, &wall_m, &beacon_m,
             &floor_mat, &wall_mat, &beacon_mat, ssr_view, proj, ssr_vp, z_near, z_far, &cfg_full, show_wall, true) >>>
+        if f == 0 {
+            assert(pp.allocated_vram_bytes() > vram_before_taa)
+        }
         if f == 1 {
             for rx in [42, 46, 82, 86] {
                 halo_on += ch_r(device.read_pixel(rx, 28) >>>)

@@ -87,7 +87,7 @@ fn soft_build_tex_fast_ptrs8(ent &SoftTexSlot3D) SoftTexFastPtrs8 {
         << res
     }
     need_words := (ent.width * ent.height + 1) >> 1
-    if ent.flat.len >= need_words && need_words > 0 {
+    if (ent.width & 1) == 0 && ent.flat.len >= need_words && need_words > 0 {
         res.valid_flat = true
         res.flat_len = ent.flat.len
         unsafe {
@@ -229,10 +229,11 @@ fn soft_read_quad_fast_ptrs8(
 }
 
 fn soft_exp_neg_ptr_eval(exp_p c_ptr, x f64) f64 {
-    if x <= 0.0 { << 1.0 }
+    if !(x > 0.0) { << 1.0 }
     if x >= 16.0 { << 0.0 }
     pos := x * 64.0
     idx := int(pos)
+    if idx < 0 { << 1.0 }
     unsafe {
         if idx >= 1024 { << ffi.read_f64(exp_p, 1024 << 3) }
         ep := ffi.offset(exp_p, idx << 3)
@@ -242,14 +243,15 @@ fn soft_exp_neg_ptr_eval(exp_p c_ptr, x f64) f64 {
 }
 
 fn soft_fast_pow01_ptr(nln_p c_ptr, exp_p c_ptr, x f64, p f64) f64 {
-    if x <= 0.0 { << 0.0 }
-    if x >= 1.0 || p <= 0.0 { << 1.0 }
+    if !(x > 0.0) { << 0.0 }
+    if x >= 1.0 || !(p > 0.0) { << 1.0 }
     if x <= 0.0009765625 {
         if p >= 2.31 { << 0.0 }
         << math.pow_f64(x, p)
     }
     pos := x * 4096.0
     idx := int(pos)
+    if idx < 0 { << 0.0 }
     if idx >= 4096 { << 1.0 }
     $nln := 0.0
     unsafe {

@@ -19,10 +19,8 @@ fn shader_entrypoint(format int) string {
 }
 
 fn shader_bytes(path string) []u8 {
-    raw := files.read(path, 1048576) >>>
-    if raw.len == 0 { >> errors.new("nexus shaders: empty mesh shader") }
-    $bytes := []u8{}
-    for i in 0:raw.len { bytes.push(u8(raw[i])) }
+    bytes := files.read_large_bytes_mmap(path, 1048576) >>>
+    if bytes.len == 0 { >> errors.new("nexus shaders: empty mesh shader") }
     << bytes
 }
 

@@ -14,10 +14,12 @@ fn clamp_f(v f64, lo f64, hi f64) f64 {
 }
 
 fn wrap_angle(a f64) f64 {
+    if !fm.finite(a) { << 0.0 }
     pi := pi_f()
-    $x := a
-    while x > pi { x -= 2.0 * pi }
-    while x < -pi { x += 2.0 * pi }
+    tau := 2.0 * pi
+    $x := a - math.floor((a + pi) / tau) * tau
+    if x > pi { x -= tau }
+    if x < -pi { x += tau }
     << x
 }
 

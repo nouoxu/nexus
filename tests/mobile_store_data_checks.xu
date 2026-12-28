@@ -1,0 +1,169 @@
+@main
+
+rc #"github.com/xulang-org/nexus/resources/console"
+rms #"github.com/xulang-org/nexus/resources/mobile_store"
+#errors
+#strings
+
+fn check(ok bool, msg string) int {
+    if !ok { >> errors.new("mobile_store_data_checks: " + msg) }
+    << 0
+}
+
+fn has_issue_code(rep &rms.MobileAuditReport, code string) bool {
+    for i in 0:rep.issues.len {
+        if rep.issues[i].code == code { << true }
+    }
+    << false
+}
+
+fn is_cfg_valid(cfg &rms.MobileStoreAppConfig) bool {
+    rms.validate_config(cfg) >>> (err) {
+        _ := err.msg()
+        << false
+    }
+    << true
+}
+
+fn run() int {
+    // 1. Console platform registry for iOS / iPadOS / Google Play
+    ios_hw := rc.hardware_profile(rc.PLATFORM_IOS_APPSTORE) >>>
+    ipad_hw := rc.hardware_profile(rc.PLATFORM_IPADOS_APPSTORE) >>>
+    gp_hw := rc.hardware_profile(rc.PLATFORM_ANDROID_GOOGLEPLAY) >>>
+    check(ios_hw.gfx_api == rc.GFX_METAL && ios_hw.name == "iOS App Store", "iOS hardware profile") >>>
+    check(ipad_hw.gfx_api == rc.GFX_METAL && ipad_hw.memory_budget_mb >= 8192, "iPadOS hardware profile") >>>
+    check(gp_hw.gfx_api == rc.GFX_VULKAN && gp_hw.name == "Android Google Play", "Google Play hardware profile") >>>
+    check(rc.is_mobile_store_platform(rc.PLATFORM_IOS_APPSTORE), "is_mobile_store_platform ios") >>>
+    check(rc.is_mobile_store_platform(rc.PLATFORM_IPADOS_APPSTORE), "is_mobile_store_platform ipad") >>>
+    check(rc.is_mobile_store_platform(rc.PLATFORM_ANDROID_GOOGLEPLAY), "is_mobile_store_platform android") >>>
+    check(!rc.is_mobile_store_platform(rc.PLATFORM_TAPTAP_IOS), "taptap is not mobile_store") >>>
+
+    // 2. Default config + JSON roundtrip (including enable_gyro_parallax & iPad support)
+    $cfg := rms.default_config("ScrewCraft", "com.ripetap.screwcraft", "com.ripetap.screwcraft.full_unlock")
+    cfg.subtitle = "3D Mechanical Atelier"
+    cfg.privacy_policy_url = "https://ripetap.com/privacy"
+    cfg.support_url = "https://ripetap.com/support"
+    cfg.achievements.push(rms.MobileAchievementSpec{
+        logical_id: "FIRST_CABINET",
+        ios_id: "com.ripetap.screwcraft.ach.first_cabinet",
+        android_id: "CgkI_first_cabinet"
+    })
+    cfg.leaderboards.push(rms.MobileLeaderboardSpec{
+        logical_id: "TOTAL_CLEARS",
+        ios_id: "com.ripetap.screwcraft.lb.clears",
+        android_id: "CgkI_total_clears"
+    })
+
+    encoded := rms.encode_config_json(&cfg) >>>
+    decoded := rms.decode_config_json(&encoded) >>>
+    check(decoded.app_name == "ScrewCraft", "roundtrip app_name") >>>
+    check(decoded.supports_ipad && decoded.enable_gyro_parallax, "roundtrip ipad + gyro") >>>
+    check(decoded.iphone_orientations.len == 1 && decoded.ipad_orientations.len == 4, "roundtrip orientations") >>>
+    check(decoded.achievements.len == 1 && decoded.achievements[0].logical_id == "FIRST_CABINET", "roundtrip achievements") >>>
+    check(decoded.leaderboards.len == 1 && decoded.leaderboards[0].logical_id == "TOTAL_CLEARS", "roundtrip leaderboards") >>>
+
+    // 3. Valid audit passes with zero issues
+    rep_ok := rms.audit_mobile_submission(&decoded)
+    check(rep_ok.passed && rep_ok.issues.len == 0, "valid config must pass cleanly") >>>
+
+    // 4. Audit catches every store policy violation
+    $bad_iap := decoded.clone()
+    bad_iap.unlock_product_id = ""
+    rep_iap := rms.audit_mobile_submission(&bad_iap)
+    check(!rep_iap.passed && has_issue_code(&rep_iap, "IAP_PRODUCT_ID_MISSING"), "missing IAP product id") >>>
+
+    $bad_restore := decoded.clone()
+    bad_restore.restore_purchases_enabled = false
+    rep_restore := rms.audit_mobile_submission(&bad_restore)
+    check(!rep_restore.passed && has_issue_code(&rep_restore, "IAP_RESTORE_REQUIRED"), "restore purchases required") >>>
+
+    $bad_trial := decoded.clone()
+    bad_trial.trial_content_limit = 0
+    rep_trial := rms.audit_mobile_submission(&bad_trial)
+    check(!rep_trial.passed && has_issue_code(&rep_trial, "TRIAL_LIMIT_INVALID"), "trial limit invalid") >>>
+
+    $bad_priv := decoded.clone()
+    bad_priv.privacy_policy_url = "http://ripetap.com/privacy"
+    rep_priv := rms.audit_mobile_submission(&bad_priv)
+    check(!rep_priv.passed && has_issue_code(&rep_priv, "PRIVACY_URL_REQUIRED"), "privacy url https required") >>>
+
+    $bad_sdk := decoded.clone()
+    bad_sdk.android_target_sdk = 34
+    rep_sdk := rms.audit_mobile_submission(&bad_sdk)
+    check(!rep_sdk.passed && has_issue_code(&rep_sdk, "ANDROID_TARGET_SDK_LOW"), "android target sdk >= 35") >>>
+
+    $bad_16k := decoded.clone()
+    bad_16k.page_size_16kib = false
+    rep_16k := rms.audit_mobile_submission(&bad_16k)
+    check(!rep_16k.passed && has_issue_code(&rep_16k, "ANDROID_16K_REQUIRED"), "16KiB required") >>>
+
+    $bad_ipad_or := decoded.clone()
+    bad_ipad_or.ipad_orientations = ["UIInterfaceOrientationPortrait"]
+    rep_ipad_or := rms.audit_mobile_submission(&bad_ipad_or)
+    check(!rep_ipad_or.passed && has_issue_code(&rep_ipad_or, "IPAD_ORIENTATIONS_REQUIRED"), "ipad orientations >= 2") >>>
+
+    $bad_ipad_px := decoded.clone()
+    bad_ipad_px.tablet_max_render_pixels = 1382400
+    rep_ipad_px := rms.audit_mobile_submission(&bad_ipad_px)
+    check(!rep_ipad_px.passed && has_issue_code(&rep_ipad_px, "IPAD_PIXEL_BUDGET_LOW"), "ipad pixel budget") >>>
+
+    $bad_en := decoded.clone()
+    bad_en.supported_locales = ["zh-CN"]
+    bad_en.default_locale = "zh-CN"
+    rep_en := rms.audit_mobile_submission(&bad_en)
+    check(!rep_en.passed && has_issue_code(&rep_en, "OVERSEAS_ENGLISH_REQUIRED"), "overseas English required") >>>
+
+    $warn_sup := decoded.clone()
+    warn_sup.support_url = ""
+    rep_sup := rms.audit_mobile_submission(&warn_sup)
+    check(rep_sup.passed && has_issue_code(&rep_sup, "SUPPORT_URL_MISSING"), "support url warning does not fail") >>>
+
+    // 5. Reject invalid validate_config cases (duplicate achievement IDs, bad bundle ID)
+    $dup_ach := decoded.clone()
+    dup_ach.achievements.push(rms.MobileAchievementSpec{
+        logical_id: "FIRST_CABINET",
+        ios_id: "com.ripetap.screwcraft.ach.other",
+        android_id: "CgkI_other"
+    })
+    check(!is_cfg_valid(&dup_ach), "duplicate achievement must fail validate_config") >>>
+
+    $bad_bid := decoded.clone()
+    bad_bid.ios_bundle_id = "notabundle"
+    check(!is_cfg_valid(&bad_bid), "invalid ios_bundle_id must fail validate_config") >>>
+
+    // 6. Generated manifests & runtime JSON
+    plist := rms.generate_ios_info_plist(&decoded) >>>
+    check(strings.contains(&plist, "<integer>1</integer>") && strings.contains(&plist, "<integer>2</integer>"), "Info.plist UIDeviceFamily 1 & 2") >>>
+    check(strings.contains(&plist, "UISupportedInterfaceOrientations~ipad"), "Info.plist iPad orientations") >>>
+    check(!strings.contains(&plist, "NSMotionUsageDescription"), "Info.plist must not trigger unnecessary motion prompt") >>>
+
+    privacy := rms.generate_ios_privacy_manifest(&decoded) >>>
+    check(strings.contains(&privacy, "NSPrivacyTracking") && strings.contains(&privacy, "<false/>"), "PrivacyInfo no tracking") >>>
+    check(strings.contains(&privacy, "CA92.1"), "PrivacyInfo UserDefaults reason") >>>
+
+    ent := rms.generate_ios_entitlements_plist(&decoded) >>>
+    check(strings.contains(&ent, "com.apple.developer.game-center"), "Entitlements Game Center") >>>
+    check(strings.contains(&ent, "ubiquity-kvstore-identifier"), "Entitlements iCloud KV") >>>
+
+    and_man := rms.generate_android_manifest(&decoded) >>>
+    check(strings.contains(&and_man, "com.android.vending.BILLING"), "AndroidManifest Billing permission") >>>
+    check(strings.contains(&and_man, "android.hardware.sensor.gyroscope") && strings.contains(&and_man, "android:required=\"false\""), "AndroidManifest optional gyro feature") >>>
+    check(strings.contains(&and_man, "android:xlargeScreens=\"true\""), "AndroidManifest tablet screens") >>>
+    check(!strings.contains(&and_man, "AD_ID"), "AndroidManifest must omit AD_ID") >>>
+
+    rt_json := rms.generate_mobile_runtime_config_json(&decoded) >>>
+    check(strings.contains(&rt_json, "\"protocol\": \"NXMB1\""), "runtime config protocol") >>>
+    check(strings.contains(&rt_json, "\"enableGyroParallax\": true"), "runtime config gyro flag") >>>
+    check(strings.contains(&rt_json, "\"tabletMaxRenderPixels\": 4194304"), "runtime config tablet pixel budget") >>>
+
+    println("PASS: mobile_store_data_checks")
+    << 0
+}
+
+fn main() int {
+    run() >>> (err) {
+        eprintln(err.msg())
+        << 1
+    }
+    << 0
+}

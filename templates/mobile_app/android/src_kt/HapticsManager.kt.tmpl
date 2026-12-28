@@ -1,0 +1,37 @@
+package __ANDROID_APP_ID__
+
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+
+class HapticsManager(context: Context) {
+    private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+        vm?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
+
+    val hasHaptics: Boolean
+        get() = vibrator?.hasVibrator() == true
+
+    fun trigger(style: String): Boolean {
+        val vib = vibrator ?: return false
+        if (!vib.hasVibrator()) return false
+        val effect = when (style.lowercase()) {
+            "heavy" -> VibrationEffect.createOneShot(24L, 210)
+            "medium" -> VibrationEffect.createOneShot(16L, 160)
+            "rigid" -> VibrationEffect.createOneShot(10L, 220)
+            "soft" -> VibrationEffect.createOneShot(14L, 90)
+            "success" -> VibrationEffect.createWaveform(longArrayOf(0L, 14L, 45L, 22L), intArrayOf(0, 140, 0, 200), -1)
+            "warning" -> VibrationEffect.createWaveform(longArrayOf(0L, 18L, 40L, 18L), intArrayOf(0, 160, 0, 160), -1)
+            "error" -> VibrationEffect.createWaveform(longArrayOf(0L, 28L, 40L, 28L), intArrayOf(0, 220, 0, 220), -1)
+            else -> VibrationEffect.createOneShot(10L, 120)
+        }
+        vib.vibrate(effect)
+        return true
+    }
+}

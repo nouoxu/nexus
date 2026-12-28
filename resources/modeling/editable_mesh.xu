@@ -305,7 +305,7 @@ pub fn (m &EditableMesh) face_centroid(face_id int) fm.Vec3 {
 
 pub fn (m &EditableMesh) build_edges() []PolyEdge {
     $edges := []PolyEdge{}
-    $index_by_key := map[string]int{}
+    $index_by_key := map[int]int{}
     for fi in 0:m.faces.len {
         f := &m.faces[fi]
         n := f.corners.len
@@ -321,7 +321,7 @@ pub fn (m &EditableMesh) build_edges() []PolyEdge {
                 a = vb
                 b = va
             }
-            key := str(a) + ":" + str(b)
+            key := (a << 32) | (b & 4294967295)
             if index_by_key.has(key) {
                 idx := index_by_key[key]
                 edges[idx].faces.push(fi)

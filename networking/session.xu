@@ -78,6 +78,22 @@ pub fn (s $&ServerSession) add_peer(peer_id int, interest InterestConfig) int {
     << idx
 }
 
+pub fn (s $&ServerSession) remove_peer(peer_id int) int {
+    idx := s.find_peer_idx(peer_id)
+    if idx < 0 { >> errors.new("nexus net: peer not found") }
+    $next := []ServerPeerState{}
+    $next_map := map[int]int{}
+    for i in 0:s.peers.len {
+        if i != idx {
+            next_map[s.peers[i].peer_id] = next.len
+            next.push(~s.peers[i])
+        }
+    }
+    s.peers = next
+    s.peer_map = next_map
+    << 0
+}
+
 pub fn (s $&ServerSession) spawn_entity(ent NetEntityState) int {
     if s.find_entity_idx(ent.net_id) >= 0 {
         >> errors.new("nexus net: duplicate entity net_id")
@@ -487,88 +503,99 @@ fn (cs $&ClientSession) push_remote_state(ent &NetEntityState, tick int, time_s 
     })
 }
 
+fn (cs $&ClientSession) apply_server_message(m &DeliveredMessage, client_time_s f64) int {
+    if m.kind != PKT_DATA || m.payload.len == 0 { << 0 }
+    $br := new_bit_reader(&m.payload)
+    tag := br.read_u8() >>>
+    if tag == MSG_SNAPSHOT {
+        snap_bytes := br.read_bytes(1350) >>>
+        base_tick := peek_snapshot_base_tick(&snap_bytes) >>>
+        $snap := new_world_snapshot(0, 0)
+        if base_tick < 0 {
+            snap = decode_snapshot_delta(&snap_bytes, &cs.baseline, &cs.bounds) >>>
+        } else {
+            bidx := cs.find_baseline_by_tick(base_tick)
+            if bidx < 0 { << 0 }
+            snap = decode_snapshot_delta(&snap_bytes, &cs.baseline_history[bidx], &cs.bounds) >>>
+        }
+        if base_tick >= 0 {
+            cs.pinned_base_tick = base_tick
+        } else {
+            cs.pinned_base_tick = snap.tick
+        }
+        cs.push_baseline(&snap)
+        if !cs.has_baseline || snap.tick > cs.baseline.tick {
+            sample_t := cs.smooth_sample_time_s(snap.tick, client_time_s)
+            cs.baseline = clone_snapshot(&snap)
+            cs.has_baseline = true
+            cs.last_snap_time_s = sample_t
+
+            for ei in 0:snap.entities.len {
+                e := &snap.entities[ei]
+                if e.net_id == cs.local_net_id {
+                    auth := PredictedBodyState{
+                        position: e.position,
+                        velocity: e.velocity,
+                        grounded: (e.flags & 1) != 0,
+                        yaw: e.yaw
+                    }
+                    pred := $&cs.predictor
+                    _ := pred.reconcile(auth, snap.ack_input_seq, 2.0)
+                } else {
+                    cs.push_remote_state(e, snap.tick, sample_t)
+                }
+            }
+
+            // Prune despawned remote entities no longer in snapshot.
+            $snap_ids := map[int]bool{}
+            for ei in 0:snap.entities.len {
+                snap_ids[snap.entities[ei].net_id] = true
+            }
+            $any_pruned := false
+            for ri in 0:cs.remotes.len {
+                if !snap_ids.has(cs.remotes[ri].net_id) {
+                    any_pruned = true
+                    <-
+                }
+            }
+            if any_pruned {
+                $kept_remotes := []RemoteInterpEntry{}
+                $next_rmap := map[int]int{}
+                for ri in 0:cs.remotes.len {
+                    rid := cs.remotes[ri].net_id
+                    if snap_ids.has(rid) {
+                        next_rmap[rid] = kept_remotes.len
+                        kept_remotes.push(clone_remote_entry(&cs.remotes[ri]))
+                    }
+                }
+                cs.remotes = kept_remotes
+                cs.remote_map = next_rmap
+            }
+            << 1
+        }
+    } else if tag == MSG_RPC_EVENT {
+        ev_id := br.read_u32() >>>
+        ev_data := br.read_bytes(1024) >>>
+        if cs.rpcs.len < 1024 {
+            cs.rpcs.push(NetRpcEvent{sender_peer: 0, event_id: ev_id, payload: clone_bytes(&ev_data)})
+        }
+    }
+    << 0
+}
+
+fn (cs $&ClientSession) try_apply_server_message(m &DeliveredMessage, client_time_s f64) int {
+    << cs.apply_server_message(m, client_time_s) >>> (err) {
+        _ := err
+        << 0
+    }
+}
+
 pub fn (cs $&ClientSession) on_packet_from_server(raw &[]u8, now_ms f64, client_time_s f64) int {
     ch := $&cs.channel
     msgs := ch.on_receive(raw, now_ms) >>>
     $snaps_applied := 0
     for i in 0:msgs.len {
-        m := &msgs[i]
-        if m.kind != PKT_DATA || m.payload.len == 0 { -> }
-        $br := new_bit_reader(&m.payload)
-        tag := br.read_u8() >>>
-        if tag == MSG_SNAPSHOT {
-            snap_bytes := br.read_bytes(1350) >>>
-            base_tick := peek_snapshot_base_tick(&snap_bytes) >>>
-            $snap := new_world_snapshot(0, 0)
-            if base_tick < 0 {
-                snap = decode_snapshot_delta(&snap_bytes, &cs.baseline, &cs.bounds) >>>
-            } else {
-                bidx := cs.find_baseline_by_tick(base_tick)
-                if bidx < 0 {
-                    ->
-                }
-                snap = decode_snapshot_delta(&snap_bytes, &cs.baseline_history[bidx], &cs.bounds) >>>
-            }
-            if base_tick >= 0 {
-                cs.pinned_base_tick = base_tick
-            } else {
-                cs.pinned_base_tick = snap.tick
-            }
-            cs.push_baseline(&snap)
-            if !cs.has_baseline || snap.tick > cs.baseline.tick {
-                sample_t := cs.smooth_sample_time_s(snap.tick, client_time_s)
-                cs.baseline = clone_snapshot(&snap)
-                cs.has_baseline = true
-                cs.last_snap_time_s = sample_t
-                snaps_applied += 1
-
-                for ei in 0:snap.entities.len {
-                    e := &snap.entities[ei]
-                    if e.net_id == cs.local_net_id {
-                        auth := PredictedBodyState{
-                            position: e.position,
-                            velocity: e.velocity,
-                            grounded: (e.flags & 1) != 0,
-                            yaw: e.yaw
-                        }
-                        pred := $&cs.predictor
-                        _ := pred.reconcile(auth, snap.ack_input_seq, 2.0)
-                    } else {
-                        cs.push_remote_state(e, snap.tick, sample_t)
-                    }
-                }
-
-                // Prune despawned remote entities no longer in snapshot.
-                $snap_ids := map[int]bool{}
-                for ei in 0:snap.entities.len {
-                    snap_ids[snap.entities[ei].net_id] = true
-                }
-                $any_pruned := false
-                for ri in 0:cs.remotes.len {
-                    if !snap_ids.has(cs.remotes[ri].net_id) {
-                        any_pruned = true
-                        <-
-                    }
-                }
-                if any_pruned {
-                    $kept_remotes := []RemoteInterpEntry{}
-                    $next_rmap := map[int]int{}
-                    for ri in 0:cs.remotes.len {
-                        rid := cs.remotes[ri].net_id
-                        if snap_ids.has(rid) {
-                            next_rmap[rid] = kept_remotes.len
-                            kept_remotes.push(clone_remote_entry(&cs.remotes[ri]))
-                        }
-                    }
-                    cs.remotes = kept_remotes
-                    cs.remote_map = next_rmap
-                }
-            }
-        } else if tag == MSG_RPC_EVENT {
-            ev_id := br.read_u32() >>>
-            ev_data := br.read_bytes(1024) >>>
-            cs.rpcs.push(NetRpcEvent{sender_peer: 0, event_id: ev_id, payload: ev_data})
-        }
+        snaps_applied += cs.try_apply_server_message(&msgs[i], client_time_s)
     }
     << snaps_applied
 }

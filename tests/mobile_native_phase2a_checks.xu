@@ -1,0 +1,531 @@
+@main
+
+mn #"github.com/xulang-org/nexus/platform/mobile_native"
+nx2d #"github.com/xulang-org/nexus/integration/rendering/nx2d"
+#audio/stream
+#errors
+#gpu
+#gpu/layout
+#math
+#strconv
+
+fn fail(msg string) int {
+    eprintln("FAIL: " + msg)
+    << 1
+}
+
+fn check_nxa1_mixer() int {
+    $m := mn.new_nxa1_mixer(48000)
+
+    // 1. Reject malformed packets
+    $bad_empty := []u8{}
+    if m.play_packet(&bad_empty) { << fail("empty packet accepted") }
+    $bad_magic := [u8(1), u8(2), u8(3), u8(4), u8(0), u8(0), u8(0), u8(0)]
+    if m.play_packet(&bad_magic) { << fail("bad magic accepted") }
+    $bad_cnt := [u8(0x4e), u8(0x58), u8(0x41), u8(0x31), u8(65), u8(0), u8(0), u8(0)]
+    if m.play_packet(&bad_cnt) { << fail("voice count > 64 accepted") }
+    $bad_trunc := [u8(0x4e), u8(0x58), u8(0x41), u8(0x31), u8(1), u8(0), u8(0), u8(0)]
+    if m.play_packet(&bad_trunc) { << fail("truncated voice packet accepted") }
+
+    // 2. All 4 oscillator waveforms + glide
+    $sc := nx2d.new_nxa1()
+    nx2d.add_osc_voice($&sc, nx2d.WAVE_SINE, 440.0, 880.0, 0.005, 0.08, 0.15, 0.0)
+    nx2d.add_osc_voice($&sc, nx2d.WAVE_TRIANGLE, 523.25, 330.0, 0.004, 0.08, 0.12, 0.01)
+    nx2d.add_osc_voice($&sc, nx2d.WAVE_SAWTOOTH, 220.0, 440.0, 0.005, 0.06, 0.08, 0.0)
+    nx2d.add_osc_voice($&sc, nx2d.WAVE_SQUARE, 330.0, 220.0, 0.004, 0.06, 0.06, 0.0)
+    pkt_osc := nx2d.finish_nxa1($&sc)
+    if !m.play_packet_str(&pkt_osc) { << fail("osc packet rejected") }
+    if m.active_voices() != 4 { << fail("expected 4 active osc voices") }
+
+    $buf := []f32{}
+    _ := m.render_stereo_f32(4800, $&buf) // 100ms
+    $energy_osc := 0.0
+    for i in 0:(buf.len / 2) {
+        l := f64(buf[i * 2])
+        r := f64(buf[i * 2 + 1])
+        if math.is_nan(l) || math.is_inf(l) || l < -1.0 || l > 1.0 { << fail("osc sample out of bounds") }
+        if math.abs(l - r) > 1e-6 { << fail("osc stereo mismatch") }
+        energy_osc += l * l
+    }
+    rms_osc := math.sqrt(energy_osc / f64(buf.len / 2))
+    if rms_osc < 0.005 { << fail("osc rms too low: " + strconv.itoa(int(rms_osc * 10000.0))) }
+    if m.active_voices() != 0 { << fail("osc voices did not retire: " + strconv.itoa(m.active_voices())) }
+
+    // 3. Noise + RBJ biquad LP/HP/BP
+    $sn := nx2d.new_nxa1()
+    nx2d.add_noise_voice($&sn, 1, nx2d.FLT_LOWPASS, 2400.0, 400.0, 1.4, 0.004, 0.07, 0.25, 0.0)
+    nx2d.add_noise_voice($&sn, 0, nx2d.FLT_HIGHPASS, 600.0, 1800.0, 1.0, 0.004, 0.07, 0.22, 0.0)
+    nx2d.add_noise_voice($&sn, 1, nx2d.FLT_BANDPASS, 1200.0, 800.0, 2.0, 0.003, 0.06, 0.25, 0.0)
+    pkt_n := nx2d.finish_nxa1($&sn)
+    if !m.play_packet_str(&pkt_n) { << fail("noise packet rejected") }
+    _ := m.render_stereo_f32(4000, $&buf)
+    $energy_n := 0.0
+    for i in 0:buf.len {
+        s := f64(buf[i])
+        if math.is_nan(s) || math.is_inf(s) || s < -1.0 || s > 1.0 { << fail("noise sample out of bounds") }
+        energy_n += s * s
+    }
+    rms_n := math.sqrt(energy_n / f64(buf.len))
+    if rms_n < 0.002 { << fail("noise rms too low") }
+    if m.active_voices() != 0 { << fail("noise voices did not retire") }
+
+    // 4. Chewy pop (verifies dip_ratio / peak_ratio parsing)
+    $sp := nx2d.new_nxa1()
+    nx2d.add_chewy_voice($&sp, 420.0, 0.68, 1.38, 0.09, 0.24, 0.0)
+    pkt_p := nx2d.finish_nxa1($&sp)
+    if !m.play_packet_str(&pkt_p) { << fail("chewy packet rejected") }
+    _ := m.render_stereo_f32(4800, $&buf)
+    $energy_p := 0.0
+    for i in 0:buf.len {
+        s := f64(buf[i])
+        if math.is_nan(s) || math.is_inf(s) || s < -1.0 || s > 1.0 { << fail("chewy sample out of bounds") }
+        energy_p += s * s
+    }
+    rms_p := math.sqrt(energy_p / f64(buf.len))
+    if rms_p < 0.01 { << fail("chewy rms too low") }
+    if m.active_voices() != 0 { << fail("chewy voice did not retire") }
+
+    // 5. Mute silences new voices
+    m.set_muted(true)
+    if !m.play_packet_str(&pkt_osc) { << fail("muted play_packet returned false") }
+    if m.active_voices() != 0 { << fail("muted mixer spawned active voice") }
+    m.set_muted(false)
+
+    // 6. Pump dummy audio stream
+    $st := stream.open_dummy_playback(stream.Spec{sample_rate: 48000, channels: 2, format: stream.FORMAT_F32}) >>>
+    _ := m.play_packet_str(&pkt_osc)
+    pushed := m.pump_stream(&st, 2048)
+    if pushed <= 0 { << fail("pump_stream pushed 0 frames") }
+    _ := st.close() >>>
+
+    println("PASS: Nxa1Mixer DSP checks (rms_osc=" + strconv.itoa(int(rms_osc * 1000.0)) +
+        ", rms_noise=" + strconv.itoa(int(rms_n * 1000.0)) +
+        ", rms_chewy=" + strconv.itoa(int(rms_p * 1000.0)) + ")")
+    << 0
+}
+
+fn tri_area_sum(xy &[]f64) f64 {
+    $area := 0.0
+    $i := 0
+    while i + 5 < xy.len {
+        ax := xy[i]
+        ay := xy[i + 1]
+        bx := xy[i + 2]
+        by := xy[i + 3]
+        cx := xy[i + 4]
+        cy := xy[i + 5]
+        area += math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) * 0.5
+        i += 6
+    }
+    << area
+}
+
+fn tri_contains_point(xy &[]f64, px f64, py f64) bool {
+    $i := 0
+    while i + 5 < xy.len {
+        ax := xy[i]
+        ay := xy[i + 1]
+        bx := xy[i + 2]
+        by := xy[i + 3]
+        cx := xy[i + 4]
+        cy := xy[i + 5]
+        s := (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+        if math.abs(s) > 1e-12 {
+            c1 := (bx - ax) * (py - ay) - (by - ay) * (px - ax)
+            c2 := (cx - bx) * (py - by) - (cy - by) * (px - bx)
+            c3 := (ax - cx) * (py - cy) - (ay - cy) * (px - cx)
+            if s > 0.0 {
+                if c1 >= -1e-7 && c2 >= -1e-7 && c3 >= -1e-7 { << true }
+            } else {
+                if c1 <= 1e-7 && c2 <= 1e-7 && c3 <= 1e-7 { << true }
+            }
+        }
+        i += 6
+    }
+    << false
+}
+
+fn add_ring(p $&mn.Nx2dPath, x0 f64, y0 f64, x1 f64, y1 f64, ccw bool) {
+    if ccw {
+        p.move_to(x0, y0)
+        p.line_to(x1, y0)
+        p.line_to(x1, y1)
+        p.line_to(x0, y1)
+        p.close()
+    } else {
+        p.move_to(x0, y0)
+        p.line_to(x0, y1)
+        p.line_to(x1, y1)
+        p.line_to(x1, y0)
+        p.close()
+    }
+}
+
+fn check_nx2d_geom() int {
+    // 1. Convex rect triangulation
+    $p := mn.new_nx2d_path()
+    p.rect(10.0, 20.0, 100.0, 50.0)
+    $tri := []f64{}
+    mn.triangulate_subpath(&p.subs[0].xs, &p.subs[0].ys, $&tri)
+    if tri.len != 12 { << fail("rect expected 2 tris (12 f64s), got " + strconv.itoa(tri.len)) }
+    if math.abs(tri_area_sum(&tri) - 5000.0) > 1.0 { << fail("rect area mismatch") }
+
+    // 2. Concave 5-point star triangulation
+    p.star(0.0, 0.0, 40.0, 16.0, 5)
+    $st_tri := []f64{}
+    mn.triangulate_subpath(&p.subs[0].xs, &p.subs[0].ys, $&st_tri)
+    if st_tri.len != 8 * 6 { << fail("5-pt star expected 8 tris, got " + strconv.itoa(st_tri.len / 6)) }
+    expected_star := 5.0 * 40.0 * 16.0 * math.sin(3.141592653589793 / 5.0)
+    if math.abs(tri_area_sum(&st_tri) - expected_star) > 2.0 {
+        << fail("star area mismatch: got=" + strconv.itoa(int(tri_area_sum(&st_tri))) + " expected=" + strconv.itoa(int(expected_star)))
+    }
+
+    // 3. Compound path with single hole (nonzero opposite winding)
+    $hp1 := mn.new_nx2d_path()
+    add_ring($&hp1, 0.0, 0.0, 100.0, 100.0, true)
+    add_ring($&hp1, 30.0, 30.0, 70.0, 70.0, false)
+    $ht1 := []f64{}
+    mn.triangulate_path(&hp1.subs, 0, $&ht1)
+    if math.abs(tri_area_sum(&ht1) - 8400.0) > 1.0 {
+        << fail("hole nonzero area mismatch: " + strconv.itoa(int(tri_area_sum(&ht1))))
+    }
+    if tri_contains_point(&ht1, 50.0, 50.0) { << fail("hole nonzero covered center") }
+    if !tri_contains_point(&ht1, 15.0, 50.0) { << fail("hole nonzero missed outer rim") }
+
+    // 4. Same-winding inner square: evenodd cuts hole; nonzero fills solid once
+    $hp2 := mn.new_nx2d_path()
+    add_ring($&hp2, 0.0, 0.0, 100.0, 100.0, true)
+    add_ring($&hp2, 30.0, 30.0, 70.0, 70.0, true)
+    $ht2_eo := []f64{}
+    mn.triangulate_path(&hp2.subs, 1, $&ht2_eo)
+    if math.abs(tri_area_sum(&ht2_eo) - 8400.0) > 1.0 {
+        << fail("hole evenodd area mismatch: " + strconv.itoa(int(tri_area_sum(&ht2_eo))))
+    }
+    if tri_contains_point(&ht2_eo, 50.0, 50.0) { << fail("hole evenodd covered center") }
+    $ht2_nz := []f64{}
+    mn.triangulate_path(&hp2.subs, 0, $&ht2_nz)
+    if math.abs(tri_area_sum(&ht2_nz) - 10000.0) > 1.0 {
+        << fail("same-winding nonzero area mismatch (double-fill?): " + strconv.itoa(int(tri_area_sum(&ht2_nz))))
+    }
+
+    // 5. Multi-hole contour (2 holes side-by-side in one outer shell)
+    $hp3 := mn.new_nx2d_path()
+    add_ring($&hp3, 0.0, 0.0, 200.0, 100.0, true)
+    add_ring($&hp3, 30.0, 30.0, 70.0, 70.0, false)
+    add_ring($&hp3, 130.0, 30.0, 170.0, 70.0, false)
+    $ht3 := []f64{}
+    mn.triangulate_path(&hp3.subs, 0, $&ht3)
+    if math.abs(tri_area_sum(&ht3) - 16800.0) > 1.0 {
+        << fail("multi-hole area mismatch: " + strconv.itoa(int(tri_area_sum(&ht3))))
+    }
+    if tri_contains_point(&ht3, 50.0, 50.0) { << fail("multi-hole covered left center") }
+    if tri_contains_point(&ht3, 150.0, 50.0) { << fail("multi-hole covered right center") }
+
+    // 6. Depth-2 nested island under evenodd
+    $hp4 := mn.new_nx2d_path()
+    add_ring($&hp4, 0.0, 0.0, 100.0, 100.0, true)
+    add_ring($&hp4, 20.0, 20.0, 80.0, 80.0, true)
+    add_ring($&hp4, 40.0, 40.0, 60.0, 60.0, true)
+    $ht4 := []f64{}
+    mn.triangulate_path(&hp4.subs, 1, $&ht4)
+    if math.abs(tri_area_sum(&ht4) - 6800.0) > 1.0 {
+        << fail("nested island area mismatch: " + strconv.itoa(int(tri_area_sum(&ht4))))
+    }
+    if !tri_contains_point(&ht4, 50.0, 50.0) { << fail("nested island missed center") }
+    if tri_contains_point(&ht4, 30.0, 50.0) { << fail("nested island covered moat") }
+
+    // 7. Dashed & miter/round stroked polyline
+    $lp := mn.new_nx2d_path()
+    lp.move_to(0.0, 0.0)
+    lp.line_to(80.0, 0.0)
+    lp.line_to(80.0, 60.0)
+    $dash := [12.0, 6.0]
+    $s_tri := []f64{}
+    mn.expand_stroke_subpath(&lp.subs[0], 6.0, mn.NX2D_JOIN_ROUND, mn.NX2D_CAP_ROUND, &dash, $&s_tri)
+    if s_tri.len < 24 { << fail("dashed stroke produced too few vertices") }
+    for i in 0:s_tri.len {
+        if math.is_nan(s_tri[i]) || math.is_inf(s_tri[i]) { << fail("stroke generated NaN/Inf") }
+    }
+    $s_miter := []f64{}
+    $empty_d := []f64{}
+    mn.expand_stroke_subpath(&lp.subs[0], 8.0, mn.NX2D_JOIN_MITER, mn.NX2D_CAP_SQUARE, &empty_d, $&s_miter)
+    if s_miter.len < 12 { << fail("miter stroke produced too few vertices") }
+
+    println("PASS: nx2d_geom checks (rect=2t, star=8t, holes=ok, multi=ok, island=ok)")
+    << 0
+}
+
+fn px_at(px &[]u8, w int, x int, y int, c int) int {
+    << int(px[(y * w + x) * 4 + c])
+}
+
+fn check_nx2d_gpu() int {
+    w := 256
+    h := 256
+    $dev := gpu.open(gpu.DeviceOptions{backend: gpu.AUTO, debug: false, shader_formats: 0}) >>> (err) {
+        << fail("gpu.open failed: " + err.msg())
+    }
+    $color_tex := dev.texture_2d(gpu.Texture2DDesc{
+        format: layout.RGBA8_UNORM,
+        width: w,
+        height: h,
+        levels: 1,
+        usage: gpu.TEXTURE_COLOR_TARGET | gpu.TEXTURE_SAMPLED
+    }) >>>
+    $renderer := mn.new_nx2d_renderer(&dev, layout.RGBA8_UNORM, 0)
+
+    // Register a 2x2 magenta test image in slot 0
+    mag := [
+        u8(240), u8(20), u8(220), u8(255),
+        u8(240), u8(20), u8(220), u8(255),
+        u8(240), u8(20), u8(220), u8(255),
+        u8(240), u8(20), u8(220), u8(255)
+    ]
+    _ := renderer.register_image_rgba(&dev, 0, &mag, 2, 2) >>>
+
+    $s := nx2d.new_nx2d()
+    // 1. Vertical linear gradient backdrop: #102060 (top) -> #c04010 (bottom)
+    nx2d.linear_grad2($&s, nx2d.TARGET_FILL, 0.0, 0.0, 0.0, 256.0, nx2d.rgba_pack(0x102060, 255), nx2d.rgba_pack(0xc04010, 255))
+    nx2d.fill_rect($&s, 0.0, 0.0, 256.0, 256.0)
+
+    // 2. Radial amber glow at (64, 64, r=40)
+    nx2d.glow_amber($&s, 64.0, 64.0, 40.0, 1.0)
+
+    // 3. Rounded green card at (130, 20, 100, 80)
+    nx2d.fill_rgba($&s, 20, 210, 80, 255)
+    nx2d.round_rect_path($&s, 130.0, 20.0, 100.0, 80.0, 14.0)
+    nx2d.fill($&s)
+
+    // 4. White text "HI" centered inside the green card
+    nx2d.set_font($&s, "700 28px sans-serif")
+    nx2d.set_text_style($&s, nx2d.ALIGN_CENTER, nx2d.BASE_MIDDLE)
+    nx2d.fill_rgba($&s, 255, 255, 255, 255)
+    nx2d.fill_text($&s, "HI", 180.0, 60.0, 0.0)
+
+    // 5. Concave 5-point gold star centered at (180, 180)
+    nx2d.fill_rgba($&s, 250, 210, 40, 255)
+    nx2d.star_path($&s, 180.0, 180.0, 42.0, 18.0, 5)
+    nx2d.fill($&s)
+
+    // 6. Scissor-clipped red rect: clip (20, 140, 60, 60), fill (0, 120, 120, 120)
+    nx2d.save($&s)
+    nx2d.begin_path($&s)
+    nx2d.rect($&s, 20.0, 140.0, 60.0, 60.0)
+    nx2d.clip($&s)
+    nx2d.fill_rgba($&s, 235, 30, 30, 255)
+    nx2d.fill_rect($&s, 0.0, 120.0, 120.0, 120.0)
+    nx2d.restore($&s)
+
+    // 7. Two consecutive solid rects to confirm batch coalescing
+    nx2d.fill_rgba($&s, 10, 180, 240, 255)
+    nx2d.fill_rect($&s, 100.0, 220.0, 20.0, 20.0)
+    nx2d.fill_rgba($&s, 10, 220, 180, 255)
+    nx2d.fill_rect($&s, 125.0, 220.0, 20.0, 20.0)
+
+    // 8. Draw registered 2x2 magenta image at (20, 210, 40, 32)
+    nx2d.draw_image_slot($&s, 0, nx2d.IMG_STRETCH, 20.0, 210.0, 40.0, 32.0)
+
+    pkt := nx2d.finish_nx2d($&s)
+    if !renderer.prepare_str(&dev, &pkt, 256.0, 256.0, 1.0) {
+        << fail("Nx2dRenderer.prepare_str failed")
+    }
+    if renderer.batch_count() >= 16 {
+        << fail("expected batch coalescing (<16 batches), got " + strconv.itoa(renderer.batch_count()))
+    }
+
+    $enc := dev.command_encoder() >>>
+    $pass := enc.begin_render(
+        gpu.ColorAttachment{
+            view: color_tex.view(0) >>>,
+            load: gpu.CLEAR,
+            store: gpu.STORE,
+            clear: gpu.Color{r: 0.0, g: 0.0, b: 0.0, a: 1.0}
+        },
+        gpu.no_depth()
+    ) >>>
+    _ := renderer.draw(&pass, w, h) >>> (err) { << fail("renderer.draw failed: " + err.msg()) }
+    _ := pass.end() >>>
+    sf := enc.submit() >>>
+    sf.wait() >>>
+
+    $rb := dev.download_texture(&color_tex, 0) >>>
+    rb.wait() >>>
+    $px := []u8{}
+    px.resize_zero(w * h * 4)
+    _ := rb.read($&px) >>>
+
+    // Probe 1: Top-left backdrop is bluish (#102060)
+    t_r := px_at(&px, w, 10, 10, 0)
+    t_b := px_at(&px, w, 10, 10, 2)
+    if t_b < 70 || t_b <= t_r {
+        << fail("linear grad top not blue: r=" + strconv.itoa(t_r) + " b=" + strconv.itoa(t_b))
+    }
+    // Probe 1b: Bottom-right backdrop is reddish/warm (#c04010)
+    b_r := px_at(&px, w, 240, 240, 0)
+    b_b := px_at(&px, w, 240, 240, 2)
+    if b_r < 140 || b_r <= b_b {
+        << fail("linear grad bottom not warm: r=" + strconv.itoa(b_r) + " b=" + strconv.itoa(b_b))
+    }
+    // Probe 2: Radial glow center (64, 64) is bright amber
+    g_r := px_at(&px, w, 64, 64, 0)
+    g_g := px_at(&px, w, 64, 64, 1)
+    if g_r < 220 || g_g < 180 {
+        << fail("radial glow center not amber: r=" + strconv.itoa(g_r) + " g=" + strconv.itoa(g_g))
+    }
+    // Probe 3: Rounded card interior (145, 35) is green
+    c_r := px_at(&px, w, 145, 35, 0)
+    c_g := px_at(&px, w, 145, 35, 1)
+    if c_g < 180 || c_r > 60 {
+        << fail("rounded card not green: r=" + strconv.itoa(c_r) + " g=" + strconv.itoa(c_g))
+    }
+    // Probe 4: Text "HI" produced white-ish pixels inside (155..205, 42..78)
+    $text_lit := 0
+    for ty in 42:78 {
+        for tx in 155:205 {
+            if px_at(&px, w, tx, ty, 0) > 180 && px_at(&px, w, tx, ty, 2) > 180 {
+                text_lit += 1
+            }
+        }
+    }
+    if text_lit < 12 {
+        << fail("text 'HI' did not render lit pixels inside card (count=" + strconv.itoa(text_lit) + ")")
+    }
+    // Probe 5: Star center (180, 180) is gold
+    s_r := px_at(&px, w, 180, 180, 0)
+    s_g := px_at(&px, w, 180, 180, 1)
+    s_b := px_at(&px, w, 180, 180, 2)
+    if s_r < 220 || s_g < 180 || s_b > 90 {
+        << fail("star center not gold: (" + strconv.itoa(s_r) + "," + strconv.itoa(s_g) + "," + strconv.itoa(s_b) + ")")
+    }
+    // Probe 6: Clip inside (45, 170) is red; clip outside (95, 170) is NOT red
+    in_r := px_at(&px, w, 45, 170, 0)
+    in_g := px_at(&px, w, 45, 170, 1)
+    out_r := px_at(&px, w, 95, 170, 0)
+    out_b := px_at(&px, w, 95, 170, 2)
+    if in_r < 200 || in_g > 60 {
+        << fail("clip interior not red: (" + strconv.itoa(in_r) + "," + strconv.itoa(in_g) + ")")
+    }
+    if out_r > 200 && out_b < 50 {
+        << fail("clip leaked outside scissor: r=" + strconv.itoa(out_r) + " b=" + strconv.itoa(out_b))
+    }
+    // Probe 7: Registered 2x2 image at (40, 226) is magenta
+    m_r := px_at(&px, w, 40, 226, 0)
+    m_g := px_at(&px, w, 40, 226, 1)
+    m_b := px_at(&px, w, 40, 226, 2)
+    if m_r < 200 || m_b < 180 || m_g > 60 {
+        << fail("drawImage not magenta: (" + strconv.itoa(m_r) + "," + strconv.itoa(m_g) + "," + strconv.itoa(m_b) + ")")
+    }
+
+    println("PASS: Nx2dRenderer Metal 256x256 readback (batches=" + strconv.itoa(renderer.batch_count()) +
+        ", verts=" + strconv.itoa(renderer.vertex_count()) + ", text_px=" + strconv.itoa(text_lit) + ")")
+    << 0
+}
+
+fn check_nx2d_holes_gpu() int {
+    w := 128
+    h := 128
+    $dev := gpu.open(gpu.DeviceOptions{backend: gpu.AUTO, debug: false, shader_formats: 0}) >>> (err) {
+        << fail("gpu.open holes failed: " + err.msg())
+    }
+    $color_tex := dev.texture_2d(gpu.Texture2DDesc{
+        format: layout.RGBA8_UNORM,
+        width: w,
+        height: h,
+        levels: 1,
+        usage: gpu.TEXTURE_COLOR_TARGET | gpu.TEXTURE_SAMPLED
+    }) >>>
+    $renderer := mn.new_nx2d_renderer(&dev, layout.RGBA8_UNORM, 0)
+
+    $s := nx2d.new_nx2d()
+    // Dark backdrop #101620
+    nx2d.fill_rgba($&s, 16, 22, 32, 255)
+    nx2d.fill_rect($&s, 0.0, 0.0, 128.0, 128.0)
+
+    // Left: semi-transparent white compound donut (outer CCW, inner CW, nonzero)
+    nx2d.save($&s)
+    nx2d.set_alpha($&s, 0.5)
+    nx2d.fill_rgba($&s, 250, 248, 240, 255)
+    nx2d.begin_path($&s)
+    nx2d.move_to($&s, 54.0, 64.0)
+    nx2d.arc($&s, 32.0, 64.0, 22.0, 0.0, 6.283185307179586, false)
+    nx2d.close_path($&s)
+    nx2d.move_to($&s, 42.0, 64.0)
+    nx2d.arc($&s, 32.0, 64.0, 10.0, 0.0, -6.283185307179586, true)
+    nx2d.close_path($&s)
+    nx2d.fill($&s)
+    nx2d.restore($&s)
+
+    // Right: semi-transparent amber compound donut (outer CCW, inner CCW, evenodd)
+    nx2d.save($&s)
+    nx2d.set_alpha($&s, 0.5)
+    nx2d.fill_rgba($&s, 238, 139, 18, 255)
+    nx2d.begin_path($&s)
+    nx2d.move_to($&s, 118.0, 64.0)
+    nx2d.arc($&s, 96.0, 64.0, 22.0, 0.0, 6.283185307179586, false)
+    nx2d.close_path($&s)
+    nx2d.move_to($&s, 106.0, 64.0)
+    nx2d.arc($&s, 96.0, 64.0, 10.0, 0.0, 6.283185307179586, false)
+    nx2d.close_path($&s)
+    nx2d.fill_evenodd($&s)
+    nx2d.restore($&s)
+
+    pkt := nx2d.finish_nx2d($&s)
+    if !renderer.prepare_str(&dev, &pkt, 128.0, 128.0, 1.0) {
+        << fail("holes prepare_str failed")
+    }
+    $enc := dev.command_encoder() >>>
+    $pass := enc.begin_render(
+        gpu.ColorAttachment{
+            view: color_tex.view(0) >>>,
+            load: gpu.CLEAR,
+            store: gpu.STORE,
+            clear: gpu.Color{r: 0.0, g: 0.0, b: 0.0, a: 1.0}
+        },
+        gpu.no_depth()
+    ) >>>
+    _ := renderer.draw(&pass, w, h) >>> (err) { << fail("holes draw failed: " + err.msg()) }
+    _ := pass.end() >>>
+    sf := enc.submit() >>>
+    sf.wait() >>>
+
+    $rb := dev.download_texture(&color_tex, 0) >>>
+    rb.wait() >>>
+    $px := []u8{}
+    px.resize_zero(w * h * 4)
+    _ := rb.read($&px) >>>
+
+    // Left donut ring body (16, 64) blended bright; center (32, 64) matches backdrop (16,22,32)
+    lr := px_at(&px, w, 16, 64, 0)
+    lhr := px_at(&px, w, 32, 64, 0)
+    lhg := px_at(&px, w, 32, 64, 1)
+    lhb := px_at(&px, w, 32, 64, 2)
+    if lr < 100 { << fail("nonzero donut ring not blended: r=" + strconv.itoa(lr)) }
+    if math.abs(f64(lhr - 16)) > 4.0 || math.abs(f64(lhg - 22)) > 4.0 || math.abs(f64(lhb - 32)) > 4.0 {
+        << fail("nonzero donut hole filled: (" + strconv.itoa(lhr) + "," + strconv.itoa(lhg) + "," + strconv.itoa(lhb) + ")")
+    }
+
+    // Right donut ring body (80, 64) blended amber; center (96, 64) matches backdrop (16,22,32)
+    rr := px_at(&px, w, 80, 64, 0)
+    rhr := px_at(&px, w, 96, 64, 0)
+    rhg := px_at(&px, w, 96, 64, 1)
+    rhb := px_at(&px, w, 96, 64, 2)
+    if rr < 100 { << fail("evenodd donut ring not blended: r=" + strconv.itoa(rr)) }
+    if math.abs(f64(rhr - 16)) > 4.0 || math.abs(f64(rhg - 22)) > 4.0 || math.abs(f64(rhb - 32)) > 4.0 {
+        << fail("evenodd donut hole filled: (" + strconv.itoa(rhr) + "," + strconv.itoa(rhg) + "," + strconv.itoa(rhb) + ")")
+    }
+
+    println("PASS: Nx2dRenderer compound-hole GPU readback (nonzero & evenodd)")
+    << 0
+}
+
+fn main() int {
+    r1 := check_nxa1_mixer() >>> (err) { << fail("nxa1 error: " + err.msg()) }
+    if r1 != 0 { << 1 }
+    if check_nx2d_geom() != 0 { << 1 }
+    r3 := check_nx2d_gpu() >>> (err) { << fail("nx2d gpu error: " + err.msg()) }
+    if r3 != 0 { << 1 }
+    r4 := check_nx2d_holes_gpu() >>> (err) { << fail("nx2d holes gpu error: " + err.msg()) }
+    if r4 != 0 { << 1 }
+    println("mobile_native_phase2a_checks: ALL PASS")
+    << 0
+}

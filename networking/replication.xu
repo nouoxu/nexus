@@ -160,7 +160,7 @@ fn encode_snapshot_delta_impl_ex(
 
     $curr_map := map[int]int{}
     for i in 0:curr.entities.len {
-        cid := curr.entities[i].net_id
+        cid := curr.entities[i].net_id & 4294967295
         if !curr_map.has(cid) {
             curr_map[cid] = i
         }
@@ -170,7 +170,7 @@ fn encode_snapshot_delta_impl_ex(
     $removed := []int{}
     if has_baseline {
         for i in 0:baseline.entities.len {
-            id := baseline.entities[i].net_id
+            id := baseline.entities[i].net_id & 4294967295
             if !base_map.has(id) {
                 base_map[id] = i
             }
@@ -183,13 +183,14 @@ fn encode_snapshot_delta_impl_ex(
     $dirty := []DirtyEntityRecord{}
     for i in 0:curr.entities.len {
         e := curr.entities[i]
+        nid := e.net_id & 4294967295
         if !has_baseline {
             dirty.push(DirtyEntityRecord{ent: e, mask: FIELD_ALL})
         } else {
-            if !base_map.has(e.net_id) {
+            if !base_map.has(nid) {
                 dirty.push(DirtyEntityRecord{ent: e, mask: FIELD_ALL})
             } else {
-                bidx := base_map[e.net_id]
+                bidx := base_map[nid]
                 prev := &baseline.entities[bidx]
                 m := compute_dirty_mask(&e, prev)
                 if m != 0 {
@@ -240,10 +241,12 @@ fn encode_snapshot_delta_impl_ex(
                 rem_set[removed[i]] = true
             }
             for i in 0:baseline.entities.len {
-                be := baseline.entities[i]
-                if !rem_set.has(be.net_id) {
-                    if !eff_map.has(be.net_id) {
-                        eff_map[be.net_id] = out_effective.entities.len
+                $be := baseline.entities[i]
+                bnid := be.net_id & 4294967295
+                if !rem_set.has(bnid) {
+                    be.net_id = bnid
+                    if !eff_map.has(bnid) {
+                        eff_map[bnid] = out_effective.entities.len
                     }
                     out_effective.entities.push(be)
                 }
@@ -401,9 +404,10 @@ pub fn decode_snapshot_delta(
     if has_base {
         for i in 0:baseline.entities.len {
             e := baseline.entities[i]
-            if !rem_set.has(e.net_id) {
-                if !ent_map.has(e.net_id) {
-                    ent_map[e.net_id] = entities.len
+            bnid := e.net_id & 4294967295
+            if !rem_set.has(bnid) {
+                if !ent_map.has(bnid) {
+                    ent_map[bnid] = entities.len
                 }
                 entities.push(e)
             }

@@ -1,0 +1,1468 @@
+@"github.com/xulang-org/nexus/platform/mobile_native"
+
+#errors
+#gpu
+#gpu/layout
+#math
+#strconv
+#strings
+
+const NX2D_MAGIC_LE = 0x4432584e
+const NX2D_MAX_BYTES = 4194304
+const NX2D_MAX_STACK = 32
+const NX2D_GLYPH_CAP = 256
+const NX2D_IMG_CAP = 16
+const NX2D_VERT_BYTES = 40
+const NX2D_UBO_BYTES = 208
+
+const NX2D_OP_SAVE = 0x01
+const NX2D_OP_RESTORE = 0x02
+const NX2D_OP_SET_TRANSFORM = 0x03
+const NX2D_OP_TRANSLATE = 0x04
+const NX2D_OP_SCALE = 0x05
+const NX2D_OP_ROTATE = 0x06
+const NX2D_OP_GLOBAL_ALPHA = 0x07
+const NX2D_OP_MUL_ALPHA = 0x08
+const NX2D_OP_LINE_WIDTH = 0x09
+const NX2D_OP_LINE_JOIN = 0x0a
+const NX2D_OP_LINE_CAP = 0x0b
+const NX2D_OP_SET_DASH = 0x0c
+const NX2D_OP_SHADOW = 0x0d
+
+const NX2D_OP_COLOR_RGBA = 0x10
+const NX2D_OP_LINEAR_GRAD = 0x11
+const NX2D_OP_RADIAL_GRAD = 0x12
+
+const NX2D_OP_BEGIN_PATH = 0x20
+const NX2D_OP_CLOSE_PATH = 0x21
+const NX2D_OP_MOVE_TO = 0x22
+const NX2D_OP_LINE_TO = 0x23
+const NX2D_OP_QUAD_TO = 0x24
+const NX2D_OP_BEZIER_TO = 0x25
+const NX2D_OP_ARC = 0x26
+const NX2D_OP_ARC_TO = 0x27
+const NX2D_OP_RECT = 0x28
+const NX2D_OP_ROUND_RECT_PATH = 0x29
+const NX2D_OP_TOP_CAP_PATH = 0x2a
+const NX2D_OP_POLY_PATH = 0x2b
+const NX2D_OP_STAR_PATH = 0x2c
+
+const NX2D_OP_FILL = 0x30
+const NX2D_OP_STROKE = 0x31
+const NX2D_OP_CLIP = 0x32
+const NX2D_OP_FILL_RECT = 0x33
+const NX2D_OP_STROKE_RECT = 0x34
+const NX2D_OP_CLEAR_RECT = 0x35
+const NX2D_OP_DISC = 0x36
+
+const NX2D_OP_FONT = 0x40
+const NX2D_OP_TEXT_STYLE = 0x41
+const NX2D_OP_FILL_TEXT = 0x42
+const NX2D_OP_STROKE_TEXT = 0x43
+const NX2D_OP_DRAW_IMAGE = 0x50
+
+const NX2D_ALIGN_LEFT = 0
+const NX2D_ALIGN_CENTER = 1
+const NX2D_ALIGN_RIGHT = 2
+
+const NX2D_BASE_ALPHABETIC = 0
+const NX2D_BASE_MIDDLE = 1
+const NX2D_BASE_TOP = 2
+const NX2D_BASE_BOTTOM = 3
+
+const NX2D_IMG_COVER = 2
+const NX2D_IMG_CONTAIN = 3
+const NX2D_IMG_TOP_HALF = 4
+
+struct Nx2dPaint {
+    kind int
+    r f64
+    g f64
+    b f64
+    a f64
+    x0 f64
+    y0 f64
+    r0 f64
+    x1 f64
+    y1 f64
+    r1 f64
+    stop_count int
+    stop_pos []f64
+    stop_r []f64
+    stop_g []f64
+    stop_b []f64
+    stop_a []f64
+}
+
+struct Nx2dState {
+    mat Nx2dMat
+    alpha f64
+    line_width f64
+    join_kind int
+    cap_kind int
+    dash []f64
+    shadow_blur f64
+    shadow_ox f64
+    shadow_oy f64
+    shadow_r f64
+    shadow_g f64
+    shadow_b f64
+    shadow_a f64
+    fill_paint Nx2dPaint
+    stroke_paint Nx2dPaint
+    font_size f64
+    font_weight int
+    text_align int
+    text_base int
+    clip_on bool
+    clip_x0 int
+    clip_y0 int
+    clip_x1 int
+    clip_y1 int
+}
+
+struct Nx2dBatch {
+    first_vert int
+    vert_count int
+    tex_kind int
+    tex_slot int
+    paint_kind int
+    sample_kind int
+    ubo []u8
+    clip_on bool
+    clip_x0 int
+    clip_y0 int
+    clip_x1 int
+    clip_y1 int
+}
+
+pub struct Nx2dRenderer {
+    pipe gpu.GraphicsPipeline
+    smp gpu.Sampler
+    white_tex gpu.Texture
+    vb gpu.Buffer
+    vb_cap int
+    verts []u8
+    vert_count int
+    batches []Nx2dBatch
+    // Parallel arrays for M2b-safe non-copyable gpu.Texture caches
+    glyph_keys []string
+    glyph_tex []gpu.Texture
+    glyph_w []int
+    glyph_h []int
+    glyph_used []int
+    glyph_frame []int
+    glyph_tick int
+    frame_id int
+    closed bool
+    img_present []bool
+    img_tex []gpu.Texture
+    img_w []int
+    img_h []int
+    canvas_w f64
+    canvas_h f64
+    dpr f64
+    fb_w int
+    fb_h int
+}
+
+fn nx2d_solid_paint(r f64, g f64, b f64, a f64) Nx2dPaint {
+    << Nx2dPaint{
+        kind: 0, r: r, g: g, b: b, a: a,
+        x0: 0.0, y0: 0.0, r0: 0.0, x1: 0.0, y1: 0.0, r1: 0.0,
+        stop_count: 1,
+        stop_pos: [0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+        stop_r: [r, r, r, r, r, r, r, r],
+        stop_g: [g, g, g, g, g, g, g, g],
+        stop_b: [b, b, b, b, b, b, b, b],
+        stop_a: [a, a, a, a, a, a, a, a]
+    }
+}
+
+fn nx2d_default_state() Nx2dState {
+    << Nx2dState{
+        mat: nx2d_mat_identity(),
+        alpha: 1.0,
+        line_width: 1.0,
+        join_kind: NX2D_JOIN_MITER,
+        cap_kind: NX2D_CAP_BUTT,
+        dash: []f64{},
+        shadow_blur: 0.0, shadow_ox: 0.0, shadow_oy: 0.0,
+        shadow_r: 0.0, shadow_g: 0.0, shadow_b: 0.0, shadow_a: 0.0,
+        fill_paint: nx2d_solid_paint(1.0, 1.0, 1.0, 1.0),
+        stroke_paint: nx2d_solid_paint(1.0, 1.0, 1.0, 1.0),
+        font_size: 16.0,
+        font_weight: 400,
+        text_align: NX2D_ALIGN_LEFT,
+        text_base: NX2D_BASE_ALPHABETIC,
+        clip_on: false,
+        clip_x0: 0, clip_y0: 0, clip_x1: 0, clip_y1: 0
+    }
+}
+
+fn nx2d_clone_paint(p &Nx2dPaint) Nx2dPaint {
+    $sp := []f64{}
+    $sr := []f64{}
+    $sg := []f64{}
+    $sb := []f64{}
+    $sa := []f64{}
+    for i in 0:8 {
+        sp.push(p.stop_pos[i])
+        sr.push(p.stop_r[i])
+        sg.push(p.stop_g[i])
+        sb.push(p.stop_b[i])
+        sa.push(p.stop_a[i])
+    }
+    << Nx2dPaint{
+        kind: p.kind, r: p.r, g: p.g, b: p.b, a: p.a,
+        x0: p.x0, y0: p.y0, r0: p.r0, x1: p.x1, y1: p.y1, r1: p.r1,
+        stop_count: p.stop_count,
+        stop_pos: sp, stop_r: sr, stop_g: sg, stop_b: sb, stop_a: sa
+    }
+}
+
+fn nx2d_clone_state(st &Nx2dState) Nx2dState {
+    $d := []f64{}
+    for i in 0:st.dash.len { d.push(st.dash[i]) }
+    << Nx2dState{
+        mat: st.mat,
+        alpha: st.alpha,
+        line_width: st.line_width,
+        join_kind: st.join_kind,
+        cap_kind: st.cap_kind,
+        dash: d,
+        shadow_blur: st.shadow_blur, shadow_ox: st.shadow_ox, shadow_oy: st.shadow_oy,
+        shadow_r: st.shadow_r, shadow_g: st.shadow_g, shadow_b: st.shadow_b, shadow_a: st.shadow_a,
+        fill_paint: nx2d_clone_paint(&st.fill_paint),
+        stroke_paint: nx2d_clone_paint(&st.stroke_paint),
+        font_size: st.font_size,
+        font_weight: st.font_weight,
+        text_align: st.text_align,
+        text_base: st.text_base,
+        clip_on: st.clip_on,
+        clip_x0: st.clip_x0, clip_y0: st.clip_y0, clip_x1: st.clip_x1, clip_y1: st.clip_y1
+    }
+}
+
+fn nx2d_put_f32_le(dst $&[]u8, off int, v f64) {
+    bits := math.float32_bits(v)
+    dst[off] = u8(bits & 255)
+    dst[off + 1] = u8((bits >> 8) & 255)
+    dst[off + 2] = u8((bits >> 16) & 255)
+    dst[off + 3] = u8((bits >> 24) & 255)
+}
+
+fn nx2d_u16_le(b &[]u8, off int) int {
+    << int(b[off]) | (int(b[off + 1]) << 8)
+}
+
+fn nx2d_u32_le(b &[]u8, off int) int {
+    << int(b[off]) | (int(b[off + 1]) << 8) | (int(b[off + 2]) << 16) | (int(b[off + 3]) << 24)
+}
+
+fn nx2d_f32_le(b &[]u8, off int) f64 {
+    v := math.float32_from_bits(nx2d_u32_le(b, off))
+    if math.is_nan(v) || math.is_inf(v) { << 0.0 }
+    << v
+}
+
+fn nx2d_read_str(b &[]u8, off int, slen int) string {
+    if slen <= 0 || off + slen > b.len { << "" }
+    $out := make_string(slen)
+    for i in 0:slen { out[i] = int(b[off + i]) }
+    << out
+}
+
+fn nx2d_upload_rgba(dev &gpu.Device, px &[]u8, w int, h int) gpu.Texture {
+    $tex := dev.texture_2d(gpu.Texture2DDesc{
+        format: layout.RGBA8_UNORM,
+        width: w,
+        height: h,
+        levels: 1,
+        usage: gpu.TEXTURE_SAMPLED
+    }) >>>
+    f := dev.upload_texture(&tex, 0, px) >>>
+    f.wait() >>>
+    << tex
+}
+
+pub fn new_nx2d_renderer(dev &gpu.Device, color_format int, depth_format int) Nx2dRenderer {
+    is_metal := (dev.backend() >>>) == gpu.METAL
+    $vs_code := []u8{}
+    $fs_code := []u8{}
+    $vs_entry := "main"
+    $fs_entry := "main"
+    $fmt := gpu.SHADER_SPIRV
+    if is_metal {
+        vs_code = nx2d_msl_src()
+        vs_entry = "nx2d_vs"
+        fs_entry = "nx2d_fs"
+        fmt = gpu.SHADER_MSL
+    } else {
+        vs_code = nx2d_spv_vert()
+        fs_code = nx2d_spv_frag()
+    }
+    $vs := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.VERTEX,
+        format: fmt,
+        entrypoint: vs_entry,
+        samplers: 0,
+        uniform_sizes: []int{}
+    }, &vs_code) >>>
+    $fs_src := &fs_code
+    if is_metal { fs_src = &vs_code }
+    $fs := dev.shader(&gpu.ShaderDesc{
+        stage: gpu.FRAGMENT,
+        format: fmt,
+        entrypoint: fs_entry,
+        samplers: 1,
+        uniform_sizes: [NX2D_UBO_BYTES]
+    }, fs_src) >>>
+    $dcmp := gpu.DEPTH_DISABLED
+    if depth_format != 0 { dcmp = gpu.ALWAYS }
+    pipe := dev.graphics_pipeline(&vs, &fs, &gpu.PipelineDesc{
+        color_format: color_format,
+        depth_format: depth_format,
+        primitive: gpu.TRIANGLES,
+        cull: gpu.CULL_NONE,
+        front_face: gpu.COUNTER_CLOCKWISE,
+        depth_compare: dcmp,
+        depth_write: false,
+        blend: gpu.BLEND_PREMULTIPLIED,
+        vertex_buffers: [gpu.VertexBufferLayout{slot: 0, stride: NX2D_VERT_BYTES, rate: gpu.PER_VERTEX}],
+        attributes: [
+            gpu.VertexAttribute{location: 0, slot: 0, format: gpu.FLOAT2, offset: 0},
+            gpu.VertexAttribute{location: 1, slot: 0, format: gpu.FLOAT2, offset: 8},
+            gpu.VertexAttribute{location: 2, slot: 0, format: gpu.FLOAT2, offset: 16},
+            gpu.VertexAttribute{location: 3, slot: 0, format: gpu.FLOAT4, offset: 24}
+        ]
+    }) >>>
+    smp := dev.sampler(gpu.sampler_defaults()) >>>
+    white := [u8(255), u8(255), u8(255), u8(255)]
+    white_tex := nx2d_upload_rgba(dev, &white, 1, 1) >>>
+
+    init_cap := 65536
+    vb := dev.buffer(init_cap, gpu.BUFFER_VERTEX) >>>
+
+    $img_present := []bool{}
+    $img_tex := []gpu.Texture{}
+    $img_w := []int{}
+    $img_h := []int{}
+    for _i in 0:NX2D_IMG_CAP {
+        img_present.push(false)
+        img_tex.push(nx2d_upload_rgba(dev, &white, 1, 1) >>>)
+        img_w.push(1)
+        img_h.push(1)
+    }
+
+    << Nx2dRenderer{
+        pipe: pipe,
+        smp: smp,
+        white_tex: white_tex,
+        vb: vb,
+        vb_cap: init_cap,
+        verts: []u8{},
+        vert_count: 0,
+        batches: []Nx2dBatch{},
+        glyph_keys: []string{},
+        glyph_tex: []gpu.Texture{},
+        glyph_w: []int{},
+        glyph_h: []int{},
+        glyph_used: []int{},
+        glyph_frame: []int{},
+        glyph_tick: 0,
+        frame_id: 0,
+        closed: false,
+        img_present: img_present,
+        img_tex: img_tex,
+        img_w: img_w,
+        img_h: img_h,
+        canvas_w: 390.0,
+        canvas_h: 844.0,
+        dpr: 1.0,
+        fb_w: 390,
+        fb_h: 844
+    }
+}
+
+fn close_nx2d_tex_quiet(t $&gpu.Texture) {
+    _ := t.close() >>> (err) {
+        _ := err
+        <<
+    }
+}
+
+fn close_nx2d_buf_quiet(b $&gpu.Buffer) {
+    _ := b.close() >>> (err) {
+        _ := err
+        <<
+    }
+}
+
+fn close_nx2d_smp_quiet(s $&gpu.Sampler) {
+    _ := s.close() >>> (err) {
+        _ := err
+        <<
+    }
+}
+
+fn close_nx2d_pipe_quiet(p $&gpu.GraphicsPipeline) {
+    _ := p.close() >>> (err) {
+        _ := err
+        <<
+    }
+}
+
+pub fn (r $&Nx2dRenderer) register_image_rgba(dev &gpu.Device, slot int, pixels &[]u8, w int, h int) int {
+    if r.closed || slot < 0 || slot >= NX2D_IMG_CAP || w <= 0 || h <= 0 || pixels.len < w * h * 4 { << 0 }
+    tex := nx2d_upload_rgba(dev, pixels, w, h) >>> (err) { << -1 }
+    close_nx2d_tex_quiet($&r.img_tex[slot])
+    r.img_tex[slot] = tex
+    r.img_present[slot] = true
+    r.img_w[slot] = w
+    r.img_h[slot] = h
+    << 0
+}
+
+pub fn (r $&Nx2dRenderer) close() int {
+    if r.closed { << 0 }
+    r.closed = true
+    for i in 0:r.glyph_tex.len {
+        close_nx2d_tex_quiet($&r.glyph_tex[i])
+    }
+    for i in 0:r.img_tex.len {
+        close_nx2d_tex_quiet($&r.img_tex[i])
+    }
+    r.glyph_tex = []gpu.Texture{}
+    r.glyph_keys = []string{}
+    r.glyph_w = []int{}
+    r.glyph_h = []int{}
+    r.glyph_used = []int{}
+    r.glyph_frame = []int{}
+    r.img_tex = []gpu.Texture{}
+    close_nx2d_buf_quiet($&r.vb)
+    close_nx2d_tex_quiet($&r.white_tex)
+    close_nx2d_smp_quiet($&r.smp)
+    close_nx2d_pipe_quiet($&r.pipe)
+    << 0
+}
+
+pub fn (r $&Nx2dRenderer) clear_images() {
+    for i in 0:NX2D_IMG_CAP {
+        r.img_present[i] = false
+    }
+}
+
+pub fn (r &Nx2dRenderer) batch_count() int { << r.batches.len }
+pub fn (r &Nx2dRenderer) vertex_count() int { << r.vert_count }
+
+fn nx2d_pack_ubo(paint &Nx2dPaint, sample_kind int, alpha f64) []u8 {
+    $u := []u8{}
+    u.resize_zero(NX2D_UBO_BYTES)
+    nx2d_put_f32_le($&u, 0, f64(paint.kind))
+    nx2d_put_f32_le($&u, 4, f64(sample_kind))
+    nx2d_put_f32_le($&u, 8, f64(paint.stop_count))
+    nx2d_put_f32_le($&u, 12, alpha)
+    if paint.kind == 1 {
+        nx2d_put_f32_le($&u, 16, paint.x0)
+        nx2d_put_f32_le($&u, 20, paint.y0)
+        nx2d_put_f32_le($&u, 24, paint.x1)
+        nx2d_put_f32_le($&u, 28, paint.y1)
+    } else if paint.kind == 2 {
+        nx2d_put_f32_le($&u, 16, paint.x0)
+        nx2d_put_f32_le($&u, 20, paint.y0)
+        nx2d_put_f32_le($&u, 24, paint.r0)
+        nx2d_put_f32_le($&u, 32, paint.x1)
+        nx2d_put_f32_le($&u, 36, paint.y1)
+        nx2d_put_f32_le($&u, 40, paint.r1)
+    }
+    for i in 0:8 {
+        nx2d_put_f32_le($&u, 48 + i * 4, paint.stop_pos[i])
+        base := 80 + i * 16
+        nx2d_put_f32_le($&u, base + 0, paint.stop_r[i])
+        nx2d_put_f32_le($&u, base + 4, paint.stop_g[i])
+        nx2d_put_f32_le($&u, base + 8, paint.stop_b[i])
+        nx2d_put_f32_le($&u, base + 12, paint.stop_a[i])
+    }
+    << u
+}
+
+fn (r $&Nx2dRenderer) push_vert(lx f64, ly f64, sx f64, sy f64, u f64, v f64, cr f64, cg f64, cb f64, ca f64) {
+    ndc_x := (sx / r.canvas_w) * 2.0 - 1.0
+    ndc_y := 1.0 - (sy / r.canvas_h) * 2.0
+    base := r.verts.len
+    for _i in 0:NX2D_VERT_BYTES { r.verts.push(u8(0)) }
+    nx2d_put_f32_le($&r.verts, base + 0, ndc_x)
+    nx2d_put_f32_le($&r.verts, base + 4, ndc_y)
+    nx2d_put_f32_le($&r.verts, base + 8, u)
+    nx2d_put_f32_le($&r.verts, base + 12, v)
+    nx2d_put_f32_le($&r.verts, base + 16, lx)
+    nx2d_put_f32_le($&r.verts, base + 20, ly)
+    nx2d_put_f32_le($&r.verts, base + 24, cr)
+    nx2d_put_f32_le($&r.verts, base + 28, cg)
+    nx2d_put_f32_le($&r.verts, base + 32, cb)
+    nx2d_put_f32_le($&r.verts, base + 36, ca)
+    r.vert_count += 1
+}
+
+fn (r $&Nx2dRenderer) begin_batch(st &Nx2dState, paint &Nx2dPaint, tex_kind int, tex_slot int, sample_kind int, v_start int, v_count int) {
+    if v_count <= 0 { << }
+    if paint.kind == 0 && tex_kind == 0 && sample_kind == 0 && r.batches.len > 0 {
+        li := r.batches.len - 1
+        prev := &r.batches[li]
+        same_clip := prev.clip_on == st.clip_on &&
+            (!st.clip_on || (prev.clip_x0 == st.clip_x0 && prev.clip_y0 == st.clip_y0 && prev.clip_x1 == st.clip_x1 && prev.clip_y1 == st.clip_y1))
+        if prev.paint_kind == 0 && prev.tex_kind == 0 && prev.sample_kind == 0 && same_clip && prev.first_vert + prev.vert_count == v_start {
+            r.batches[li].vert_count += v_count
+            <<
+        }
+    }
+    ubo := nx2d_pack_ubo(paint, sample_kind, st.alpha)
+    r.batches.push(Nx2dBatch{
+        first_vert: v_start,
+        vert_count: v_count,
+        tex_kind: tex_kind,
+        tex_slot: tex_slot,
+        paint_kind: paint.kind,
+        sample_kind: sample_kind,
+        ubo: ubo,
+        clip_on: st.clip_on,
+        clip_x0: st.clip_x0,
+        clip_y0: st.clip_y0,
+        clip_x1: st.clip_x1,
+        clip_y1: st.clip_y1
+    })
+}
+
+fn (r $&Nx2dRenderer) emit_tris(st &Nx2dState, paint &Nx2dPaint, tri_xy &[]f64, ox f64, oy f64) {
+    n_verts := tri_xy.len / 2
+    if n_verts < 3 { << }
+    v_start := r.vert_count
+    $cr := 1.0
+    $cg := 1.0
+    $cb := 1.0
+    $ca := 1.0
+    if paint.kind == 0 {
+        cr = paint.r
+        cg = paint.g
+        cb = paint.b
+        ca = paint.a * st.alpha
+    }
+    for i in 0:n_verts {
+        lx := tri_xy[i * 2]
+        ly := tri_xy[i * 2 + 1]
+        sx := nx2d_mat_apply_x(st.mat, lx, ly) + ox
+        sy := nx2d_mat_apply_y(st.mat, lx, ly) + oy
+        r.push_vert(lx, ly, sx, sy, 0.5, 0.5, cr, cg, cb, ca)
+    }
+    r.begin_batch(st, paint, 0, 0, 0, v_start, n_verts)
+}
+
+fn (r $&Nx2dRenderer) emit_shadow_tris(st &Nx2dState, tri_xy &[]f64) {
+    if st.shadow_a <= 0.004 { << }
+    if st.shadow_blur <= 0.1 && math.abs(st.shadow_ox) < 0.05 && math.abs(st.shadow_oy) < 0.05 { << }
+    sp := nx2d_solid_paint(st.shadow_r, st.shadow_g, st.shadow_b, st.shadow_a * 0.55)
+    r.emit_tris(st, &sp, tri_xy, st.shadow_ox, st.shadow_oy)
+}
+
+fn (r $&Nx2dRenderer) emit_quad_tex(
+    st &Nx2dState, paint &Nx2dPaint,
+    x0 f64, y0 f64, x1 f64, y1 f64,
+    u0 f64, v0 f64, u1 f64, v1 f64,
+    tex_kind int, tex_slot int, sample_kind int,
+    ox f64, oy f64
+) {
+    v_start := r.vert_count
+    $cr := 1.0
+    $cg := 1.0
+    $cb := 1.0
+    $ca := st.alpha
+    if paint.kind == 0 {
+        cr = paint.r
+        cg = paint.g
+        cb = paint.b
+        ca = paint.a * st.alpha
+    }
+    sx0 := nx2d_mat_apply_x(st.mat, x0, y0) + ox
+    sy0 := nx2d_mat_apply_y(st.mat, x0, y0) + oy
+    sx1 := nx2d_mat_apply_x(st.mat, x1, y0) + ox
+    sy1 := nx2d_mat_apply_y(st.mat, x1, y0) + oy
+    sx2 := nx2d_mat_apply_x(st.mat, x1, y1) + ox
+    sy2 := nx2d_mat_apply_y(st.mat, x1, y1) + oy
+    sx3 := nx2d_mat_apply_x(st.mat, x0, y1) + ox
+    sy3 := nx2d_mat_apply_y(st.mat, x0, y1) + oy
+
+    r.push_vert(x0, y0, sx0, sy0, u0, v0, cr, cg, cb, ca)
+    r.push_vert(x1, y0, sx1, sy1, u1, v0, cr, cg, cb, ca)
+    r.push_vert(x1, y1, sx2, sy2, u1, v1, cr, cg, cb, ca)
+    r.push_vert(x0, y0, sx0, sy0, u0, v0, cr, cg, cb, ca)
+    r.push_vert(x1, y1, sx2, sy2, u1, v1, cr, cg, cb, ca)
+    r.push_vert(x0, y1, sx3, sy3, u0, v1, cr, cg, cb, ca)
+    r.begin_batch(st, paint, tex_kind, tex_slot, sample_kind, v_start, 6)
+}
+
+fn nx2d_resample_stops(paint $&Nx2dPaint, pos &[]f64, cr &[]f64, cg &[]f64, cb &[]f64, ca &[]f64) {
+    n := pos.len
+    if n <= 0 { << }
+    if n <= 8 {
+        paint.stop_count = n
+        for i in 0:n {
+            paint.stop_pos[i] = pos[i]
+            paint.stop_r[i] = cr[i]
+            paint.stop_g[i] = cg[i]
+            paint.stop_b[i] = cb[i]
+            paint.stop_a[i] = ca[i]
+        }
+        <<
+    }
+    paint.stop_count = 8
+    for i in 0:8 {
+        src := (i * (n - 1)) / 7
+        paint.stop_pos[i] = pos[src]
+        paint.stop_r[i] = cr[src]
+        paint.stop_g[i] = cg[src]
+        paint.stop_b[i] = cb[src]
+        paint.stop_a[i] = ca[src]
+    }
+}
+
+fn parse_css_font(font_str &string, out_size $&f64, out_weight $&int) {
+    $weight := 400
+    $size := 16.0
+    n := font_str.len
+    $i := 0
+    while i < n {
+        c := int(font_str[i]) & 255
+        if c >= 48 && c <= 57 {
+            $start := i
+            $has_dot := false
+            while i < n {
+                ch := int(font_str[i]) & 255
+                if ch >= 48 && ch <= 57 {
+                    i += 1
+                } else if ch == 46 && !has_dot {
+                    has_dot = true
+                    i += 1
+                } else {
+                    <-
+                }
+            }
+            tok := nx2d_slice_str(font_str, start, i)
+            if i + 1 < n && (int(font_str[i]) & 255) == 112 && (int(font_str[i + 1]) & 255) == 120 {
+                // parse float px
+                $val := 0.0
+                $frac := 0.0
+                $div := 1.0
+                $in_f := false
+                for k in 0:tok.len {
+                    d := int(tok[k]) & 255
+                    if d == 46 {
+                        in_f = true
+                    } else if !in_f {
+                        val = val * 10.0 + f64(d - 48)
+                    } else {
+                        frac = frac * 10.0 + f64(d - 48)
+                        div *= 10.0
+                    }
+                }
+                if div > 1.0 { val += frac / div }
+                if val >= 4.0 && val <= 256.0 { size = val }
+                i += 2
+            } else if !has_dot && tok.len == 3 {
+                w := atoi_simple(&tok)
+                if w >= 100 && w <= 900 { weight = w }
+            }
+            ->
+        }
+        if i + 4 <= n && nx2d_match_ci(font_str, i, "bold") {
+            weight = 700
+            i += 4
+            ->
+        }
+        if i + 8 <= n && nx2d_match_ci(font_str, i, "semibold") {
+            weight = 600
+            i += 8
+            ->
+        }
+        if i + 6 <= n && nx2d_match_ci(font_str, i, "medium") {
+            weight = 500
+            i += 6
+            ->
+        }
+        i += 1
+    }
+    *out_size = size
+    *out_weight = weight
+}
+
+fn nx2d_slice_str(s &string, a int, b int) string {
+    if b <= a { << "" }
+    $out := make_string(b - a)
+    for i in 0:(b - a) { out[i] = s[a + i] }
+    << out
+}
+
+fn atoi_simple(s &string) int {
+    $v := 0
+    for i in 0:s.len {
+        d := (int(s[i]) & 255) - 48
+        if d < 0 || d > 9 { << 0 }
+        v = v * 10 + d
+    }
+    << v
+}
+
+fn nx2d_match_ci(s &string, off int, kw string) bool {
+    if off + kw.len > s.len { << false }
+    for i in 0:kw.len {
+        $a := int(s[off + i]) & 255
+        $b := int(kw[i]) & 255
+        if a >= 65 && a <= 90 { a += 32 }
+        if b >= 65 && b <= 90 { b += 32 }
+        if a != b { << false }
+    }
+    << true
+}
+
+// Crisp desktop fallback 5x7 bitmap font when system font_rasterize is unavailable.
+fn nx2d_glyph5x7(ch int) []int {
+    if ch == 65 { << [0x0e, 0x11, 0x11, 0x1f, 0x11, 0x11, 0x11] } // A
+    if ch == 66 { << [0x1e, 0x11, 0x11, 0x1e, 0x11, 0x11, 0x1e] } // B
+    if ch == 67 { << [0x0e, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0e] } // C
+    if ch == 68 { << [0x1e, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1e] } // D
+    if ch == 69 { << [0x1f, 0x10, 0x10, 0x1e, 0x10, 0x10, 0x1f] } // E
+    if ch == 70 { << [0x1f, 0x10, 0x10, 0x1e, 0x10, 0x10, 0x10] } // F
+    if ch == 71 { << [0x0e, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0f] } // G
+    if ch == 72 { << [0x11, 0x11, 0x11, 0x1f, 0x11, 0x11, 0x11] } // H
+    if ch == 73 { << [0x0e, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0e] } // I
+    if ch == 74 { << [0x07, 0x02, 0x02, 0x02, 0x12, 0x12, 0x0c] } // J
+    if ch == 75 { << [0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11] } // K
+    if ch == 76 { << [0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1f] } // L
+    if ch == 77 { << [0x11, 0x1b, 0x15, 0x15, 0x11, 0x11, 0x11] } // M
+    if ch == 78 { << [0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11] } // N
+    if ch == 79 { << [0x0e, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0e] } // O
+    if ch == 80 { << [0x1e, 0x11, 0x11, 0x1e, 0x10, 0x10, 0x10] } // P
+    if ch == 82 { << [0x1e, 0x11, 0x11, 0x1e, 0x14, 0x12, 0x11] } // R
+    if ch == 83 { << [0x0f, 0x10, 0x10, 0x0e, 0x01, 0x01, 0x1e] } // S
+    if ch == 84 { << [0x1f, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04] } // T
+    if ch == 85 { << [0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0e] } // U
+    if ch == 86 { << [0x11, 0x11, 0x11, 0x11, 0x11, 0x0a, 0x04] } // V
+    if ch == 87 { << [0x11, 0x11, 0x11, 0x15, 0x15, 0x1b, 0x11] } // W
+    if ch == 88 { << [0x11, 0x11, 0x0a, 0x04, 0x0a, 0x11, 0x11] } // X
+    if ch == 89 { << [0x11, 0x11, 0x0a, 0x04, 0x04, 0x04, 0x04] } // Y
+    if ch == 90 { << [0x1f, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1f] } // Z
+    if ch >= 48 && ch <= 57 {
+        d := ch - 48
+        if d == 0 { << [0x0e, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0e] }
+        if d == 1 { << [0x04, 0x0c, 0x04, 0x04, 0x04, 0x04, 0x0e] }
+        if d == 2 { << [0x0e, 0x11, 0x01, 0x02, 0x04, 0x08, 0x1f] }
+        if d == 3 { << [0x1f, 0x02, 0x04, 0x02, 0x01, 0x11, 0x0e] }
+        if d == 4 { << [0x02, 0x06, 0x0a, 0x12, 0x1f, 0x02, 0x02] }
+        if d == 5 { << [0x1f, 0x10, 0x1e, 0x01, 0x01, 0x11, 0x0e] }
+        if d == 6 { << [0x06, 0x08, 0x10, 0x1e, 0x11, 0x11, 0x0e] }
+        if d == 7 { << [0x1f, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08] }
+        if d == 8 { << [0x0e, 0x11, 0x11, 0x0e, 0x11, 0x11, 0x0e] }
+        << [0x0e, 0x11, 0x11, 0x0f, 0x01, 0x02, 0x0c]
+    }
+    if ch == 32 { << [0, 0, 0, 0, 0, 0, 0] }
+    if ch == 46 { << [0, 0, 0, 0, 0, 0x0c, 0x0c] }
+    if ch == 45 { << [0, 0, 0, 0x1f, 0, 0, 0] }
+    if ch == 58 { << [0, 0x0c, 0x0c, 0, 0x0c, 0x0c, 0] }
+    << [0x1f, 0x11, 0x11, 0x11, 0x11, 0x11, 0x1f]
+}
+
+fn nx2d_fallback_rasterize(text &string, size_px f64, max_w int, max_h int) RasterGlyphs {
+    scale := math.max(1.0, math.round(size_px / 9.0))
+    si := int(scale)
+    pad := 4
+    $n_chars := text.len
+    if n_chars < 1 { n_chars = 1 }
+    $tw := n_chars * 6 * si
+    $th := 7 * si
+    $rw := tw + pad * 2
+    $rh := th + pad * 2
+    if rw > max_w { rw = max_w }
+    if rh > max_h { rh = max_h }
+    $px := []u8{}
+    px.resize_zero(rw * rh * 4)
+    $cx := pad
+    for ci in 0:text.len {
+        $ch := int(text[ci]) & 255
+        if ch >= 97 && ch <= 122 { ch -= 32 }
+        rows := nx2d_glyph5x7(ch)
+        for ry in 0:7 {
+            bits := rows[ry]
+            for rx in 0:5 {
+                if ((bits >> (4 - rx)) & 1) != 0 {
+                    for sy in 0:si {
+                        for sx in 0:si {
+                            px_x := cx + rx * si + sx
+                            px_y := pad + ry * si + sy
+                            if px_x >= 0 && px_x < rw && px_y >= 0 && px_y < rh {
+                                idx := (px_y * rw + px_x) * 4
+                                px[idx] = u8(255)
+                                px[idx + 1] = u8(255)
+                                px[idx + 2] = u8(255)
+                                px[idx + 3] = u8(255)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        cx += 6 * si
+        if cx >= rw - pad { <- }
+    }
+    << RasterGlyphs{width: rw, height: rh, rgba: px, ok: true}
+}
+
+fn (r $&Nx2dRenderer) get_or_raster_glyph(dev &gpu.Device, text &string, size_px f64, weight int) int {
+    raster_px := math.max(8.0, math.min(160.0, size_px * r.dpr))
+    sz_i := int(math.round(raster_px))
+    key := strconv.itoa(weight) + ":" + strconv.itoa(sz_i) + ":" + *text
+    r.glyph_tick += 1
+    for i in 0:r.glyph_keys.len {
+        if r.glyph_keys[i] == key {
+            r.glyph_used[i] = r.glyph_tick
+            r.glyph_frame[i] = r.frame_id
+            << i
+        }
+    }
+    $max_h := int(math.ceil(raster_px * 2.4)) + 16
+    if max_h < 48 { max_h = 48 }
+    if max_h > 256 { max_h = 256 }
+    $max_w := int(math.ceil(f64(text.len) * raster_px * 1.15)) + 32
+    if max_w < 96 { max_w = 96 }
+    if max_w > 1024 { max_w = 1024 }
+    $g := font_rasterize(text, raster_px, weight, max_w, max_h)
+    if !g.ok || g.width <= 0 || g.height <= 0 {
+        g = nx2d_fallback_rasterize(text, raster_px, max_w, max_h)
+    }
+    tex := nx2d_upload_rgba(dev, &g.rgba, g.width, g.height) >>> (err) { << -1 }
+    if r.glyph_tex.len < NX2D_GLYPH_CAP {
+        slot := r.glyph_tex.len
+        r.glyph_keys.push(key)
+        r.glyph_tex.push(tex)
+        r.glyph_w.push(g.width)
+        r.glyph_h.push(g.height)
+        r.glyph_used.push(r.glyph_tick)
+        r.glyph_frame.push(r.frame_id)
+        << slot
+    }
+    $evict := -1
+    $min_used := 0
+    for i in 0:r.glyph_used.len {
+        if r.glyph_frame[i] == r.frame_id { -> }
+        if evict < 0 || r.glyph_used[i] < min_used {
+            min_used = r.glyph_used[i]
+            evict = i
+        }
+    }
+    if evict < 0 {
+        if r.glyph_tex.len < 512 {
+            slot := r.glyph_tex.len
+            r.glyph_keys.push(key)
+            r.glyph_tex.push(tex)
+            r.glyph_w.push(g.width)
+            r.glyph_h.push(g.height)
+            r.glyph_used.push(r.glyph_tick)
+            r.glyph_frame.push(r.frame_id)
+            << slot
+        }
+        evict = 0
+    }
+    close_nx2d_tex_quiet($&r.glyph_tex[evict])
+    r.glyph_keys[evict] = key
+    r.glyph_tex[evict] = tex
+    r.glyph_w[evict] = g.width
+    r.glyph_h[evict] = g.height
+    r.glyph_used[evict] = r.glyph_tick
+    r.glyph_frame[evict] = r.frame_id
+    << evict
+}
+
+fn (r $&Nx2dRenderer) emit_text(dev &gpu.Device, st &Nx2dState, paint &Nx2dPaint, text &string, tx f64, ty f64, max_w f64) {
+    if text.len == 0 { << }
+    slot := r.get_or_raster_glyph(dev, text, st.font_size, st.font_weight)
+    if slot < 0 { << }
+    tw_px := f64(r.glyph_w[slot])
+    th_px := f64(r.glyph_h[slot])
+    inv_dpr := 1.0 / math.max(0.5, r.dpr)
+    pad := 4.0 * inv_dpr
+    gw := tw_px * inv_dpr
+    gh := th_px * inv_dpr
+    $cw := math.max(1.0, gw - pad * 2.0)
+    ch := math.max(1.0, gh - pad * 2.0)
+    $sx := 1.0
+    if max_w > 0.0 && cw > max_w {
+        sx = max_w / cw
+        cw = max_w
+    }
+    pad_x := pad * sx
+    draw_w := gw * sx
+
+    $x0 := tx - pad_x
+    if st.text_align == NX2D_ALIGN_CENTER {
+        x0 = tx - draw_w * 0.5
+    } else if st.text_align == NX2D_ALIGN_RIGHT {
+        x0 = tx - cw - pad_x
+    }
+    $y0 := ty - ch * 0.80 - pad
+    if st.text_base == NX2D_BASE_TOP {
+        y0 = ty - pad
+    } else if st.text_base == NX2D_BASE_MIDDLE {
+        y0 = ty - gh * 0.5
+    } else if st.text_base == NX2D_BASE_BOTTOM {
+        y0 = ty - ch - pad
+    }
+    if st.shadow_a > 0.004 && (st.shadow_blur > 0.1 || math.abs(st.shadow_ox) >= 0.05 || math.abs(st.shadow_oy) >= 0.05) {
+        sp := nx2d_solid_paint(st.shadow_r, st.shadow_g, st.shadow_b, st.shadow_a * 0.65)
+        r.emit_quad_tex(st, &sp, x0, y0, x0 + draw_w, y0 + gh, 0.0, 0.0, 1.0, 1.0, 1, slot, 2, st.shadow_ox, st.shadow_oy)
+    }
+    r.emit_quad_tex(st, paint, x0, y0, x0 + draw_w, y0 + gh, 0.0, 0.0, 1.0, 1.0, 1, slot, 2, 0.0, 0.0)
+}
+
+fn (r &Nx2dRenderer) compute_clip_from_path(st $&Nx2dState, path &Nx2dPath) {
+    $has_pt := false
+    $min_x := 0.0
+    $min_y := 0.0
+    $max_x := 0.0
+    $max_y := 0.0
+    for si in 0:path.subs.len {
+        sp := &path.subs[si]
+        for i in 0:sp.xs.len {
+            sx := nx2d_mat_apply_x(st.mat, sp.xs[i], sp.ys[i])
+            sy := nx2d_mat_apply_y(st.mat, sp.xs[i], sp.ys[i])
+            if !has_pt {
+                min_x = sx
+                max_x = sx
+                min_y = sy
+                max_y = sy
+                has_pt = true
+            } else {
+                if sx < min_x { min_x = sx }
+                if sx > max_x { max_x = sx }
+                if sy < min_y { min_y = sy }
+                if sy > max_y { max_y = sy }
+            }
+        }
+    }
+    if !has_pt { << }
+    sx := f64(r.fb_w) / math.max(1.0, r.canvas_w)
+    sy := f64(r.fb_h) / math.max(1.0, r.canvas_h)
+    $cx0 := int(math.floor(min_x * sx))
+    $cy0 := int(math.floor(min_y * sy))
+    $cx1 := int(math.ceil(max_x * sx))
+    $cy1 := int(math.ceil(max_y * sy))
+    if cx0 < 0 { cx0 = 0 }
+    if cy0 < 0 { cy0 = 0 }
+    if cx1 > r.fb_w { cx1 = r.fb_w }
+    if cy1 > r.fb_h { cy1 = r.fb_h }
+    if st.clip_on {
+        if cx0 > st.clip_x0 { st.clip_x0 = cx0 }
+        if cy0 > st.clip_y0 { st.clip_y0 = cy0 }
+        if cx1 < st.clip_x1 { st.clip_x1 = cx1 }
+        if cy1 < st.clip_y1 { st.clip_y1 = cy1 }
+    } else {
+        st.clip_on = true
+        st.clip_x0 = cx0
+        st.clip_y0 = cy0
+        st.clip_x1 = cx1
+        st.clip_y1 = cy1
+    }
+}
+
+fn (r $&Nx2dRenderer) fill_current_path(st &Nx2dState, path &Nx2dPath, fill_rule int) {
+    $tri := []f64{}
+    triangulate_path(&path.subs, fill_rule, $&tri)
+    if tri.len >= 6 {
+        r.emit_shadow_tris(st, &tri)
+        r.emit_tris(st, &st.fill_paint, &tri, 0.0, 0.0)
+    }
+}
+
+fn (r $&Nx2dRenderer) stroke_current_path(st &Nx2dState, path &Nx2dPath) {
+    $tri := []f64{}
+    for si in 0:path.subs.len {
+        expand_stroke_subpath(&path.subs[si], st.line_width, st.join_kind, st.cap_kind, &st.dash, $&tri)
+    }
+    if tri.len >= 6 {
+        r.emit_shadow_tris(st, &tri)
+        r.emit_tris(st, &st.stroke_paint, &tri, 0.0, 0.0)
+    }
+}
+
+pub fn (r $&Nx2dRenderer) prepare(dev &gpu.Device, pkt &[]u8, canvas_w f64, canvas_h f64, dpr f64) bool {
+    if r.closed { << false }
+    r.frame_id += 1
+    r.verts.resize_zero(0)
+    r.vert_count = 0
+    r.batches = []Nx2dBatch{}
+    r.canvas_w = math.max(1.0, canvas_w)
+    r.canvas_h = math.max(1.0, canvas_h)
+    r.dpr = math.max(0.5, dpr)
+    r.fb_w = int(math.max(1.0, math.round(r.canvas_w * r.dpr)))
+    r.fb_h = int(math.max(1.0, math.round(r.canvas_h * r.dpr)))
+
+    if pkt.len < 8 { << false }
+    if nx2d_u32_le(pkt, 0) != NX2D_MAGIC_LE { << false }
+    payload_len := nx2d_u32_le(pkt, 4)
+    if payload_len <= 0 || payload_len > NX2D_MAX_BYTES || 8 + payload_len > pkt.len {
+        << false
+    }
+    end := 8 + payload_len
+
+    $stack := []Nx2dState{}
+    $stack_top := 0
+    $st := nx2d_default_state()
+    $path := new_nx2d_path()
+    $off := 8
+
+    while off < end {
+        op := int(pkt[off])
+        off += 1
+        if op == NX2D_OP_SAVE {
+            if stack_top < NX2D_MAX_STACK {
+                if stack_top < stack.len {
+                    stack[stack_top] = nx2d_clone_state(&st)
+                } else {
+                    stack.push(nx2d_clone_state(&st))
+                }
+                stack_top += 1
+            }
+        } else if op == NX2D_OP_RESTORE {
+            if stack_top > 0 {
+                stack_top -= 1
+                st = nx2d_clone_state(&stack[stack_top])
+            }
+        } else if op == NX2D_OP_SET_TRANSFORM {
+            if off + 24 > end { <- }
+            st.mat = Nx2dMat{
+                a: nx2d_f32_le(pkt, off), b: nx2d_f32_le(pkt, off + 4),
+                c: nx2d_f32_le(pkt, off + 8), d: nx2d_f32_le(pkt, off + 12),
+                e: nx2d_f32_le(pkt, off + 16), f: nx2d_f32_le(pkt, off + 20)
+            }
+            off += 24
+        } else if op == NX2D_OP_TRANSLATE {
+            if off + 8 > end { <- }
+            st.mat = nx2d_mat_translate(st.mat, nx2d_f32_le(pkt, off), nx2d_f32_le(pkt, off + 4))
+            off += 8
+        } else if op == NX2D_OP_SCALE {
+            if off + 8 > end { <- }
+            st.mat = nx2d_mat_scale(st.mat, nx2d_f32_le(pkt, off), nx2d_f32_le(pkt, off + 4))
+            off += 8
+        } else if op == NX2D_OP_ROTATE {
+            if off + 4 > end { <- }
+            st.mat = nx2d_mat_rotate(st.mat, nx2d_f32_le(pkt, off))
+            off += 4
+        } else if op == NX2D_OP_GLOBAL_ALPHA {
+            if off + 4 > end { <- }
+            st.alpha = math.max(0.0, math.min(1.0, nx2d_f32_le(pkt, off)))
+            off += 4
+        } else if op == NX2D_OP_MUL_ALPHA {
+            if off + 4 > end { <- }
+            st.alpha = math.max(0.0, math.min(1.0, st.alpha * nx2d_f32_le(pkt, off)))
+            off += 4
+        } else if op == NX2D_OP_LINE_WIDTH {
+            if off + 4 > end { <- }
+            st.line_width = math.max(0.0, nx2d_f32_le(pkt, off))
+            off += 4
+        } else if op == NX2D_OP_LINE_JOIN {
+            if off + 1 > end { <- }
+            st.join_kind = int(pkt[off]) & 3
+            off += 1
+        } else if op == NX2D_OP_LINE_CAP {
+            if off + 1 > end { <- }
+            st.cap_kind = int(pkt[off]) & 3
+            off += 1
+        } else if op == NX2D_OP_SET_DASH {
+            if off + 1 > end { <- }
+            cnt := int(pkt[off])
+            off += 1
+            if off + cnt * 4 > end { <- }
+            $d := []f64{}
+            for _i in 0:cnt {
+                d.push(nx2d_f32_le(pkt, off))
+                off += 4
+            }
+            st.dash = d
+        } else if op == NX2D_OP_SHADOW {
+            if off + 16 > end { <- }
+            st.shadow_blur = nx2d_f32_le(pkt, off)
+            st.shadow_ox = nx2d_f32_le(pkt, off + 4)
+            st.shadow_oy = nx2d_f32_le(pkt, off + 8)
+            st.shadow_r = f64(int(pkt[off + 12])) / 255.0
+            st.shadow_g = f64(int(pkt[off + 13])) / 255.0
+            st.shadow_b = f64(int(pkt[off + 14])) / 255.0
+            st.shadow_a = f64(int(pkt[off + 15])) / 255.0
+            off += 16
+        } else if op == NX2D_OP_COLOR_RGBA {
+            if off + 5 > end { <- }
+            target := int(pkt[off])
+            p := nx2d_solid_paint(
+                f64(int(pkt[off + 1])) / 255.0,
+                f64(int(pkt[off + 2])) / 255.0,
+                f64(int(pkt[off + 3])) / 255.0,
+                f64(int(pkt[off + 4])) / 255.0
+            )
+            if target == 0 { st.fill_paint = nx2d_clone_paint(&p) } else { st.stroke_paint = nx2d_clone_paint(&p) }
+            off += 5
+        } else if op == NX2D_OP_LINEAR_GRAD {
+            if off + 18 > end { <- }
+            target := int(pkt[off])
+            $p := nx2d_solid_paint(1.0, 1.0, 1.0, 1.0)
+            p.kind = 1
+            p.x0 = nx2d_f32_le(pkt, off + 1)
+            p.y0 = nx2d_f32_le(pkt, off + 5)
+            p.x1 = nx2d_f32_le(pkt, off + 9)
+            p.y1 = nx2d_f32_le(pkt, off + 13)
+            stops := int(pkt[off + 17])
+            off += 18
+            if off + stops * 8 > end { <- }
+            $pos := []f64{}
+            $cr := []f64{}
+            $cg := []f64{}
+            $cb := []f64{}
+            $ca := []f64{}
+            for _i in 0:stops {
+                pos.push(nx2d_f32_le(pkt, off))
+                cr.push(f64(int(pkt[off + 4])) / 255.0)
+                cg.push(f64(int(pkt[off + 5])) / 255.0)
+                cb.push(f64(int(pkt[off + 6])) / 255.0)
+                ca.push(f64(int(pkt[off + 7])) / 255.0)
+                off += 8
+            }
+            nx2d_resample_stops($&p, &pos, &cr, &cg, &cb, &ca)
+            if target == 0 { st.fill_paint = nx2d_clone_paint(&p) } else { st.stroke_paint = nx2d_clone_paint(&p) }
+        } else if op == NX2D_OP_RADIAL_GRAD {
+            if off + 26 > end { <- }
+            target := int(pkt[off])
+            $p := nx2d_solid_paint(1.0, 1.0, 1.0, 1.0)
+            p.kind = 2
+            p.x0 = nx2d_f32_le(pkt, off + 1)
+            p.y0 = nx2d_f32_le(pkt, off + 5)
+            p.r0 = nx2d_f32_le(pkt, off + 9)
+            p.x1 = nx2d_f32_le(pkt, off + 13)
+            p.y1 = nx2d_f32_le(pkt, off + 17)
+            p.r1 = nx2d_f32_le(pkt, off + 21)
+            stops := int(pkt[off + 25])
+            off += 26
+            if off + stops * 8 > end { <- }
+            $pos := []f64{}
+            $cr := []f64{}
+            $cg := []f64{}
+            $cb := []f64{}
+            $ca := []f64{}
+            for _i in 0:stops {
+                pos.push(nx2d_f32_le(pkt, off))
+                cr.push(f64(int(pkt[off + 4])) / 255.0)
+                cg.push(f64(int(pkt[off + 5])) / 255.0)
+                cb.push(f64(int(pkt[off + 6])) / 255.0)
+                ca.push(f64(int(pkt[off + 7])) / 255.0)
+                off += 8
+            }
+            nx2d_resample_stops($&p, &pos, &cr, &cg, &cb, &ca)
+            if target == 0 { st.fill_paint = nx2d_clone_paint(&p) } else { st.stroke_paint = nx2d_clone_paint(&p) }
+        } else if op == NX2D_OP_BEGIN_PATH {
+            path.clear()
+        } else if op == NX2D_OP_CLOSE_PATH {
+            path.close()
+        } else if op == NX2D_OP_MOVE_TO {
+            if off + 8 > end { <- }
+            path.move_to(nx2d_f32_le(pkt, off), nx2d_f32_le(pkt, off + 4))
+            off += 8
+        } else if op == NX2D_OP_LINE_TO {
+            if off + 8 > end { <- }
+            path.line_to(nx2d_f32_le(pkt, off), nx2d_f32_le(pkt, off + 4))
+            off += 8
+        } else if op == NX2D_OP_QUAD_TO {
+            if off + 16 > end { <- }
+            path.quad_to(nx2d_f32_le(pkt, off), nx2d_f32_le(pkt, off + 4), nx2d_f32_le(pkt, off + 8), nx2d_f32_le(pkt, off + 12))
+            off += 16
+        } else if op == NX2D_OP_BEZIER_TO {
+            if off + 24 > end { <- }
+            path.bezier_to(
+                nx2d_f32_le(pkt, off), nx2d_f32_le(pkt, off + 4),
+                nx2d_f32_le(pkt, off + 8), nx2d_f32_le(pkt, off + 12),
+                nx2d_f32_le(pkt, off + 16), nx2d_f32_le(pkt, off + 20)
+            )
+            off += 24
+        } else if op == NX2D_OP_ARC {
+            if off + 21 > end { <- }
+            path.arc(
+                nx2d_f32_le(pkt, off), nx2d_f32_le(pkt, off + 4),
+                nx2d_f32_le(pkt, off + 8), nx2d_f32_le(pkt, off + 12),
+                nx2d_f32_le(pkt, off + 16), int(pkt[off + 20]) != 0
+            )
+            off += 21
+        } else if op == NX2D_OP_ARC_TO {
+            if off + 20 > end { <- }
+            path.arc_to(
+                nx2d_f32_le(pkt, off), nx2d_f32_le(pkt, off + 4),
+                nx2d_f32_le(pkt, off + 8), nx2d_f32_le(pkt, off + 12),
+                nx2d_f32_le(pkt, off + 16)
+            )
+            off += 20
+        } else if op == NX2D_OP_RECT {
+            if off + 16 > end { <- }
+            path.rect(nx2d_f32_le(pkt, off), nx2d_f32_le(pkt, off + 4), nx2d_f32_le(pkt, off + 8), nx2d_f32_le(pkt, off + 12))
+            off += 16
+        } else if op == NX2D_OP_ROUND_RECT_PATH {
+            if off + 20 > end { <- }
+            path.round_rect(nx2d_f32_le(pkt, off), nx2d_f32_le(pkt, off + 4), nx2d_f32_le(pkt, off + 8), nx2d_f32_le(pkt, off + 12), nx2d_f32_le(pkt, off + 16))
+            off += 20
+        } else if op == NX2D_OP_TOP_CAP_PATH {
+            if off + 20 > end { <- }
+            path.top_cap(nx2d_f32_le(pkt, off), nx2d_f32_le(pkt, off + 4), nx2d_f32_le(pkt, off + 8), nx2d_f32_le(pkt, off + 12), nx2d_f32_le(pkt, off + 16))
+            off += 20
+        } else if op == NX2D_OP_POLY_PATH {
+            if off + 3 > end { <- }
+            flags := int(pkt[off])
+            n_pts := nx2d_u16_le(pkt, off + 1)
+            off += 3
+            if off + n_pts * 8 > end { <- }
+            if (flags & 1) != 0 { path.clear() }
+            for pi in 0:n_pts {
+                px := nx2d_f32_le(pkt, off)
+                py := nx2d_f32_le(pkt, off + 4)
+                off += 8
+                if pi == 0 { path.move_to(px, py) } else { path.line_to(px, py) }
+            }
+            if (flags & 2) != 0 { path.close() }
+            if (flags & 4) != 0 { r.fill_current_path(&st, &path, 0) }
+            if (flags & 8) != 0 { r.stroke_current_path(&st, &path) }
+        } else if op == NX2D_OP_STAR_PATH {
+            if off + 17 > end { <- }
+            path.star(nx2d_f32_le(pkt, off), nx2d_f32_le(pkt, off + 4), nx2d_f32_le(pkt, off + 8), nx2d_f32_le(pkt, off + 12), int(pkt[off + 16]))
+            off += 17
+        } else if op == NX2D_OP_FILL {
+            if off + 1 > end { <- }
+            fill_rule := int(pkt[off])
+            off += 1
+            r.fill_current_path(&st, &path, fill_rule)
+        } else if op == NX2D_OP_STROKE {
+            r.stroke_current_path(&st, &path)
+        } else if op == NX2D_OP_CLIP {
+            if off + 1 > end { <- }
+            off += 1
+            r.compute_clip_from_path($&st, &path)
+        } else if op == NX2D_OP_FILL_RECT {
+            if off + 16 > end { <- }
+            rx := nx2d_f32_le(pkt, off)
+            ry := nx2d_f32_le(pkt, off + 4)
+            rw := nx2d_f32_le(pkt, off + 8)
+            rh := nx2d_f32_le(pkt, off + 12)
+            off += 16
+            if rw > 0.0 && rh > 0.0 {
+                tri := [rx, ry, rx + rw, ry, rx + rw, ry + rh, rx, ry, rx + rw, ry + rh, rx, ry + rh]
+                r.emit_shadow_tris(&st, &tri)
+                r.emit_tris(&st, &st.fill_paint, &tri, 0.0, 0.0)
+            }
+        } else if op == NX2D_OP_STROKE_RECT {
+            if off + 16 > end { <- }
+            rx := nx2d_f32_le(pkt, off)
+            ry := nx2d_f32_le(pkt, off + 4)
+            rw := nx2d_f32_le(pkt, off + 8)
+            rh := nx2d_f32_le(pkt, off + 12)
+            off += 16
+            $rp := new_nx2d_path()
+            rp.rect(rx, ry, rw, rh)
+            r.stroke_current_path(&st, &rp)
+        } else if op == NX2D_OP_CLEAR_RECT {
+            if off + 16 > end { <- }
+            off += 16
+        } else if op == NX2D_OP_DISC {
+            if off + 12 > end { <- }
+            cx := nx2d_f32_le(pkt, off)
+            cy := nx2d_f32_le(pkt, off + 4)
+            rad := nx2d_f32_le(pkt, off + 8)
+            off += 12
+            if rad > 0.01 {
+                $dp := new_nx2d_path()
+                dp.arc(cx, cy, rad, 0.0, 6.283185307179586, false)
+                dp.close()
+                r.fill_current_path(&st, &dp, 0)
+            }
+        } else if op == NX2D_OP_FONT {
+            if off + 2 > end { <- }
+            slen := nx2d_u16_le(pkt, off)
+            off += 2
+            if off + slen > end { <- }
+            fstr := nx2d_read_str(pkt, off, slen)
+            off += slen
+            $sz := st.font_size
+            $wt := st.font_weight
+            parse_css_font(&fstr, $&sz, $&wt)
+            st.font_size = sz
+            st.font_weight = wt
+        } else if op == NX2D_OP_TEXT_STYLE {
+            if off + 2 > end { <- }
+            st.text_align = int(pkt[off]) & 3
+            st.text_base = int(pkt[off + 1]) & 3
+            off += 2
+        } else if op == NX2D_OP_FILL_TEXT {
+            if off + 14 > end { <- }
+            tx := nx2d_f32_le(pkt, off)
+            ty := nx2d_f32_le(pkt, off + 4)
+            max_w := nx2d_f32_le(pkt, off + 8)
+            slen := nx2d_u16_le(pkt, off + 12)
+            off += 14
+            if off + slen > end { <- }
+            txt := nx2d_read_str(pkt, off, slen)
+            off += slen
+            r.emit_text(dev, &st, &st.fill_paint, &txt, tx, ty, max_w)
+        } else if op == NX2D_OP_STROKE_TEXT {
+            if off + 14 > end { <- }
+            tx := nx2d_f32_le(pkt, off)
+            ty := nx2d_f32_le(pkt, off + 4)
+            max_w := nx2d_f32_le(pkt, off + 8)
+            slen := nx2d_u16_le(pkt, off + 12)
+            off += 14
+            if off + slen > end { <- }
+            txt := nx2d_read_str(pkt, off, slen)
+            off += slen
+            d := math.max(0.75, st.line_width * 0.36)
+            dd := d * 0.70710678
+            r.emit_text(dev, &st, &st.stroke_paint, &txt, tx - d, ty, max_w)
+            r.emit_text(dev, &st, &st.stroke_paint, &txt, tx + d, ty, max_w)
+            r.emit_text(dev, &st, &st.stroke_paint, &txt, tx, ty - d, max_w)
+            r.emit_text(dev, &st, &st.stroke_paint, &txt, tx, ty + d, max_w)
+            r.emit_text(dev, &st, &st.stroke_paint, &txt, tx - dd, ty - dd, max_w)
+            r.emit_text(dev, &st, &st.stroke_paint, &txt, tx + dd, ty - dd, max_w)
+            r.emit_text(dev, &st, &st.stroke_paint, &txt, tx - dd, ty + dd, max_w)
+            r.emit_text(dev, &st, &st.stroke_paint, &txt, tx + dd, ty + dd, max_w)
+            if d > 1.8 {
+                d2 := d * 0.5
+                r.emit_text(dev, &st, &st.stroke_paint, &txt, tx - d2, ty, max_w)
+                r.emit_text(dev, &st, &st.stroke_paint, &txt, tx + d2, ty, max_w)
+                r.emit_text(dev, &st, &st.stroke_paint, &txt, tx, ty - d2, max_w)
+                r.emit_text(dev, &st, &st.stroke_paint, &txt, tx, ty + d2, max_w)
+            }
+        } else if op == NX2D_OP_DRAW_IMAGE {
+            if off + 18 > end { <- }
+            slot := int(pkt[off])
+            mode := int(pkt[off + 1])
+            dx := nx2d_f32_le(pkt, off + 2)
+            dy := nx2d_f32_le(pkt, off + 6)
+            dw := nx2d_f32_le(pkt, off + 10)
+            dh := nx2d_f32_le(pkt, off + 14)
+            off += 18
+            if slot >= 0 && slot < NX2D_IMG_CAP && r.img_present[slot] && dw > 0.0 && dh > 0.0 {
+                iw := f64(r.img_w[slot])
+                ih := f64(r.img_h[slot])
+                $u0 := 0.0
+                $v0 := 0.0
+                $u1 := 1.0
+                $v1 := 1.0
+                $qx := dx
+                $qy := dy
+                $qw := dw
+                $qh := dh
+                if mode == NX2D_IMG_COVER {
+                    ir := iw / math.max(1.0, ih)
+                    dr := dw / math.max(1.0, dh)
+                    if ir > dr {
+                        sw := (dr / ir) * 0.5
+                        u0 = 0.5 - sw
+                        u1 = 0.5 + sw
+                    } else {
+                        sh := (ir / dr) * 0.5
+                        v0 = 0.5 - sh
+                        v1 = 0.5 + sh
+                    }
+                } else if mode == NX2D_IMG_CONTAIN {
+                    sc := math.min(dw / math.max(1.0, iw), dh / math.max(1.0, ih))
+                    qw = iw * sc
+                    qh = ih * sc
+                    qx = dx + (dw - qw) * 0.5
+                    qy = dy + (dh - qh) * 0.5
+                } else if mode == NX2D_IMG_TOP_HALF {
+                    v1 = 0.5
+                }
+                white_p := nx2d_solid_paint(1.0, 1.0, 1.0, 1.0)
+                r.emit_quad_tex(&st, &white_p, qx, qy, qx + qw, qy + qh, u0, v0, u1, v1, 2, slot, 1, 0.0, 0.0)
+            }
+        } else {
+            <-
+        }
+    }
+
+    if r.verts.len > 0 {
+        if r.verts.len > r.vb_cap {
+            $ncap := r.vb_cap
+            while ncap < r.verts.len { ncap *= 2 }
+            next_vb := dev.buffer(ncap, gpu.BUFFER_VERTEX) >>>
+            close_nx2d_buf_quiet($&r.vb)
+            r.vb = next_vb
+            r.vb_cap = ncap
+        }
+        uf := dev.upload(&r.vb, 0, &r.verts) >>>
+        uf.wait() >>>
+    }
+    << true
+}
+
+pub fn (r $&Nx2dRenderer) prepare_str(dev &gpu.Device, pkt &string, canvas_w f64, canvas_h f64, dpr f64) bool {
+    if pkt.len < 8 { << false }
+    $b := []u8{}
+    b.reserve(pkt.len)
+    for i in 0:pkt.len { b.push(u8(pkt[i] & 255)) }
+    << r.prepare(dev, &b, canvas_w, canvas_h, dpr)
+}
+
+pub fn (r &Nx2dRenderer) draw_in_rect(pass &gpu.RenderPass, vx int, vy int, vw int, vh int, fb_w int, fb_h int) int {
+    if r.batches.len == 0 || r.vert_count == 0 || vw <= 0 || vh <= 0 || fb_w <= 0 || fb_h <= 0 { << 0 }
+    $dvx := vx
+    $dvy := vy
+    $dvx1 := vx + vw
+    $dvy1 := vy + vh
+    if dvx < 0 { dvx = 0 }
+    if dvy < 0 { dvy = 0 }
+    if dvx1 > fb_w { dvx1 = fb_w }
+    if dvy1 > fb_h { dvy1 = fb_h }
+    dvw := dvx1 - dvx
+    dvh := dvy1 - dvy
+    if dvw <= 0 || dvh <= 0 { << 0 }
+    _ := pass.viewport(vx, vy, vw, vh) >>>
+    _ := pass.scissor(dvx, dvy, dvw, dvh) >>>
+    _ := pass.pipeline(&r.pipe) >>>
+    _ := pass.vertex_buffer(0, &r.vb, 0) >>>
+    sx := f64(vw) / math.max(1.0, f64(r.fb_w))
+    sy := f64(vh) / math.max(1.0, f64(r.fb_h))
+    for i in 0:r.batches.len {
+        b := &r.batches[i]
+        if b.vert_count <= 0 { -> }
+        if b.clip_on {
+            $cx0 := vx + int(math.floor(f64(b.clip_x0) * sx))
+            $cy0 := vy + int(math.floor(f64(b.clip_y0) * sy))
+            $cx1 := vx + int(math.ceil(f64(b.clip_x1) * sx))
+            $cy1 := vy + int(math.ceil(f64(b.clip_y1) * sy))
+            if cx0 < dvx { cx0 = dvx }
+            if cy0 < dvy { cy0 = dvy }
+            if cx1 > dvx1 { cx1 = dvx1 }
+            if cy1 > dvy1 { cy1 = dvy1 }
+            cw := cx1 - cx0
+            ch := cy1 - cy0
+            if cw <= 0 || ch <= 0 { -> }
+            _ := pass.scissor(cx0, cy0, cw, ch) >>>
+        } else {
+            _ := pass.scissor(dvx, dvy, dvw, dvh) >>>
+        }
+        slot := b.tex_slot
+        if b.tex_kind == 1 && slot >= 0 && slot < r.glyph_tex.len {
+            _ := pass.sampler(gpu.FRAGMENT, 0, &r.glyph_tex[slot], &r.smp) >>>
+        } else if b.tex_kind == 2 && slot >= 0 && slot < r.img_tex.len {
+            _ := pass.sampler(gpu.FRAGMENT, 0, &r.img_tex[slot], &r.smp) >>>
+        } else {
+            _ := pass.sampler(gpu.FRAGMENT, 0, &r.white_tex, &r.smp) >>>
+        }
+        _ := pass.uniform(gpu.FRAGMENT, 0, &b.ubo) >>>
+        _ := pass.draw(b.vert_count, b.first_vert, 1, 0) >>>
+    }
+    _ := pass.scissor(0, 0, fb_w, fb_h) >>>
+    << 0
+}
+
+pub fn (r &Nx2dRenderer) draw(pass &gpu.RenderPass, fb_w int, fb_h int) int {
+    << r.draw_in_rect(pass, 0, 0, fb_w, fb_h, fb_w, fb_h)
+}

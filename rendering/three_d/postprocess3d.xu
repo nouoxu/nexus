@@ -29,6 +29,8 @@ pub struct PostProcessPipeline3D {
     ao_ready bool
     prepass_ao_active bool
     prepass_ao_skip_comp bool
+    taa_allocated bool
+    ssss_allocated bool
     taa_idx int
     taa_frame int
     taa_valid bool
@@ -89,30 +91,92 @@ fn pp_effect_dims(w int, h int) []int {
     << [w, h]
 }
 
-fn pp_textures_bytes(w int, h int, ew int, eh int, bw &[]int, bh &[]int) int {
-    $total := ew * eh * 24 + w * h * 32 // ao_bent_raw(8) + ao_bent_blur(8) + ssr(8) at effect_res; taa0(8) + taa1(8) + ssss_ping(8) + ssss_pong(8) at full_res
+fn pp_textures_bytes(w int, h int, ew int, eh int, bw &[]int, bh &[]int, with_taa bool, with_ssss bool) int {
+    $total := ew * eh * 24 // ao_bent_raw(8) + ao_bent_blur(8) + ssr(8) at effect_res
+    if with_taa { total += w * h * 16 } else { total += 16 }
+    if with_ssss { total += w * h * 16 } else { total += 16 }
     for i in 0:4 { total += bw[i] * bh[i] * 8 }
     for i in 0:3 { total += bw[i] * bh[i] * 8 }
     << total
 }
 
-fn pp_allocate_textures(dev &gpu.Device, w int, h int, ew int, eh int, bw &[]int, bh &[]int) []gpu.Texture {
+fn pp_allocate_textures(dev &gpu.Device, w int, h int, ew int, eh int, bw &[]int, bh &[]int, with_taa bool, with_ssss bool) []gpu.Texture {
     usage_comp := gpu.TEXTURE_SAMPLED | gpu.TEXTURE_COMPUTE_STORAGE_WRITE
-    $ao_raw := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: ew, height: eh, levels: 1, usage: usage_comp}) >>>
-    $ao_blur := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: ew, height: eh, levels: 1, usage: usage_comp}) >>>
-    $ssr_tex := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: ew, height: eh, levels: 1, usage: usage_comp}) >>>
-    $bd0 := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: bw[0], height: bh[0], levels: 1, usage: usage_comp}) >>>
-    $bd1 := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: bw[1], height: bh[1], levels: 1, usage: usage_comp}) >>>
-    $bd2 := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: bw[2], height: bh[2], levels: 1, usage: usage_comp}) >>>
-    $bd3 := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: bw[3], height: bh[3], levels: 1, usage: usage_comp}) >>>
-    $bu0 := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: bw[2], height: bh[2], levels: 1, usage: usage_comp}) >>>
-    $bu1 := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: bw[1], height: bh[1], levels: 1, usage: usage_comp}) >>>
-    $bu2 := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: bw[0], height: bh[0], levels: 1, usage: usage_comp}) >>>
-    $taa0 := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: w, height: h, levels: 1, usage: usage_comp}) >>>
-    $taa1 := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: w, height: h, levels: 1, usage: usage_comp}) >>>
-    $ssss0 := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: w, height: h, levels: 1, usage: usage_comp}) >>>
-    $ssss1 := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: w, height: h, levels: 1, usage: usage_comp}) >>>
-    << [ao_raw, ao_blur, ssr_tex, bd0, bd1, bd2, bd3, bu0, bu1, bu2, taa0, taa1, ssss0, ssss1]
+    $tw := 1
+    $th := 1
+    if with_taa {
+        tw = w
+        th = h
+    }
+    $sw := 1
+    $sh := 1
+    if with_ssss {
+        sw = w
+        sh = h
+    }
+    widths := [ew, ew, ew, bw[0], bw[1], bw[2], bw[3], bw[2], bw[1], bw[0], tw, tw, sw, sw]
+    heights := [eh, eh, eh, bh[0], bh[1], bh[2], bh[3], bh[2], bh[1], bh[0], th, th, sh, sh]
+    $out := []gpu.Texture{}
+    out.reserve(widths.len)
+    for i in 0:widths.len {
+        $t := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: widths[i], height: heights[i], levels: 1, usage: usage_comp}) >>> (err) {
+            for j in 0:out.len {
+                oj := $&out[j]
+                _ := oj.close()
+            }
+            >> err
+        }
+        out.push(t)
+    }
+    << out
+}
+
+pub fn (pp &PostProcessPipeline3D) allocated_vram_bytes() int {
+    << pp.rt_alloc_bytes
+}
+
+fn (pp $&PostProcessPipeline3D) ensure_tex_pair(device &Device3D, slot0 int, slot1 int, label string) int {
+    dev := device.gpu_device() >>>
+    new_bytes := pp.width * pp.height * 16
+    old_bytes := pp.textures[slot0].size_bytes() + pp.textures[slot1].size_bytes()
+    delta := new_bytes - old_bytes
+    if delta > 0 {
+        check_rt_vram_budget(device, 0, delta, "nexus postprocess: " + label + " exceeds 256 MiB RT VRAM budget") >>>
+    }
+    usage_comp := gpu.TEXTURE_SAMPLED | gpu.TEXTURE_COMPUTE_STORAGE_WRITE
+    desc := gpu.Texture2DDesc{format: layout.RGBA16_FLOAT, width: pp.width, height: pp.height, levels: 1, usage: usage_comp}
+    $t0 := dev.texture_2d(desc) >>>
+    $t1 := dev.texture_2d(desc) >>> (err) {
+        _ := t0.close()
+        >> err
+    }
+    o0 := $&pp.textures[slot0]
+    _ := o0.close()
+    o1 := $&pp.textures[slot1]
+    _ := o1.close()
+    pp.textures[slot0] = t0
+    pp.textures[slot1] = t1
+    nb := sum_texture_bytes(&pp.textures) + sum_texture_bytes(&pp.dummy_black)
+    if pp.rt_budget.len > 0 {
+        rt_budget_add(pp.rt_budget[0], nb - pp.rt_alloc_bytes, 0)
+    }
+    pp.rt_alloc_bytes = nb
+    << 0
+}
+
+fn (pp $&PostProcessPipeline3D) ensure_taa_textures(device &Device3D) int {
+    if pp.taa_allocated { << 0 }
+    pp.ensure_tex_pair(device, 10, 11, "TAA history") >>>
+    pp.taa_allocated = true
+    pp.taa_valid = false
+    << 0
+}
+
+fn (pp $&PostProcessPipeline3D) ensure_ssss_textures(device &Device3D) int {
+    if pp.ssss_allocated { << 0 }
+    pp.ensure_tex_pair(device, 12, 13, "SSSS ping-pong") >>>
+    pp.ssss_allocated = true
+    << 0
 }
 
 fn pp_compute_pipe(
@@ -163,7 +227,7 @@ pub fn (device &Device3D) postprocess_pipeline(program &PostProcessProgram3D) Po
     $bh := []int{}
     pp_fill_bloom_dims(w, h, $&bw, $&bh)
 
-    needed := pp_textures_bytes(w, h, ew, eh, &bw, &bh) + 4
+    needed := pp_textures_bytes(w, h, ew, eh, &bw, &bh, false, false) + 4
     check_rt_vram_budget(device, 15, needed, "nexus postprocess: exceeds texture count or 256 MiB RT VRAM budget") >>>
 
     $c_gtao := pp_compute_pipe(dev, program, 2, 144, &program.gtao) >>>
@@ -201,7 +265,7 @@ pub fn (device &Device3D) postprocess_pipeline(program &PostProcessProgram3D) Po
     s_lin := gpu.sampler_defaults()
     $lin_samp := dev.sampler(s_lin) >>>
 
-    textures := pp_allocate_textures(dev, w, h, ew, eh, &bw, &bh) >>>
+    textures := pp_allocate_textures(dev, w, h, ew, eh, &bw, &bh, false, false) >>>
     $black_tex := dev.texture_2d(gpu.Texture2DDesc{format: layout.RGBA8_UNORM, width: 1, height: 1, levels: 1, usage: gpu.TEXTURE_SAMPLED}) >>>
     black_px := [u8(0), u8(0), u8(0), u8(0)]
     $black_up := dev.upload_texture(&black_tex, 0, &black_px) >>>
@@ -230,6 +294,8 @@ pub fn (device &Device3D) postprocess_pipeline(program &PostProcessProgram3D) Po
         ao_ready: false,
         prepass_ao_active: false,
         prepass_ao_skip_comp: false,
+        taa_allocated: false,
+        ssss_allocated: false,
         taa_idx: 0,
         taa_frame: 0,
         taa_valid: false,
@@ -255,15 +321,16 @@ pub fn (pp $&PostProcessPipeline3D) resize(device &Device3D, w int, h int) int {
     $bw := []int{}
     $bh := []int{}
     pp_fill_bloom_dims(w, h, $&bw, $&bh)
-    old_bytes := pp_textures_bytes(pp.width, pp.height, pp.effect_w, pp.effect_h, &pp.bloom_w, &pp.bloom_h)
-    needed := pp_textures_bytes(w, h, ew, eh, &bw, &bh)
+    old_bytes := pp_textures_bytes(pp.width, pp.height, pp.effect_w, pp.effect_h, &pp.bloom_w, &pp.bloom_h, pp.taa_allocated, pp.ssss_allocated)
+    needed := pp_textures_bytes(w, h, ew, eh, &bw, &bh, pp.taa_allocated, pp.ssss_allocated)
     check_rt_vram_budget(device, 0, needed - old_bytes, "nexus postprocess: exceeds texture count or 256 MiB RT VRAM budget") >>>
 
+    next_textures := pp_allocate_textures(dev, w, h, ew, eh, &bw, &bh, pp.taa_allocated, pp.ssss_allocated) >>>
     for i in 0:pp.textures.len {
         t := $&pp.textures[i]
         t.close() >>>
     }
-    pp.textures = pp_allocate_textures(dev, w, h, ew, eh, &bw, &bh) >>>
+    pp.textures = next_textures
     nb := sum_texture_bytes(&pp.textures) + sum_texture_bytes(&pp.dummy_black)
     nc := pp.textures.len + pp.dummy_black.len
     if pp.rt_budget.len > 0 {
@@ -591,6 +658,12 @@ fn (pp $&PostProcessPipeline3D) apply_textures_internal(
     cfg.validate() >>>
     if !view.is_affine() || !proj.is_finite() || z_near <= 0.0 || z_far <= z_near {
         >> errors.new("nexus postprocess: invalid camera matrices or depth range")
+    }
+    if cfg.taa_enabled && !pp.taa_allocated {
+        pp.ensure_taa_textures(device) >>>
+    }
+    if cfg.ssss_enabled && cfg.ssss_strength > 0.0 && !pp.ssss_allocated {
+        pp.ensure_ssss_textures(device) >>>
     }
 
     had_pass := device.passes.len > 0

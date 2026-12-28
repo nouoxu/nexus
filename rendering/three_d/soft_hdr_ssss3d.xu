@@ -4134,6 +4134,11 @@ fn soft_ssss_v_band_exec(
     $mask_b := []u8{}
     mask_b.resize_zero(b_rows * bw_band)
 
+    $safe_hdr_cr := hdr_chunk_r
+    if safe_hdr_cr < 1 { safe_hdr_cr = 1 }
+    $safe_dn_cr := dn_chunk_r
+    if safe_dn_cr < 1 { safe_dn_cr = 1 }
+
     // Step A: Fused Horizontal 9-tap SSSS across [hy0..hy1) directly into 64-byte cache-line-aligned halo_buf
     for hry in 0:h_rows {
         y := hy0 + hry
@@ -4146,10 +4151,10 @@ fn soft_ssss_v_band_exec(
             soft_ssss_invalidate_halo_span(halo_buf, hrow_b, 0, bw_band)
             ->
         }
-        h_ci := hry / hdr_chunk_r
-        h_ry := hry - h_ci * hdr_chunk_r
-        dn_ci := hry / dn_chunk_r
-        dn_ry := hry - dn_ci * dn_chunk_r
+        h_ci := hry / safe_hdr_cr
+        h_ry := hry - h_ci * safe_hdr_cr
+        dn_ci := hry / safe_dn_cr
+        dn_ry := hry - dn_ci * safe_dn_cr
         is_body := y >= by0 && y < by1
         $b_mask_row := 0
         if is_body { b_mask_row = (y - by0) * bw_band }
@@ -4178,8 +4183,8 @@ fn soft_ssss_v_band_exec(
         if xb < xa { -> }
         y := by0 + ly
         ry_c := body_h_off + ly
-        h_ci := ry_c / hdr_chunk_r
-        h_ry := ry_c - h_ci * hdr_chunk_r
+        h_ci := ry_c / safe_hdr_cr
+        h_ry := ry_c - h_ci * safe_hdr_cr
         out_row_base := h_ry * h_stride + bx_in_hx
         soft_ssss_fused_v_row(
             y, ry_c, xa, xb, hy0, hy1, bx0, bw_band,
@@ -4194,8 +4199,8 @@ fn soft_ssss_v_band_exec(
     }
 
     // Step C: Free depth, normal, and pure-halo HDR chunks in parallel on worker thread
-    first_body_ci := body_h_off / hdr_chunk_r
-    last_body_ci := (body_h_off + b_rows - 1) / hdr_chunk_r
+    first_body_ci := body_h_off / safe_hdr_cr
+    last_body_ci := (body_h_off + b_rows - 1) / safe_hdr_cr
     for hci in 0:job.hdr_chunks.len {
         if hci < first_body_ci || hci > last_body_ci {
             job.hdr_chunks[hci] = []f64{}

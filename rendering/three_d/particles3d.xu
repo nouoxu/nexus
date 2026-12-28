@@ -616,15 +616,19 @@ pub fn (sys $&GpuParticleSystem3D) step_graph(device $&Device3D, dt f64) int {
     << 0
 }
 
-fn build_draw_uniforms(sys &GpuParticleSystem3D, width int, height int, view fm.Mat4, proj fm.Mat4) []u8 {
+fn build_draw_vertex_uniforms(
+    sys &GpuParticleSystem3D,
+    view fm.Mat4,
+    proj fm.Mat4
+) []u8 {
     vp := proj.multiply(view)
-    inv_proj := mat4_inverse(proj) >>>
     // View matrix rows 0 and 1 are camera right and camera up in world space.
     cam_r := safe_norm_3(fm.vec3(view.c0.x, view.c1.x, view.c2.x), fm.vec3(1.0, 0.0, 0.0)) >>>
     cam_u := safe_norm_3(fm.vec3(view.c0.y, view.c1.y, view.c2.y), fm.vec3(0.0, 1.0, 0.0)) >>>
     e := &sys.emitter
 
     $vw := []int{}
+    vw.reserve(64)
     for w in matrix_words(vp) >>> { vw.push(w) }
     for w in matrix_words(view) >>> { vw.push(w) }
     push_vec4_scalars($&vw, cam_r.x, cam_r.y, cam_r.z, f64(e.billboard_mode)) >>>
@@ -640,21 +644,26 @@ fn build_draw_uniforms(sys &GpuParticleSystem3D, width int, height int, view fm.
     $curve_mode := 0.0
     if e.size_bell_curve { curve_mode = 1.0 }
     push_vec4_scalars($&vw, curve_mode, 0.0, 0.0, 0.0) >>>
-    vbytes := word_bytes(&vw) >>>
+    << word_bytes(&vw) >>>
+}
 
+fn build_draw_fragment_uniforms(
+    sys &GpuParticleSystem3D,
+    width int,
+    height int,
+    proj fm.Mat4
+) []u8 {
+    inv_proj := mat4_inverse(proj) >>>
+    e := &sys.emitter
     $fw := []int{}
+    fw.reserve(28)
     for w in matrix_words(inv_proj) >>> { fw.push(w) }
     push_vec4_scalars($&fw, f64(width), f64(height), e.soft_distance, f64(e.visual_mode)) >>>
     $dtest := 0.0
     if e.depth_test { dtest = 1.0 }
     push_vec4_scalars($&fw, dtest, e.radial_power, e.ring_inner, 0.0) >>>
     push_vec4_scalars($&fw, 0.0, 0.0, 0.0, 0.0) >>>
-    fbytes := word_bytes(&fw) >>>
-
-    $packed := []u8{}
-    for b in vbytes { packed.push(b) }
-    for b in fbytes { packed.push(b) }
-    << packed
+    << word_bytes(&fw) >>>
 }
 
 fn (sys &GpuParticleSystem3D) record_billboard_pass(
@@ -669,11 +678,8 @@ fn (sys &GpuParticleSystem3D) record_billboard_pass(
     view fm.Mat4,
     proj fm.Mat4
 ) int {
-    packed := build_draw_uniforms(sys, width, height, view, proj) >>>
-    $vbytes := []u8{}
-    for i in 0:256 { vbytes.push(packed[i]) }
-    $fbytes := []u8{}
-    for i in 256:368 { fbytes.push(packed[i]) }
+    vbytes := build_draw_vertex_uniforms(sys, view, proj) >>>
+    fbytes := build_draw_fragment_uniforms(sys, width, height, proj) >>>
 
     c0 := gpu.ColorAttachment{
         view: color_tex.view(0) >>>,

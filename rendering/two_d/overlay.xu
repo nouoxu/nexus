@@ -735,7 +735,7 @@ pub fn (cache $&SoftOverlayCache2D) invalidate() {
 
 pub fn (overlay $&Overlay2D) build_soft_cache(cache $&SoftOverlayCache2D, width int, height int, key string) int {
     overlay.alive() >>>
-    if width <= 0 || height <= 0 {
+    if width <= 0 || height <= 0 || width > 16384 || height > 16384 || width > 16777216 / height {
         >> errors.new("nexus canvas: invalid software overlay cache dimensions")
     }
     pbytes := width * height * 4

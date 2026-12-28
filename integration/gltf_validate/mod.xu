@@ -1,0 +1,133 @@
+@"github.com/xulang-org/nexus/integration/gltf_validate"
+
+gltf #"github.com/xulang-org/nexus/formats/gltf"
+image_loader #"github.com/xulang-org/nexus/assets/image"
+images #"github.com/xulang-org/nexus/resources/image"
+#errors
+
+pub struct StaticPrimitive3D {
+    pub triangles int
+    pub has_uvs bool
+    pub has_tangents bool
+    pub needs_uvs bool
+    pub needs_tangents bool
+}
+
+pub fn check_static_model(asset &gltf.GlbGeometry) int {
+    if asset.skin_count() > 0 {
+        >> errors.new("nexus GPU: skinned GLB requires upload_animated and explicit pose sampling")
+    }
+    << 0
+}
+
+pub fn texture_key(asset &gltf.GlbGeometry, index int, srgb bool) string {
+    texture := asset.texture(index) >>>
+    sampler := asset.texture_sampler(index) >>>
+    $space := 0
+    if srgb { space = 1 }
+    << str(texture.image) + "/" + str(sampler.min_filter) + "/" + str(sampler.mag_filter) + "/" + str(sampler.wrap_u) + "/" + str(sampler.wrap_v) + "/" + str(space)
+}
+
+pub fn material_description(asset &gltf.GlbGeometry, index int) gltf.MaterialDescription {
+    if index < 0 { << gltf.default_material() }
+    << asset.material(index) >>>
+}
+
+pub fn needs_uvs(description &gltf.MaterialDescription) bool {
+    << description.base_texture >= 0 || description.metallic_roughness_texture >= 0 ||
+        description.normal_texture >= 0 || description.occlusion_texture >= 0 || description.emission_texture >= 0
+}
+
+fn plan_texture(asset &gltf.GlbGeometry, cache $&map[string]int, index int, srgb bool) int {
+    if index < 0 { << 0 }
+    key := texture_key(asset, index, srgb) >>>
+    if !cache.has(key + "") { cache[key] = -1 }
+    << 0
+}
+
+pub fn material_slots_mode(asset &gltf.GlbGeometry, auto_mikktspace bool) []int {
+    if asset.primitive_count() < 1 { >> errors.new("nexus GPU: GLB has no primitives") }
+    $slots := []int{}
+    // Capability checks precede PNG decoding and every GPU resource allocation.
+    for i in 0:asset.primitive_count() {
+        material_index := asset.primitive_material(i) >>>
+        description := material_description(asset, material_index) >>>
+        if !(asset.has_normals(i) >>>) { >> errors.new("nexus GPU: PBR GLB requires authored normals") }
+        if needs_uvs(&description) && !(asset.has_uvs(i) >>>) {
+            >> errors.new("nexus GPU: PBR GLB maps require TEXCOORD_0")
+        }
+        if description.normal_texture >= 0 && !auto_mikktspace && !(asset.has_tangents(i) >>>) {
+            >> errors.new("nexus GPU: PBR GLB normal map requires authored tangents")
+        }
+        slots.push(material_index + 1)
+    }
+    << slots
+}
+
+pub fn texture_plan(asset &gltf.GlbGeometry) map[string]int {
+    $cache := map[string]int{}
+    for i in 0:asset.material_count() {
+        description := asset.material(i) >>>
+        plan_texture(asset, $&cache, description.base_texture, true) >>>
+        plan_texture(asset, $&cache, description.emission_texture, true) >>>
+        plan_texture(asset, $&cache, description.metallic_roughness_texture, false) >>>
+        plan_texture(asset, $&cache, description.normal_texture, false) >>>
+        plan_texture(asset, $&cache, description.occlusion_texture, false) >>>
+    }
+    << cache
+}
+
+pub fn planned_image(asset &gltf.GlbGeometry, cache &map[string]int, image_index int) bool {
+    for i in 0:asset.texture_count() {
+        texture := asset.texture(i) >>>
+        if texture.image != image_index { -> }
+        for space in [false, true] {
+            key := texture_key(asset, i, space) >>>
+            if cache.has(key) { << true }
+        }
+    }
+    << false
+}
+
+pub fn decode_model_image(asset &gltf.GlbGeometry, index int, raw &[]int, limit int) images.ImageRGBA8 {
+    if (asset.image_mime(index) >>>) == "image/jpeg" { << image_loader.decode_jpeg_bytes(raw, limit) >>> }
+    << image_loader.decode_png_bytes(raw, limit) >>>
+}
+
+pub fn bounded_model_image(asset &gltf.GlbGeometry, image_index int, decoded_pixels int) images.ImageRGBA8 {
+    $limit := 4194304
+    if 8388608 - decoded_pixels < limit { limit = 8388608 - decoded_pixels }
+    if limit < 1 { >> errors.new("nexus GPU: GLB decoded image budget exceeds 8M pixels") }
+    raw := asset.image_bytes(image_index) >>>
+    << decode_model_image(asset, image_index, &raw, limit) >>>
+}
+
+// Offline validation uses the static renderer's material profile and decoders.
+pub fn validate_static_model(asset &gltf.GlbGeometry) []StaticPrimitive3D {
+    check_static_model(asset) >>>
+    slots := material_slots_mode(asset, false) >>>
+    for i in 0:asset.image_count() {
+        uri := asset.image_uri(i) >>>
+        if uri.len > 0 { >> errors.new("nexus GLB: scene import requires embedded images") }
+    }
+    cache := texture_plan(asset) >>>
+    $decoded_pixels := 0
+    for i in 0:asset.image_count() {
+        if !(planned_image(asset, &cache, i) >>>) { -> }
+        image := bounded_model_image(asset, i, decoded_pixels) >>>
+        decoded_pixels += image.width * image.height
+    }
+    $primitives := []StaticPrimitive3D{}
+    for i in 0:slots.len {
+        description := material_description(asset, slots[i] - 1) >>>
+        indices := asset.index_count(i) >>>
+        primitives.push(StaticPrimitive3D{
+            triangles: indices / 3,
+            has_uvs: asset.has_uvs(i) >>>,
+            has_tangents: asset.has_tangents(i) >>>,
+            needs_uvs: needs_uvs(&description),
+            needs_tangents: description.normal_texture >= 0
+        })
+    }
+    << primitives
+}

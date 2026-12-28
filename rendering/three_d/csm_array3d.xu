@@ -1081,6 +1081,10 @@ pub fn (csm &LayeredCsm3D) resolution() int { << csm.resolution }
 pub fn (csm &LayeredCsm3D) is_ready() bool { << csm.ready }
 pub fn (csm &LayeredCsm3D) is_mask_ready() bool { << csm.mask_ready }
 
+fn close_shadow_tex_quiet(t $&gpu.Texture) {
+    t.close() >>> (err) { << }
+}
+
 pub fn (csm $&LayeredCsm3D) resize_mask(device &Device3D, w int, h int) int {
     device.alive() >>>
     if device.active || csm.closed || !csm.owner.matches(device) {
@@ -1100,13 +1104,6 @@ pub fn (csm $&LayeredCsm3D) resize_mask(device &Device3D, w int, h int) int {
     check_rt_vram_budget(device, 0, w * h * 8 * tex_mul - old_b,
         "nexus shadow: LayeredCsm3D mask exceeds 256 MiB RT VRAM budget") >>>
 
-    old_t := $&csm.textures[1]
-    old_t.close() >>>
-    for i in 0:csm.denoise_textures.len {
-        dt := $&csm.denoise_textures[i]
-        dt.close() >>>
-    }
-
     $new_mask := dev.texture_2d(gpu.Texture2DDesc{
         format: layout.RGBA16_FLOAT,
         width: w,
@@ -1115,12 +1112,35 @@ pub fn (csm $&LayeredCsm3D) resize_mask(device &Device3D, w int, h int) int {
         usage: gpu.TEXTURE_COMPUTE_STORAGE_WRITE | gpu.TEXTURE_SAMPLED
     }) >>>
     $new_b := new_mask.size_bytes()
-    csm.textures[1] = new_mask
     if has_den {
-        new_den := allocate_shadow_denoise_textures(dev, w, h) >>>
+        new_den := allocate_shadow_denoise_textures(dev, w, h) >>> (err) {
+            close_shadow_tex_quiet($&new_mask)
+            >> err
+        }
         new_b += sum_texture_bytes(&new_den)
+        old_t := $&csm.textures[1]
+        old_t.close() >>>
+        for i in 0:csm.denoise_textures.len {
+            dt := $&csm.denoise_textures[i]
+            dt.close() >>>
+        }
+        csm.textures[1] = new_mask
         csm.denoise_textures = new_den
+        if csm.rt_budget.len > 0 {
+            rt_budget_add(csm.rt_budget[0], new_b - old_b, 0)
+        }
+        csm.rt_alloc_bytes += (new_b - old_b)
+        csm.mask_width = w
+        csm.mask_height = h
+        csm.history_idx = 0
+        csm.frame_index = 0
+        csm.history_valid = false
+        csm.mask_ready = false
+        << 0
     }
+    old_t := $&csm.textures[1]
+    old_t.close() >>>
+    csm.textures[1] = new_mask
     if csm.rt_budget.len > 0 {
         rt_budget_add(csm.rt_budget[0], new_b - old_b, 0)
     }
@@ -1729,13 +1749,6 @@ pub fn (hws $&HardwareDepthShadow3D) resize_mask(device &Device3D, w int, h int)
     check_rt_vram_budget(device, 0, w * h * 8 * tex_mul - old_b,
         "nexus shadow: HardwareDepthShadow3D mask exceeds 256 MiB RT VRAM budget") >>>
 
-    old_t := $&hws.textures[1]
-    old_t.close() >>>
-    for i in 0:hws.denoise_textures.len {
-        dt := $&hws.denoise_textures[i]
-        dt.close() >>>
-    }
-
     $new_mask := dev.texture_2d(gpu.Texture2DDesc{
         format: layout.RGBA16_FLOAT,
         width: w,
@@ -1744,12 +1757,35 @@ pub fn (hws $&HardwareDepthShadow3D) resize_mask(device &Device3D, w int, h int)
         usage: gpu.TEXTURE_COMPUTE_STORAGE_WRITE | gpu.TEXTURE_SAMPLED
     }) >>>
     $new_b := new_mask.size_bytes()
-    hws.textures[1] = new_mask
     if has_den {
-        new_den := allocate_shadow_denoise_textures(dev, w, h) >>>
+        new_den := allocate_shadow_denoise_textures(dev, w, h) >>> (err) {
+            close_shadow_tex_quiet($&new_mask)
+            >> err
+        }
         new_b += sum_texture_bytes(&new_den)
+        old_t := $&hws.textures[1]
+        old_t.close() >>>
+        for i in 0:hws.denoise_textures.len {
+            dt := $&hws.denoise_textures[i]
+            dt.close() >>>
+        }
+        hws.textures[1] = new_mask
         hws.denoise_textures = new_den
+        if hws.rt_budget.len > 0 {
+            rt_budget_add(hws.rt_budget[0], new_b - old_b, 0)
+        }
+        hws.rt_alloc_bytes += (new_b - old_b)
+        hws.mask_width = w
+        hws.mask_height = h
+        hws.history_idx = 0
+        hws.frame_index = 0
+        hws.history_valid = false
+        hws.mask_ready = false
+        << 0
     }
+    old_t := $&hws.textures[1]
+    old_t.close() >>>
+    hws.textures[1] = new_mask
     if hws.rt_budget.len > 0 {
         rt_budget_add(hws.rt_budget[0], new_b - old_b, 0)
     }

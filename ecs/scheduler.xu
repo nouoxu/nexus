@@ -450,27 +450,22 @@ fn run_chunk_stage_packed(
     << 0
 }
 
-fn run_chunk_stage_systems_counted(
+fn run_chunk_stage_unpacked(
     chunk_mask int,
     count int,
-    st &ScheduleStage,
+    kinds &[]int,
+    req_masks &[]int,
     chk &EcsChunk,
     dt f64,
     lx f64,
     ly f64,
     lz f64
 ) int {
-    if st.sys_count <= 8 {
-        << run_chunk_stage_packed(
-            chunk_mask, count, st.sys_count, st.packed_kinds, st.packed_reqs,
-            st.bounds_pos, st.audio_pos, chk, dt, lx, ly, lz
-        )
-    }
     if count <= 0 { << 0 }
     $did_any := false
-    for i in 0:st.kinds.len {
-        if (chunk_mask & st.req_masks[i]) != st.req_masks[i] { -> }
-        k := st.kinds[i]
+    for i in 0:kinds.len {
+        if (chunk_mask & req_masks[i]) != req_masks[i] { -> }
+        k := kinds[i]
         if k == SYS_INTEGRATE_VELOCITY {
             $tc := <-chk.transforms
             vc := <-chk.velocities
@@ -520,11 +515,32 @@ fn run_chunk_stage_systems_counted(
     << 0
 }
 
+fn run_chunk_stage_systems_counted(
+    chunk_mask int,
+    count int,
+    st &ScheduleStage,
+    chk &EcsChunk,
+    dt f64,
+    lx f64,
+    ly f64,
+    lz f64
+) int {
+    if st.sys_count <= 8 {
+        << run_chunk_stage_packed(
+            chunk_mask, count, st.sys_count, st.packed_kinds, st.packed_reqs,
+            st.bounds_pos, st.audio_pos, chk, dt, lx, ly, lz
+        )
+    }
+    << run_chunk_stage_unpacked(chunk_mask, count, &st.kinds, &st.req_masks, chk, dt, lx, ly, lz)
+}
+
 struct WorkerJob {
     quit bool
     sys_count int
     packed_kinds int
     packed_reqs int
+    kinds []int
+    req_masks []int
     bounds_pos int
     audio_pos int
     num_chunks int
@@ -570,6 +586,8 @@ fn empty_worker_job(cap_hint int) WorkerJob {
         sys_count: 0,
         packed_kinds: 0,
         packed_reqs: 0,
+        kinds: []int{},
+        req_masks: []int{},
         bounds_pos: -1,
         audio_pos: -1,
         num_chunks: 0,
@@ -591,14 +609,25 @@ fn persistent_worker_loop(jobs chan WorkerJob, done chan int, recycle chan Worke
             <<
         }
         $n := 0
-        for i in 0:job.num_chunks {
-            chk := &job.chunks[i]
-            n += run_chunk_stage_packed(
-                job.chunk_masks[i], job.chunk_counts[i],
-                job.sys_count, job.packed_kinds, job.packed_reqs,
-                job.bounds_pos, job.audio_pos,
-                chk, job.dt, job.lx, job.ly, job.lz
-            )
+        if job.sys_count <= 8 {
+            for i in 0:job.num_chunks {
+                chk := &job.chunks[i]
+                n += run_chunk_stage_packed(
+                    job.chunk_masks[i], job.chunk_counts[i],
+                    job.sys_count, job.packed_kinds, job.packed_reqs,
+                    job.bounds_pos, job.audio_pos,
+                    chk, job.dt, job.lx, job.ly, job.lz
+                )
+            }
+        } else {
+            for i in 0:job.num_chunks {
+                chk := &job.chunks[i]
+                n += run_chunk_stage_unpacked(
+                    job.chunk_masks[i], job.chunk_counts[i],
+                    &job.kinds, &job.req_masks,
+                    chk, job.dt, job.lx, job.ly, job.lz
+                )
+            }
         }
         recycle <- job
         done <- n
@@ -780,6 +809,14 @@ fn fill_worker_job_shard(
     job.sys_count = st.sys_count
     job.packed_kinds = st.packed_kinds
     job.packed_reqs = st.packed_reqs
+    if st.sys_count > 8 {
+        if job.kinds.len != st.kinds.len { job.kinds.resize_zero(st.kinds.len) }
+        if job.req_masks.len != st.req_masks.len { job.req_masks.resize_zero(st.req_masks.len) }
+        for si in 0:st.kinds.len {
+            job.kinds[si] = st.kinds[si]
+            job.req_masks[si] = st.req_masks[si]
+        }
+    }
     job.bounds_pos = st.bounds_pos
     job.audio_pos = st.audio_pos
     job.num_chunks = span
@@ -866,14 +903,25 @@ pub fn execute_with_pool(
 
 fn ad_hoc_worker(job WorkerJob, done chan int) {
     $n := 0
-    for i in 0:job.num_chunks {
-        chk := &job.chunks[i]
-        n += run_chunk_stage_packed(
-            job.chunk_masks[i], job.chunk_counts[i],
-            job.sys_count, job.packed_kinds, job.packed_reqs,
-            job.bounds_pos, job.audio_pos,
-            chk, job.dt, job.lx, job.ly, job.lz
-        )
+    if job.sys_count <= 8 {
+        for i in 0:job.num_chunks {
+            chk := &job.chunks[i]
+            n += run_chunk_stage_packed(
+                job.chunk_masks[i], job.chunk_counts[i],
+                job.sys_count, job.packed_kinds, job.packed_reqs,
+                job.bounds_pos, job.audio_pos,
+                chk, job.dt, job.lx, job.ly, job.lz
+            )
+        }
+    } else {
+        for i in 0:job.num_chunks {
+            chk := &job.chunks[i]
+            n += run_chunk_stage_unpacked(
+                job.chunk_masks[i], job.chunk_counts[i],
+                &job.kinds, &job.req_masks,
+                chk, job.dt, job.lx, job.ly, job.lz
+            )
+        }
     }
     done <- n
 }
