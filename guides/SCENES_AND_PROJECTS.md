@@ -235,7 +235,7 @@ Consumer `xu.xun`:
 ```yaml
 module: example/my_game
 version: !ver 0.1.0
-xu: !ver 0.21.1
+xu: !ver 0.21.2
 require:
   "github.com/xulang-org/nexus": file:/path/to/nexus
 ```
