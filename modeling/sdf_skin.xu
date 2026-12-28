@@ -1,0 +1,553 @@
+@"github.com/xulang-org/nexus/modeling"
+
+fm #"github.com/xulang-org/nexus/foundation/math"
+meshes #"github.com/xulang-org/nexus/resources/mesh"
+#errors
+#math
+
+fn sdf_clamp(x f64, lo f64, hi f64) f64 {
+    if x < lo { << lo }
+    if x > hi { << hi }
+    << x
+}
+
+fn sdf_clamp01(x f64) f64 {
+    if x < 0.0 { << 0.0 }
+    if x > 1.0 { << 1.0 }
+    << x
+}
+
+fn sdf_mix(a f64, b f64, t f64) f64 {
+    << a + (b - a) * t
+}
+
+fn sdf_pack_gray_rgba(v f64) int {
+    c := int(math.round(sdf_clamp01(v) * 255.0))
+    << (c << 24) | (c << 16) | (c << 8) | 255
+}
+
+// === SDF Primitives & Smooth Booleans ===
+
+pub fn sdf_sphere(p fm.Vec3, c fm.Vec3, r f64) f64 {
+    d := p.sub(c)
+    << math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z) - r
+}
+
+pub fn sdf_ellipsoid(p fm.Vec3, c fm.Vec3, rad fm.Vec3) f64 {
+    q := p.sub(c)
+    rx := math.max(rad.x, 1e-5)
+    ry := math.max(rad.y, 1e-5)
+    rz := math.max(rad.z, 1e-5)
+    qx := q.x / rx
+    qy := q.y / ry
+    qz := q.z / rz
+    k0 := math.sqrt(qx * qx + qy * qy + qz * qz)
+    if k0 < 1e-6 {
+        << -math.min(rx, math.min(ry, rz))
+    }
+    kx := q.x / (rx * rx)
+    ky := q.y / (ry * ry)
+    kz := q.z / (rz * rz)
+    k1 := math.sqrt(kx * kx + ky * ky + kz * kz)
+    << k0 * (k0 - 1.0) / math.max(k1, 1e-6)
+}
+
+pub fn sdf_capsule(p fm.Vec3, a fm.Vec3, b fm.Vec3, r f64) f64 {
+    pa := p.sub(a)
+    ba := b.sub(a)
+    denom := math.max(ba.dot(ba), 1e-8)
+    h := sdf_clamp01(pa.dot(ba) / denom)
+    d := pa.sub(ba.scaled(h))
+    << math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z) - r
+}
+
+pub fn sdf_round_box(p fm.Vec3, c fm.Vec3, half_ext fm.Vec3, r f64) f64 {
+    dx := math.abs(p.x - c.x) - half_ext.x + r
+    dy := math.abs(p.y - c.y) - half_ext.y + r
+    dz := math.abs(p.z - c.z) - half_ext.z + r
+    ox := math.max(dx, 0.0)
+    oy := math.max(dy, 0.0)
+    oz := math.max(dz, 0.0)
+    outside := math.sqrt(ox * ox + oy * oy + oz * oz)
+    inside := math.min(math.max(dx, math.max(dy, dz)), 0.0)
+    << outside + inside - r
+}
+
+pub fn sdf_smin_poly(a f64, b f64, k f64) f64 {
+    kk := math.max(k, 1e-6)
+    h := sdf_clamp01(0.5 + 0.5 * (b - a) / kk)
+    << sdf_mix(b, a, h) - kk * h * (1.0 - h)
+}
+
+pub fn sdf_smax_poly(a f64, b f64, k f64) f64 {
+    << -sdf_smin_poly(-a, -b, k)
+}
+
+// === 3D Scalar SDF Grid ===
+
+pub struct SdfGrid3D {
+    pub nx int
+    pub ny int
+    pub nz int
+    pub bmin fm.Vec3
+    pub bmax fm.Vec3
+    pub step fm.Vec3
+    pub values []f64
+}
+
+pub fn new_sdf_grid(bmin fm.Vec3, bmax fm.Vec3, nx int, ny int, nz int) SdfGrid3D {
+    if nx < 4 || nx > 128 || ny < 4 || ny > 128 || nz < 4 || nz > 128 {
+        >> errors.new("nexus modeling: SDF grid resolution must be in 4..128 per axis")
+    }
+    ext := bmax.sub(bmin)
+    if ext.x <= 1e-5 || ext.y <= 1e-5 || ext.z <= 1e-5 {
+        >> errors.new("nexus modeling: SDF grid bounds must have positive extent")
+    }
+    step := fm.vec3(ext.x / f64(nx), ext.y / f64(ny), ext.z / f64(nz))
+    total := (nx + 1) * (ny + 1) * (nz + 1)
+    $vals := []f64{}
+    vals.reserve(total)
+    for _ in 0:total {
+        vals.push(1.0)
+    }
+    << SdfGrid3D{
+        nx: nx,
+        ny: ny,
+        nz: nz,
+        bmin: bmin,
+        bmax: bmax,
+        step: step,
+        values: vals
+    }
+}
+
+pub fn (g &SdfGrid3D) index(ix int, iy int, iz int) int {
+    << (iz * (g.ny + 1) + iy) * (g.nx + 1) + ix
+}
+
+pub fn (g &SdfGrid3D) point(ix int, iy int, iz int) fm.Vec3 {
+    << fm.vec3(
+        g.bmin.x + f64(ix) * g.step.x,
+        g.bmin.y + f64(iy) * g.step.y,
+        g.bmin.z + f64(iz) * g.step.z
+    )
+}
+
+pub fn (g &SdfGrid3D) sample_trilinear(p fm.Vec3) f64 {
+    fx := sdf_clamp((p.x - g.bmin.x) / g.step.x, 0.0, f64(g.nx))
+    fy := sdf_clamp((p.y - g.bmin.y) / g.step.y, 0.0, f64(g.ny))
+    fz := sdf_clamp((p.z - g.bmin.z) / g.step.z, 0.0, f64(g.nz))
+    $x0 := int(math.floor(fx))
+    $y0 := int(math.floor(fy))
+    $z0 := int(math.floor(fz))
+    if x0 >= g.nx { x0 = g.nx - 1 }
+    if y0 >= g.ny { y0 = g.ny - 1 }
+    if z0 >= g.nz { z0 = g.nz - 1 }
+    tx := fx - f64(x0)
+    ty := fy - f64(y0)
+    tz := fz - f64(z0)
+    x1 := x0 + 1
+    y1 := y0 + 1
+    z1 := z0 + 1
+
+    c000 := g.values[g.index(x0, y0, z0)]
+    c100 := g.values[g.index(x1, y0, z0)]
+    c010 := g.values[g.index(x0, y1, z0)]
+    c110 := g.values[g.index(x1, y1, z0)]
+    c001 := g.values[g.index(x0, y0, z1)]
+    c101 := g.values[g.index(x1, y0, z1)]
+    c011 := g.values[g.index(x0, y1, z1)]
+    c111 := g.values[g.index(x1, y1, z1)]
+
+    x00 := sdf_mix(c000, c100, tx)
+    x10 := sdf_mix(c010, c110, tx)
+    x01 := sdf_mix(c001, c101, tx)
+    x11 := sdf_mix(c011, c111, tx)
+    y0v := sdf_mix(x00, x10, ty)
+    y1v := sdf_mix(x01, x11, ty)
+    << sdf_mix(y0v, y1v, tz)
+}
+
+pub fn (g &SdfGrid3D) grad_trilinear(p fm.Vec3) fm.Vec3 {
+    e := 0.35 * math.min(g.step.x, math.min(g.step.y, g.step.z))
+    dx := g.sample_trilinear(fm.vec3(p.x + e, p.y, p.z)) - g.sample_trilinear(fm.vec3(p.x - e, p.y, p.z))
+    dy := g.sample_trilinear(fm.vec3(p.x, p.y + e, p.z)) - g.sample_trilinear(fm.vec3(p.x, p.y - e, p.z))
+    dz := g.sample_trilinear(fm.vec3(p.x, p.y, p.z + e)) - g.sample_trilinear(fm.vec3(p.x, p.y, p.z - e))
+    n := fm.vec3(dx, dy, dz)
+    if n.length_sq() < 1e-12 {
+        << fm.vec3(0.0, 1.0, 0.0)
+    }
+    << n.normalized_or_zero()
+}
+
+pub fn (g &SdfGrid3D) ambient_occlusion(p fm.Vec3, n fm.Vec3, max_dist f64) f64 {
+    if max_dist <= 1e-5 { << 1.0 }
+    fracs := [0.16, 0.32, 0.52, 0.74, 1.0]
+    ws := [0.34, 0.24, 0.18, 0.14, 0.10]
+    $occ := 0.0
+    for i in 0:5 {
+        dd := max_dist * fracs[i]
+        sd := g.sample_trilinear(p.add(n.scaled(dd)))
+        occ += sdf_clamp01((dd - sd) / dd) * ws[i]
+    }
+    hemi := 0.90 + 0.10 * (n.y * 0.5 + 0.5)
+    << sdf_clamp((1.0 - 0.50 * occ) * hemi, 0.52, 1.0)
+}
+
+// === Constrained Elastic Surface Nets Isosurface Extractor (Frisken/Gibson 1998) ===
+
+fn sn_cell_idx(cx int, cy int, cz int, nx int, ny int) int {
+    << (cz * ny + cy) * nx + cx
+}
+
+fn sn_add_edge_adj(adj_sum $&[]fm.Vec3, adj_cnt $&[]int, a int, b int, pos &[]fm.Vec3) {
+    if a < 0 || b < 0 || a == b { << }
+    adj_sum[a] = adj_sum[a].add(pos[b])
+    adj_cnt[a] += 1
+    adj_sum[b] = adj_sum[b].add(pos[a])
+    adj_cnt[b] += 1
+}
+
+fn sn_emit_quad(dst $&meshes.MeshData3D, v0 int, v1 int, v2 int, v3 int, pos &[]fm.Vec3, nrm &[]fm.Vec3) int {
+    if v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0 { << 0 }
+    e1 := pos[v1].sub(pos[v0])
+    e2 := pos[v2].sub(pos[v0])
+    face_n := e1.cross(e2)
+    if face_n.dot(nrm[v0]) >= 0.0 {
+        dst.triangle(v0, v1, v2) >>>
+        dst.triangle(v0, v2, v3) >>>
+    } else {
+        dst.triangle(v0, v2, v1) >>>
+        dst.triangle(v0, v3, v2) >>>
+    }
+    << 0
+}
+
+pub fn surface_nets_isosurface(g &SdfGrid3D, relax_iters int, project_steps int, ao_dist f64) meshes.MeshData3D {
+    nx := g.nx
+    ny := g.ny
+    nz := g.nz
+    ncells := nx * ny * nz
+    $cell_vid := []int{}
+    cell_vid.reserve(ncells)
+    for _ in 0:ncells {
+        cell_vid.push(-1)
+    }
+
+    $pos := []fm.Vec3{}
+    $c_origin := []fm.Vec3{}
+    // 12 edges of a unit cube indexed by corner pairs (0..7: ix + 2*iy + 4*iz)
+    e0 := [0, 2, 4, 6, 0, 1, 4, 5, 0, 1, 2, 3]
+    e1 := [1, 3, 5, 7, 2, 3, 6, 7, 4, 5, 6, 7]
+    cx_off := [0, 1, 0, 1, 0, 1, 0, 1]
+    cy_off := [0, 0, 1, 1, 0, 0, 1, 1]
+    cz_off := [0, 0, 0, 0, 1, 1, 1, 1]
+
+    $cv := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    $cp := [
+        fm.vec3(0.0, 0.0, 0.0), fm.vec3(0.0, 0.0, 0.0),
+        fm.vec3(0.0, 0.0, 0.0), fm.vec3(0.0, 0.0, 0.0),
+        fm.vec3(0.0, 0.0, 0.0), fm.vec3(0.0, 0.0, 0.0),
+        fm.vec3(0.0, 0.0, 0.0), fm.vec3(0.0, 0.0, 0.0)
+    ]
+
+    for cz in 0:nz {
+        for cy in 0:ny {
+            for cx in 0:nx {
+                $inside_cnt := 0
+                for ci in 0:8 {
+                    d := g.values[g.index(cx + cx_off[ci], cy + cy_off[ci], cz + cz_off[ci])]
+                    cv[ci] = d
+                    if d < 0.0 { inside_cnt += 1 }
+                }
+                if inside_cnt == 0 || inside_cnt == 8 { -> }
+                for ci in 0:8 {
+                    cp[ci] = g.point(cx + cx_off[ci], cy + cy_off[ci], cz + cz_off[ci])
+                }
+                $acc := fm.vec3(0.0, 0.0, 0.0)
+                $ecnt := 0
+                for ei in 0:12 {
+                    a := e0[ei]
+                    b := e1[ei]
+                    da := cv[a]
+                    db := cv[b]
+                    if (da < 0.0) != (db < 0.0) {
+                        denom := da - db
+                        $t := 0.5
+                        if math.abs(denom) > 1e-9 {
+                            t = sdf_clamp01(da / denom)
+                        }
+                        pa := cp[a]
+                        pb := cp[b]
+                        acc = acc.add(fm.vec3(
+                            sdf_mix(pa.x, pb.x, t),
+                            sdf_mix(pa.y, pb.y, t),
+                            sdf_mix(pa.z, pb.z, t)
+                        ))
+                        ecnt += 1
+                    }
+                }
+                if ecnt == 0 { -> }
+                vid := pos.len
+                pos.push(acc.scaled(1.0 / f64(ecnt)))
+                c_origin.push(g.point(cx, cy, cz).add(g.step.scaled(0.5)))
+                cell_vid[sn_cell_idx(cx, cy, cz, nx, ny)] = vid
+            }
+        }
+    }
+
+    vc := pos.len
+    if vc == 0 {
+        << meshes.new_mesh_data_3d()
+    }
+
+    // Collect sign-changing interior grid-edge quads once
+    $q0 := []int{}
+    $q1 := []int{}
+    $q2 := []int{}
+    $q3 := []int{}
+
+    // X-directed edges
+    for iz in 1:nz {
+        for iy in 1:ny {
+            for ix in 0:nx {
+                s0 := g.values[g.index(ix, iy, iz)] < 0.0
+                s1 := g.values[g.index(ix + 1, iy, iz)] < 0.0
+                if s0 != s1 {
+                    v0 := cell_vid[sn_cell_idx(ix, iy - 1, iz - 1, nx, ny)]
+                    v1 := cell_vid[sn_cell_idx(ix, iy, iz - 1, nx, ny)]
+                    v2 := cell_vid[sn_cell_idx(ix, iy, iz, nx, ny)]
+                    v3 := cell_vid[sn_cell_idx(ix, iy - 1, iz, nx, ny)]
+                    if v0 >= 0 && v1 >= 0 && v2 >= 0 && v3 >= 0 {
+                        q0.push(v0)
+                        q1.push(v1)
+                        q2.push(v2)
+                        q3.push(v3)
+                    }
+                }
+            }
+        }
+    }
+    // Y-directed edges
+    for iz in 1:nz {
+        for iy in 0:ny {
+            for ix in 1:nx {
+                s0 := g.values[g.index(ix, iy, iz)] < 0.0
+                s1 := g.values[g.index(ix, iy + 1, iz)] < 0.0
+                if s0 != s1 {
+                    v0 := cell_vid[sn_cell_idx(ix - 1, iy, iz - 1, nx, ny)]
+                    v1 := cell_vid[sn_cell_idx(ix, iy, iz - 1, nx, ny)]
+                    v2 := cell_vid[sn_cell_idx(ix, iy, iz, nx, ny)]
+                    v3 := cell_vid[sn_cell_idx(ix - 1, iy, iz, nx, ny)]
+                    if v0 >= 0 && v1 >= 0 && v2 >= 0 && v3 >= 0 {
+                        q0.push(v0)
+                        q1.push(v1)
+                        q2.push(v2)
+                        q3.push(v3)
+                    }
+                }
+            }
+        }
+    }
+    // Z-directed edges
+    for iz in 0:nz {
+        for iy in 1:ny {
+            for ix in 1:nx {
+                s0 := g.values[g.index(ix, iy, iz)] < 0.0
+                s1 := g.values[g.index(ix, iy, iz + 1)] < 0.0
+                if s0 != s1 {
+                    v0 := cell_vid[sn_cell_idx(ix - 1, iy - 1, iz, nx, ny)]
+                    v1 := cell_vid[sn_cell_idx(ix, iy - 1, iz, nx, ny)]
+                    v2 := cell_vid[sn_cell_idx(ix, iy, iz, nx, ny)]
+                    v3 := cell_vid[sn_cell_idx(ix - 1, iy, iz, nx, ny)]
+                    if v0 >= 0 && v1 >= 0 && v2 >= 0 && v3 >= 0 {
+                        q0.push(v0)
+                        q1.push(v1)
+                        q2.push(v2)
+                        q3.push(v3)
+                    }
+                }
+            }
+        }
+    }
+
+    // Constrained elastic relaxation + damped Newton projection onto SDF = 0
+    max_ox := g.step.x * 1.15
+    max_oy := g.step.y * 1.15
+    max_oz := g.step.z * 1.15
+    $adj_sum := []fm.Vec3{}
+    $adj_cnt := []int{}
+    adj_sum.reserve(vc)
+    adj_cnt.reserve(vc)
+    for _ in 0:vc {
+        adj_sum.push(fm.vec3(0.0, 0.0, 0.0))
+        adj_cnt.push(0)
+    }
+
+    for _it in 0:relax_iters {
+        for vi in 0:vc {
+            adj_sum[vi] = fm.vec3(0.0, 0.0, 0.0)
+            adj_cnt[vi] = 0
+        }
+        for qi in 0:q0.len {
+            a := q0[qi]
+            b := q1[qi]
+            c := q2[qi]
+            d := q3[qi]
+            sn_add_edge_adj($&adj_sum, $&adj_cnt, a, b, &pos)
+            sn_add_edge_adj($&adj_sum, $&adj_cnt, b, c, &pos)
+            sn_add_edge_adj($&adj_sum, $&adj_cnt, c, d, &pos)
+            sn_add_edge_adj($&adj_sum, $&adj_cnt, d, a, &pos)
+        }
+        for vi in 0:vc {
+            if adj_cnt[vi] > 0 {
+                avg := adj_sum[vi].scaled(1.0 / f64(adj_cnt[vi]))
+                p_cur := pos[vi]
+                p_nxt := fm.vec3(
+                    sdf_mix(p_cur.x, avg.x, 0.45),
+                    sdf_mix(p_cur.y, avg.y, 0.45),
+                    sdf_mix(p_cur.z, avg.z, 0.45)
+                )
+                orig := c_origin[vi]
+                pos[vi] = fm.vec3(
+                    sdf_clamp(p_nxt.x, orig.x - max_ox, orig.x + max_ox),
+                    sdf_clamp(p_nxt.y, orig.y - max_oy, orig.y + max_oy),
+                    sdf_clamp(p_nxt.z, orig.z - max_oz, orig.z + max_oz)
+                )
+            }
+        }
+        for _ps in 0:project_steps {
+            for vi in 0:vc {
+                p := pos[vi]
+                d := g.sample_trilinear(p)
+                n := g.grad_trilinear(p)
+                p_nxt := p.sub(n.scaled(d * 0.82))
+                orig := c_origin[vi]
+                pos[vi] = fm.vec3(
+                    sdf_clamp(p_nxt.x, orig.x - max_ox, orig.x + max_ox),
+                    sdf_clamp(p_nxt.y, orig.y - max_oy, orig.y + max_oy),
+                    sdf_clamp(p_nxt.z, orig.z - max_oz, orig.z + max_oz)
+                )
+            }
+        }
+    }
+
+    // Extra projection if relax_iters == 0
+    if relax_iters <= 0 && project_steps > 0 {
+        for _ps in 0:project_steps {
+            for vi in 0:vc {
+                p := pos[vi]
+                d := g.sample_trilinear(p)
+                n := g.grad_trilinear(p)
+                pos[vi] = p.sub(n.scaled(d * 0.82))
+            }
+        }
+    }
+
+    $m := meshes.new_mesh_data_3d()
+    $nrm := []fm.Vec3{}
+    nrm.reserve(vc)
+    for vi in 0:vc {
+        p := pos[vi]
+        n := g.grad_trilinear(p)
+        nrm.push(n)
+        ao := g.ambient_occlusion(p, n, ao_dist)
+        m.vertex_lit(p, sdf_pack_gray_rgba(ao), n) >>>
+    }
+    for qi in 0:q0.len {
+        sn_emit_quad($&m, q0[qi], q1[qi], q2[qi], q3[qi], &pos, &nrm) >>>
+    }
+    << m
+}
+
+// === 4-Bone Capsule Distance Auto-Skinner ===
+
+pub struct SdfBoneCapsule {
+    pub joint_id int
+    pub a fm.Vec3
+    pub b fm.Vec3
+    pub radius f64
+    pub falloff f64
+}
+
+pub struct SkinnedSdfMesh {
+    pub mesh meshes.MeshData3D
+    pub joints4 []int
+    pub weights4 []f64
+}
+
+fn point_segment_dist(p fm.Vec3, a fm.Vec3, b fm.Vec3) f64 {
+    pa := p.sub(a)
+    ba := b.sub(a)
+    denom := ba.dot(ba)
+    $h := 0.0
+    if denom > 1e-10 {
+        h = sdf_clamp01(pa.dot(ba) / denom)
+    }
+    d := pa.sub(ba.scaled(h))
+    << math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z)
+}
+
+pub fn skin_mesh_by_capsules(mesh &meshes.MeshData3D, bones &[]SdfBoneCapsule) SkinnedSdfMesh {
+    vc := mesh.vertices.len
+    $j4 := []int{}
+    $w4 := []f64{}
+    j4.reserve(vc * 4)
+    w4.reserve(vc * 4)
+
+    for vi in 0:vc {
+        p := mesh.vertices[vi].position
+        $top_j := [0, 0, 0, 0]
+        $top_w := [0.0, 0.0, 0.0, 0.0]
+        for bi in 0:bones.len {
+            bone := &bones[bi]
+            d_seg := point_segment_dist(p, bone.a, bone.b)
+            fall := math.max(bone.falloff, 0.01)
+            eff := math.max(0.0, d_seg - bone.radius) / fall
+            w := math.exp(-math.pow_f64(eff, 1.85)) / (1.0 + eff * eff * 0.35)
+            // Insert into sorted top-4 descending slots
+            if w > top_w[3] {
+                $slot := 3
+                while slot > 0 && w > top_w[slot - 1] {
+                    top_w[slot] = top_w[slot - 1]
+                    top_j[slot] = top_j[slot - 1]
+                    slot -= 1
+                }
+                top_w[slot] = w
+                top_j[slot] = bone.joint_id
+            }
+        }
+        sum := top_w[0] + top_w[1] + top_w[2] + top_w[3]
+        if sum > 1e-9 {
+            inv := 1.0 / sum
+            for k in 0:4 {
+                j4.push(top_j[k])
+                w4.push(top_w[k] * inv)
+            }
+        } else {
+            j4.push(0)
+            j4.push(0)
+            j4.push(0)
+            j4.push(0)
+            w4.push(1.0)
+            w4.push(0.0)
+            w4.push(0.0)
+            w4.push(0.0)
+        }
+    }
+
+    $copied := meshes.new_mesh_data_3d()
+    copied.vertices.reserve(mesh.vertices.len)
+    for vi in 0:mesh.vertices.len {
+        copied.vertices.push(mesh.vertices[vi])
+    }
+    copied.indices.reserve(mesh.indices.len)
+    for ii in 0:mesh.indices.len {
+        copied.indices.push(mesh.indices[ii])
+    }
+    << SkinnedSdfMesh{
+        mesh: copied,
+        joints4: j4,
+        weights4: w4
+    }
+}

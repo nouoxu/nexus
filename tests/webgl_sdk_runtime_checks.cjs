@@ -6,13 +6,13 @@ const audioMod = require("../platform/webgl/audio.js");
 const hostMod = require("../platform/webgl/minigame_host.js");
 const wasmMod = require("../platform/webgl/wasm.js");
 
-function makeNx3dPacket({ withMesh = true, meshId = 0, vfmt = 0, opaqueCount = 1, transCount = 1, custom = [0.5] } = {}) {
+function makeNx3dPacket({ withMesh = true, meshId = 0, vfmt = 0, boneCount = 0, opaqueCount = 1, transCount = 1, custom = [0.5] } = {}) {
     const headerBytes = r3d.NX3D_BASE_HEADER_BYTES + custom.length * 4;
     const meshParts = [];
     if (withMesh) {
         const vc = 3;
         const ic = 3;
-        const stride = vfmt === 1 ? 20 : 16;
+        const stride = vfmt === 2 ? 24 : (vfmt === 1 ? 20 : 16);
         const mb = new Uint8Array(20 + vc * stride + ic * 2 + 2);
         const mv = new DataView(mb.buffer);
         mv.setUint32(0, meshId, true);
@@ -27,13 +27,14 @@ function makeNx3dPacket({ withMesh = true, meshId = 0, vfmt = 0, opaqueCount = 1
         meshParts.push(mb);
     }
     const meshBytesTotal = withMesh ? 4 + meshParts.reduce((s, b) => s + b.byteLength, 0) : 0;
-    const total = headerBytes + meshBytesTotal + (opaqueCount + transCount) * r3d.NX3D_INSTANCE_BYTES;
+    const boneBytesTotal = boneCount > 0 ? 4 + boneCount * 48 : 0;
+    const total = headerBytes + meshBytesTotal + boneBytesTotal + (opaqueCount + transCount) * r3d.NX3D_INSTANCE_BYTES;
     const out = new Uint8Array(total);
     const dv = new DataView(out.buffer);
     dv.setUint32(0, r3d.NX3D_MAGIC, true);
     dv.setUint16(4, 1, true);
     dv.setUint16(6, headerBytes, true);
-    dv.setUint32(8, (withMesh ? 1 : 0) | 2 | 4 | 8, true);
+    dv.setUint32(8, (withMesh ? 1 : 0) | 2 | 4 | 8 | (boneCount > 0 ? 16 : 0), true);
     dv.setUint32(12, opaqueCount, true);
     dv.setUint32(16, transCount, true);
     dv.setFloat32(20, 1.0, true);
@@ -56,6 +57,16 @@ function makeNx3dPacket({ withMesh = true, meshId = 0, vfmt = 0, opaqueCount = 1
             out.set(mp, off);
             off += mp.byteLength;
         }
+    }
+    if (boneCount > 0) {
+        dv.setUint32(off, boneCount, true);
+        off += 4;
+        for (let bi = 0; bi < boneCount; bi += 1) {
+            dv.setFloat32(off + bi * 48 + 0, 1.0, true);
+            dv.setFloat32(off + bi * 48 + 20, 1.0, true);
+            dv.setFloat32(off + bi * 48 + 40, 1.0, true);
+        }
+        off += boneCount * 48;
     }
     for (let i = 0; i < opaqueCount + transCount; i += 1) {
         dv.setUint32(off, (meshId & 0xfff) | ((i >= opaqueCount ? 4 : 0) << 12), true);
@@ -412,6 +423,12 @@ async function main() {
     assert.ok(gold[0] > gold[1] && gold[1] > gold[2], "gold metal retains R>G>B ordering");
     const em = r3.evaluateDefaultMaterialSample({ color: [0.2, 0.9, 1.0], matKind: 3, param: 1.5 });
     assert.ok(em[2] > gold[2] && em[1] > 0.7, "emissive output dominates specular dielectric");
+    const velvet = r3.evaluateDefaultMaterialSample({ color: [0.85, 0.55, 0.22], matKind: 6, param: 0.0, ndl: 0.7, ndv: 0.3, ndh: 0.5 });
+    assert.ok(velvet[0] > 0.5 && velvet[0] > velvet[2], "charlie velvet sheen preserves warm tint");
+    const skinnedPkt = r3.parseNx3dFrame(makeNx3dPacket({ withMesh: true, vfmt: 2, boneCount: 6, opaqueCount: 1, transCount: 0 }));
+    assert.equal(skinnedPkt.meshes[0].vfmt, 2);
+    assert.equal(skinnedPkt.boneCount, 6);
+    assert.equal(skinnedPkt.bones.length, 72);
     testAudioBank();
     await testMinigameHostRecommendBoundary();
     await testWasmRaisedStateBudget();

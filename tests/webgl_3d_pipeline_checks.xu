@@ -3,6 +3,7 @@
 fm #"github.com/xulang-org/nexus/foundation/math"
 cam #"github.com/xulang-org/nexus/resources/camera"
 meshes #"github.com/xulang-org/nexus/resources/mesh"
+modeling #"github.com/xulang-org/nexus/modeling"
 webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
 #errors
 #math
@@ -205,12 +206,53 @@ fn test_nx3d_and_large_envelope() int {
     << 0
 }
 
+fn test_sdf_surface_nets_and_skinned_nx3d() int {
+    $grid := modeling.new_sdf_grid(fm.vec3(-0.7, -0.7, -0.7), fm.vec3(0.7, 0.7, 0.7), 10, 12, 10) >>>
+    for iz in 0:(grid.nz + 1) {
+        for iy in 0:(grid.ny + 1) {
+            for ix in 0:(grid.nx + 1) {
+                p := grid.point(ix, iy, iz)
+                d := modeling.sdf_smin_poly(
+                    modeling.sdf_sphere(p, fm.vec3(0.0, 0.14, 0.0), 0.34),
+                    modeling.sdf_capsule(p, fm.vec3(0.0, -0.32, 0.0), fm.vec3(0.0, 0.02, 0.0), 0.24),
+                    0.12
+                )
+                grid.values[grid.index(ix, iy, iz)] = d
+            }
+        }
+    }
+    iso := modeling.surface_nets_isosurface(&grid, 2, 2, 0.22)
+    iso.validate() >>>
+    assert_true(iso.vertex_count() > 24 && iso.triangle_count() > 40, "surface nets produces valid closed mesh") >>>
+    bones := [
+        modeling.SdfBoneCapsule{joint_id: 0, a: fm.vec3(0.0, -0.35, 0.0), b: fm.vec3(0.0, 0.0, 0.0), radius: 0.14, falloff: 0.25},
+        modeling.SdfBoneCapsule{joint_id: 1, a: fm.vec3(0.0, 0.05, 0.0), b: fm.vec3(0.0, 0.35, 0.0), radius: 0.14, falloff: 0.25}
+    ]
+    sk := modeling.skin_mesh_by_capsules(&iso, &bones)
+    assert_true(sk.joints4.len == iso.vertex_count() * 4, "skin joints4 len") >>>
+    assert_true(sk.weights4.len == iso.vertex_count() * 4, "skin weights4 len") >>>
+
+    $fr := webgl.new_scene3d_frame(fm.identity_3d(), fm.vec3(0.0, 0.0, 4.0))
+    fr.add_mesh_skinned_quantized(0, &sk.mesh, &sk.joints4, &sk.weights4, 4096.0) >>>
+    b0 := fr.push_bone_pivot_trs(fm.vec3(0.0, 0.0, 0.0), fm.vec3(0.0, 0.0, 0.0), fm.quat_identity(), fm.vec3(1.0, 1.0, 1.0)) >>>
+    _ := fr.push_bone_pivot_trs(fm.vec3(0.0, 0.1, 0.0), fm.vec3(0.0, 0.05, 0.0), fm.quat_identity(), fm.vec3(1.0, 1.0, 1.0)) >>>
+    assert_true(b0 == 0 && fr.bone_count == 2, "bone_count incremented") >>>
+    inst := webgl.scene_instance_3d(0, webgl.MAT_VELVET, fm.vec3(0.0, 0.0, 0.0), fm.quat_identity(), fm.vec3(1.0, 1.0, 1.0), 0xffffffff).with_skin(b0)
+    fr.add_opaque(inst)
+    pkt := webgl.encode_scene3d_frame($&fr) >>>
+    flags := webgl.get_u32_le(&pkt, 8)
+    assert_true((flags & webgl.NX3D_FLAG_BONES) != 0, "NX3D_FLAG_BONES set") >>>
+    assert_true((flags & webgl.NX3D_FLAG_MESHES) != 0, "NX3D_FLAG_MESHES set") >>>
+    << 0
+}
+
 fn run_all() int {
     test_gl_camera() >>>
     test_mesh_builder3d() >>>
     test_state_codec_and_json() >>>
     test_nx3d_and_large_envelope() >>>
-    println("PASS: webgl_3d_pipeline_checks (gl_camera, builder3d, state_codec, NX3D v1, 256KiB NXE1)")
+    test_sdf_surface_nets_and_skinned_nx3d() >>>
+    println("PASS: webgl_3d_pipeline_checks (gl_camera, builder3d, state_codec, NX3D v1+skin, SDF Surface Nets, 256KiB NXE1)")
     << 0
 }
 

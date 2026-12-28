@@ -23,11 +23,14 @@ pub const NX3D_MAX_INSTANCES = 16384
 
 pub const NX3D_VFMT_POS_NRM_COL = 0    // 16B: pos(3*i16) + nrm(3*i16) + rgba(4*u8)
 pub const NX3D_VFMT_POS_NRM_UV_COL = 1 // 20B: pos(3*i16) + nrm(3*i16) + uv(2*u16) + rgba(4*u8)
+pub const NX3D_VFMT_POS_NRM_COL_SKIN = 2 // 24B: pos(3*i16) + nrm(3*i16) + rgba(4*u8) + joints(4*u8) + weights(4*u8)
 
 pub const NX3D_FLAG_MESHES = 1
 pub const NX3D_FLAG_POINT_LIGHT = 2
 pub const NX3D_FLAG_SHADOWS = 4
 pub const NX3D_FLAG_CLEAR_COLOR = 8
+pub const NX3D_FLAG_BONES = 16
+pub const NX3D_MAX_BONES = 24
 
 pub const MAT_STANDARD = 0
 pub const MAT_METAL = 1
@@ -35,6 +38,7 @@ pub const MAT_PLASTIC = 2
 pub const MAT_EMISSIVE = 3
 pub const MAT_GLASS = 4
 pub const MAT_SHADOW = 5
+pub const MAT_VELVET = 6
 pub const MAT_CUSTOM_BASE = 6
 
 pub struct SceneInstance3D {
@@ -63,6 +67,20 @@ pub fn scene_instance_3d(arch_id int, mat_kind int, pos fm.Vec3, rot fm.Quaterni
     }
 }
 
+pub fn (inst &SceneInstance3D) with_skin(bone_base int) SceneInstance3D {
+    << SceneInstance3D{
+        arch_id: inst.arch_id,
+        mat_kind: inst.mat_kind,
+        extra_flags: 1 | ((bone_base & 0x3ff) << 1),
+        pos: inst.pos,
+        rot: inst.rot,
+        scale: inst.scale,
+        color: inst.color,
+        depth_sq: inst.depth_sq,
+        param: inst.param
+    }
+}
+
 pub struct Scene3DFrame {
     pub view_proj fm.Mat4
     pub eye fm.Vec3
@@ -79,6 +97,8 @@ pub struct Scene3DFrame {
     pub custom_floats []f64
     pub mesh_count int
     pub mesh_bytes []u8
+    pub bone_count int
+    pub bone_floats []f64
     pub opaque []SceneInstance3D
     pub trans []SceneInstance3D
 }
@@ -100,6 +120,8 @@ pub fn new_scene3d_frame(view_proj fm.Mat4, eye fm.Vec3) Scene3DFrame {
         custom_floats: []f64{},
         mesh_count: 0,
         mesh_bytes: []u8{},
+        bone_count: 0,
+        bone_floats: []f64{},
         opaque: []SceneInstance3D{},
         trans: []SceneInstance3D{}
     }
@@ -226,6 +248,113 @@ pub fn (f $&Scene3DFrame) add_mesh_quantized(mesh_id int, m &meshes.MeshData3D, 
     << 0
 }
 
+pub fn (f $&Scene3DFrame) add_mesh_skinned_quantized(
+    mesh_id int,
+    m &meshes.MeshData3D,
+    joints4 &[]int,
+    weights4 &[]f64,
+    pos_scale f64
+) int {
+    if mesh_id < 0 || mesh_id > NX3D_MAX_MESH_ID {
+        >> errors.new("nexus nx3d: mesh_id out of range")
+    }
+    vc := m.vertices.len
+    ic := m.indices.len
+    if vc < 3 || vc > 65535 || ic < 3 || (ic % 3) != 0 {
+        >> errors.new("nexus nx3d: invalid skinned mesh vertex/index count")
+    }
+    if joints4.len != vc * 4 || weights4.len != vc * 4 {
+        >> errors.new("nexus nx3d: skin joint/weight arrays must have len == vertex_count * 4")
+    }
+    $ps := pos_scale
+    if !fm.finite(ps) || ps <= 0.0 { ps = 2048.0 }
+
+    push_u32_le($&f.mesh_bytes, mesh_id)
+    push_u32_le($&f.mesh_bytes, NX3D_VFMT_POS_NRM_COL_SKIN)
+    push_u32_le($&f.mesh_bytes, vc)
+    push_u32_le($&f.mesh_bytes, ic)
+    push_f32_le($&f.mesh_bytes, ps) >>>
+
+    for i in 0:vc {
+        v := &m.vertices[i]
+        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.position.x, ps) & 65535)
+        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.position.y, ps) & 65535)
+        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.position.z, ps) & 65535)
+        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.normal.x, 32767.0) & 65535)
+        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.normal.y, 32767.0) & 65535)
+        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.normal.z, 32767.0) & 65535)
+        nx3d_push_rgba($&f.mesh_bytes, v.color)
+        base := i * 4
+        for k in 0:4 {
+            $jid := joints4[base + k]
+            if jid < 0 { jid = 0 }
+            if jid >= NX3D_MAX_BONES { jid = NX3D_MAX_BONES - 1 }
+            f.mesh_bytes.push(u8(jid))
+        }
+        $qw := [0, 0, 0, 0]
+        $qsum := 0
+        $max_k := 0
+        for k in 0:4 {
+            $wv := weights4[base + k]
+            if !fm.finite(wv) || wv < 0.0 { wv = 0.0 }
+            if wv > 1.0 { wv = 1.0 }
+            $qi := int(math.round(wv * 255.0))
+            if qi < 0 { qi = 0 }
+            if qi > 255 { qi = 255 }
+            qw[k] = qi
+            qsum += qi
+            if qi > qw[max_k] { max_k = k }
+        }
+        diff := 255 - qsum
+        $adj := qw[max_k] + diff
+        if adj < 0 { adj = 0 }
+        if adj > 255 { adj = 255 }
+        qw[max_k] = adj
+        for k in 0:4 {
+            f.mesh_bytes.push(u8(qw[k]))
+        }
+    }
+    for j in 0:ic {
+        idx := m.indices[j]
+        if idx < 0 || idx >= vc {
+            >> errors.new("nexus nx3d: skinned mesh index out of bounds")
+        }
+        push_u16_le($&f.mesh_bytes, idx)
+    }
+    if (ic & 1) != 0 {
+        push_u16_le($&f.mesh_bytes, 0)
+    }
+    f.mesh_count += 1
+    f.flags = f.flags | NX3D_FLAG_MESHES
+    << 0
+}
+
+pub fn (f $&Scene3DFrame) push_bone_pivot_trs(pivot fm.Vec3, pos_delta fm.Vec3, rot fm.Quaternion, scale fm.Vec3) int {
+    if f.bone_count >= NX3D_MAX_BONES {
+        >> errors.new("nexus nx3d: bone count exceeds NX3D_MAX_BONES")
+    }
+    c0 := rot.rotate_vec3(fm.vec3(scale.x, 0.0, 0.0))
+    c1 := rot.rotate_vec3(fm.vec3(0.0, scale.y, 0.0))
+    c2 := rot.rotate_vec3(fm.vec3(0.0, 0.0, scale.z))
+    t := pivot.add(pos_delta).sub(c0.scaled(pivot.x).add(c1.scaled(pivot.y)).add(c2.scaled(pivot.z)))
+    // 3 row vec4s (12 floats): [c0.x, c1.x, c2.x, t.x,  c0.y, c1.y, c2.y, t.y,  c0.z, c1.z, c2.z, t.z]
+    f.bone_floats.push(c0.x)
+    f.bone_floats.push(c1.x)
+    f.bone_floats.push(c2.x)
+    f.bone_floats.push(t.x)
+    f.bone_floats.push(c0.y)
+    f.bone_floats.push(c1.y)
+    f.bone_floats.push(c2.y)
+    f.bone_floats.push(t.y)
+    f.bone_floats.push(c0.z)
+    f.bone_floats.push(c1.z)
+    f.bone_floats.push(c2.z)
+    f.bone_floats.push(t.z)
+    f.bone_count += 1
+    f.flags = f.flags | NX3D_FLAG_BONES
+    << f.bone_count - 1
+}
+
 pub fn (f $&Scene3DFrame) add_opaque(inst SceneInstance3D) {
     f.opaque.push(inst)
 }
@@ -308,11 +437,17 @@ pub fn encode_scene3d_frame(f $&Scene3DFrame) string {
     }
     header_bytes := NX3D_BASE_HEADER_BYTES + cf_n * 4
     $has_meshes := f.mesh_count > 0 && f.mesh_bytes.len > 0
+    $has_bones := f.bone_count > 0 && f.bone_floats.len == f.bone_count * 12
     $flags := f.flags
     if has_meshes {
         flags = flags | NX3D_FLAG_MESHES
     } else {
         flags = flags & (0xffffffff ^ NX3D_FLAG_MESHES)
+    }
+    if has_bones {
+        flags = flags | NX3D_FLAG_BONES
+    } else {
+        flags = flags & (0xffffffff ^ NX3D_FLAG_BONES)
     }
 
     nx3d_sort_opaque($&f.opaque)
@@ -320,7 +455,9 @@ pub fn encode_scene3d_frame(f $&Scene3DFrame) string {
 
     $extra_mesh := 0
     if has_meshes { extra_mesh = 4 + f.mesh_bytes.len }
-    total_bytes := header_bytes + extra_mesh + total_inst * NX3D_INSTANCE_BYTES
+    $extra_bones := 0
+    if has_bones { extra_bones = 4 + f.bone_count * 48 }
+    total_bytes := header_bytes + extra_mesh + extra_bones + total_inst * NX3D_INSTANCE_BYTES
     if total_bytes > MAX_FRAME_BYTES {
         >> errors.new("nexus nx3d: encoded frame exceeds MAX_FRAME_BYTES")
     }
@@ -361,6 +498,12 @@ pub fn encode_scene3d_frame(f $&Scene3DFrame) string {
         push_u32_le($&buf, f.mesh_count)
         for i in 0:f.mesh_bytes.len {
             buf.push(f.mesh_bytes[i])
+        }
+    }
+    if has_bones {
+        push_u32_le($&buf, f.bone_count)
+        for i in 0:f.bone_floats.len {
+            push_f32_le($&buf, f.bone_floats[i]) >>>
         }
     }
 

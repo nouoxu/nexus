@@ -13,6 +13,8 @@ var NX3D_FLAG_MESHES = 1;
 var NX3D_FLAG_POINT_LIGHT = 2;
 var NX3D_FLAG_SHADOWS = 4;
 var NX3D_FLAG_CLEAR_COLOR = 8;
+var NX3D_FLAG_BONES = 16;
+var NX3D_MAX_BONES = 24;
 var DEFAULT_MAX_PIXELS = 1296000;
 
 function toUint8View(input) {
@@ -106,9 +108,9 @@ function parseNx3dFrame(input) {
             var posScale = view.getFloat32(off + 16, true);
             off += 20;
             if (meshId > NX3D_MAX_MESH_ID) throw new Error("Nexus NX3D: meshId out of range");
-            if (vfmt !== 0 && vfmt !== 1) throw new Error("Nexus NX3D: unsupported vertex format " + vfmt);
+            if (vfmt !== 0 && vfmt !== 1 && vfmt !== 2) throw new Error("Nexus NX3D: unsupported vertex format " + vfmt);
             if (!Number.isFinite(posScale) || posScale <= 0) posScale = 2048.0;
-            var stride = vfmt === 1 ? 20 : 16;
+            var stride = vfmt === 2 ? 24 : (vfmt === 1 ? 20 : 16);
             var vBytesLen = vc * stride;
             var iBytesLen = ic * 2;
             var padLen = (ic & 1) !== 0 ? 2 : 0;
@@ -128,6 +130,22 @@ function parseNx3dFrame(input) {
                 indexBytes: indexBytes,
             });
         }
+    }
+
+    var boneCount = 0;
+    var bones = null;
+    if ((flags & NX3D_FLAG_BONES) !== 0) {
+        if (off + 4 > bytes.byteLength) throw new Error("Nexus NX3D: truncated bone count");
+        boneCount = view.getUint32(off, true);
+        off += 4;
+        if (boneCount > NX3D_MAX_BONES) throw new Error("Nexus NX3D: bone count exceeds budget");
+        var bBytes = boneCount * 48;
+        if (off > bytes.byteLength - bBytes) throw new Error("Nexus NX3D: truncated bone matrices");
+        bones = new Float32Array(boneCount * 12);
+        for (var bi = 0; bi < boneCount * 12; bi += 1) {
+            bones[bi] = view.getFloat32(off + bi * 4, true);
+        }
+        off += bBytes;
     }
 
     var instBytesTotal = (opaqueCount + transCount) * NX3D_INSTANCE_BYTES;
@@ -153,6 +171,8 @@ function parseNx3dFrame(input) {
         ambientIntensity: ambientIntensity,
         customFloats: customFloats,
         meshes: meshes,
+        boneCount: boneCount,
+        bones: bones,
         opaqueOffset: opaqueOffset,
         transOffset: transOffset,
         instanceBytes: NX3D_INSTANCE_BYTES,
@@ -271,12 +291,16 @@ var DEFAULT_OBJ_VS = [
     "attribute vec3 a_nrm;",
     "attribute vec4 a_col;",
     "attribute vec2 a_uv;",
+    "attribute vec4 a_joints;",
+    "attribute vec4 a_weights;",
     "uniform mat4 u_vp;",
     "uniform vec3 u_instPos;",
     "uniform vec4 u_instRot;",
     "uniform vec3 u_instScale;",
     "uniform vec4 u_instColor;",
     "uniform float u_posScaleInv;",
+    "uniform vec4 u_bones[72];",
+    "uniform float u_skinBase;",
     "varying vec3 v_worldPos;",
     "varying vec3 v_localPos;",
     "varying vec3 v_localNormal;",
@@ -288,15 +312,29 @@ var DEFAULT_OBJ_VS = [
     "    return v + q.w * t + cross(q.xyz, t);",
     "}",
     "void main() {",
-    "    vec3 lp = a_pos * u_posScaleInv;",
+    "    vec3 restPos = a_pos * u_posScaleInv;",
+    "    vec3 restNrm = normalize(a_nrm);",
+    "    vec3 lp = restPos;",
+    "    vec3 ln = restNrm;",
+    "    if (u_skinBase >= 0.0) {",
+    "        int b0i = int(u_skinBase * 3.0 + a_joints.x * 3.0 + 0.5);",
+    "        int b1i = int(u_skinBase * 3.0 + a_joints.y * 3.0 + 0.5);",
+    "        int b2i = int(u_skinBase * 3.0 + a_joints.z * 3.0 + 0.5);",
+    "        int b3i = int(u_skinBase * 3.0 + a_joints.w * 3.0 + 0.5);",
+    "        vec4 r0 = u_bones[b0i] * a_weights.x + u_bones[b1i] * a_weights.y + u_bones[b2i] * a_weights.z + u_bones[b3i] * a_weights.w;",
+    "        vec4 r1 = u_bones[b0i + 1] * a_weights.x + u_bones[b1i + 1] * a_weights.y + u_bones[b2i + 1] * a_weights.z + u_bones[b3i + 1] * a_weights.w;",
+    "        vec4 r2 = u_bones[b0i + 2] * a_weights.x + u_bones[b1i + 2] * a_weights.y + u_bones[b2i + 2] * a_weights.z + u_bones[b3i + 2] * a_weights.w;",
+    "        lp = vec3(dot(r0.xyz, lp) + r0.w, dot(r1.xyz, lp) + r1.w, dot(r2.xyz, lp) + r2.w);",
+    "        ln = normalize(vec3(dot(r0.xyz, ln), dot(r1.xyz, ln), dot(r2.xyz, ln)));",
+    "    }",
     "    vec3 scaled = lp * u_instScale;",
     "    vec3 rotated = quatRotate(u_instRot, scaled);",
     "    vec3 worldPos = rotated + u_instPos;",
     "    vec3 invScale = 1.0 / max(abs(u_instScale), vec3(0.001));",
-    "    vec3 wn = normalize(quatRotate(u_instRot, a_nrm * invScale));",
+    "    vec3 wn = normalize(quatRotate(u_instRot, ln * invScale));",
     "    v_worldPos = worldPos;",
-    "    v_localPos = lp;",
-    "    v_localNormal = normalize(a_nrm);",
+    "    v_localPos = restPos;",
+    "    v_localNormal = restNrm;",
     "    v_nrm = wn;",
     "    v_col = a_col * u_instColor;",
     "    v_uv = a_uv;",
@@ -374,7 +412,19 @@ var DEFAULT_OBJ_FS_BODY = [
     "        lit += albedo * max(dot(N, toF / max(fd, 0.001)), 0.0) * u_flashCol.rgb * att;",
     "    }",
     "    float rim = pow(1.0 - ndv, 3.0);",
-    "    lit += albedo * rim * 0.24;",
+    "    if (u_matKind > 5.5 && u_matKind < 6.5) {",
+    "        // Estevez-Kulla Charlie microfiber velvet sheen (SIGGRAPH 2017)",
+    "        float sr = clamp(0.42 + u_param * 0.12, 0.22, 0.85);",
+    "        float invR = 1.0 / (sr * sr);",
+    "        float sin2h = max(1.0 - ndh * ndh, 0.00001);",
+    "        float dCharlie = (2.0 + invR) * pow(sin2h, invR * 0.5) / 6.2831853;",
+    "        float vSheen = 1.0 / max(4.0 * (ndl + ndv - ndl * ndv), 0.16);",
+    "        float wrap = clamp((dot(N, L) + 0.56) / 1.56, 0.0, 1.0) * sh;",
+    "        vec3 sheenTint = mix(albedo, vec3(1.0, 0.96, 0.90), 0.45);",
+    "        lit = albedo * (0.34 * u_ambient + 0.92 * wrap) + sheenTint * (dCharlie * vSheen * 0.36 * sh + pow(1.0 - ndv, 2.2) * 0.34);",
+    "    } else {",
+    "        lit += albedo * rim * 0.24;",
+    "    }",
     "    float alpha = v_col.a;",
     "    if (u_matKind > 3.5 && u_matKind < 4.5) {",
     "        alpha = clamp(v_col.a + rim * 0.45, 0.08, 0.92);",
@@ -485,6 +535,7 @@ function NexusRenderer3D(canvas, options) {
     this._lastH = 0;
     this._lastDpr = 1;
     this._lastViewProj = null;
+    this._boneBuf = new Float32Array(NX3D_MAX_BONES * 12);
 
     var ctxOpts = this.opts.contextAttributes || { alpha: false, antialias: true, depth: true, stencil: false };
     var gl = null;
@@ -506,10 +557,14 @@ NexusRenderer3D.prototype._initGl = function () {
 
     var shadowVs = [
         "attribute vec3 a_pos;",
+        "attribute vec4 a_joints;",
+        "attribute vec4 a_weights;",
         "uniform vec3 u_instPos;",
         "uniform vec4 u_instRot;",
         "uniform vec3 u_instScale;",
         "uniform float u_posScaleInv;",
+        "uniform vec4 u_bones[72];",
+        "uniform float u_skinBase;",
         keySpace,
         "vec3 quatRotate(vec4 q, vec3 v) {",
         "    vec3 t = 2.0 * cross(q.xyz, v);",
@@ -517,13 +572,23 @@ NexusRenderer3D.prototype._initGl = function () {
         "}",
         "void main() {",
         "    vec3 lp = a_pos * u_posScaleInv;",
+        "    if (u_skinBase >= 0.0) {",
+        "        int b0i = int(u_skinBase * 3.0 + a_joints.x * 3.0 + 0.5);",
+        "        int b1i = int(u_skinBase * 3.0 + a_joints.y * 3.0 + 0.5);",
+        "        int b2i = int(u_skinBase * 3.0 + a_joints.z * 3.0 + 0.5);",
+        "        int b3i = int(u_skinBase * 3.0 + a_joints.w * 3.0 + 0.5);",
+        "        vec4 r0 = u_bones[b0i] * a_weights.x + u_bones[b1i] * a_weights.y + u_bones[b2i] * a_weights.z + u_bones[b3i] * a_weights.w;",
+        "        vec4 r1 = u_bones[b0i + 1] * a_weights.x + u_bones[b1i + 1] * a_weights.y + u_bones[b2i + 1] * a_weights.z + u_bones[b3i + 1] * a_weights.w;",
+        "        vec4 r2 = u_bones[b0i + 2] * a_weights.x + u_bones[b1i + 2] * a_weights.y + u_bones[b2i + 2] * a_weights.z + u_bones[b3i + 2] * a_weights.w;",
+        "        lp = vec3(dot(r0.xyz, lp) + r0.w, dot(r1.xyz, lp) + r1.w, dot(r2.xyz, lp) + r2.w);",
+        "    }",
         "    vec3 wp = quatRotate(u_instRot, lp * u_instScale) + u_instPos;",
         "    gl_Position = vec4(keyClip(wp), 1.0);",
         "}",
     ].join("\n");
 
-    this._shadowProg = _linkProgram(gl, shadowVs, DEFAULT_SHADOW_FS, [[0, "a_pos"]]);
-    this._shadowU = _getUniforms(gl, this._shadowProg, ["u_instPos", "u_instRot", "u_instScale", "u_posScaleInv"]);
+    this._shadowProg = _linkProgram(gl, shadowVs, DEFAULT_SHADOW_FS, [[0, "a_pos"], [4, "a_joints"], [5, "a_weights"]]);
+    this._shadowU = _getUniforms(gl, this._shadowProg, ["u_instPos", "u_instRot", "u_instScale", "u_posScaleInv", "u_bones", "u_skinBase"]);
 
     var bgFs = this.opts.backdropFS || DEFAULT_BG_FS;
     var bgVs = this.opts.backdropVS || DEFAULT_BG_VS;
@@ -539,13 +604,13 @@ NexusRenderer3D.prototype._initGl = function () {
     }
     var objVs = this.opts.objectVS || DEFAULT_OBJ_VS;
     this._objProg = _linkProgram(gl, objVs, objFs, [
-        [0, "a_pos"], [1, "a_nrm"], [2, "a_col"], [3, "a_uv"],
+        [0, "a_pos"], [1, "a_nrm"], [2, "a_col"], [3, "a_uv"], [4, "a_joints"], [5, "a_weights"],
     ]);
     this._objU = _getUniforms(gl, this._objProg, [
         "u_vp", "u_instPos", "u_instRot", "u_instScale", "u_instColor", "u_posScaleInv",
         "u_shadow", "u_shadowTexel", "u_shadowsEnabled", "u_eye", "u_time", "u_pulse",
         "u_ambient", "u_matKind", "u_param", "u_flashPos", "u_flashCol", "u_night",
-        "u_clearColor",
+        "u_clearColor", "u_bones", "u_skinBase",
     ]);
 
     this._ovProg = _linkProgram(gl, OVERLAY_VS, OVERLAY_FS, [[0, "a_pos"]]);
@@ -707,7 +772,7 @@ NexusRenderer3D.prototype._uploadMeshEntry = function (entry, isHero) {
         ibo: ibo,
         ic: entry.ic,
         vfmt: entry.vfmt,
-        stride: entry.vfmt === 1 ? 20 : 16,
+        stride: entry.vfmt === 2 ? 24 : (entry.vfmt === 1 ? 20 : 16),
         posScaleInv: 1.0 / (entry.posScale || 2048.0),
         isHero: Boolean(isHero),
     };
@@ -750,6 +815,19 @@ NexusRenderer3D.prototype._bindMeshAttribs = function (gl, slot, withAll) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, slot.ibo);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 3, gl.SHORT, false, slot.stride, 0);
+    if (slot.vfmt === 2) {
+        gl.enableVertexAttribArray(4);
+        gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, false, slot.stride, 16);
+        gl.enableVertexAttribArray(5);
+        gl.vertexAttribPointer(5, 4, gl.UNSIGNED_BYTE, true, slot.stride, 20);
+    } else {
+        gl.disableVertexAttribArray(4);
+        gl.disableVertexAttribArray(5);
+        if (typeof gl.vertexAttrib4f === "function") {
+            gl.vertexAttrib4f(4, 0.0, 0.0, 0.0, 0.0);
+            gl.vertexAttrib4f(5, 1.0, 0.0, 0.0, 0.0);
+        }
+    }
     if (withAll) {
         gl.enableVertexAttribArray(1);
         gl.vertexAttribPointer(1, 3, gl.SHORT, true, slot.stride, 6);
@@ -806,6 +884,8 @@ NexusRenderer3D.prototype._drawInstanceSlice = function (gl, frame, startOff, co
         gl.uniform3f(u.u_instPos, view.getFloat32(off + 4, true), view.getFloat32(off + 8, true), view.getFloat32(off + 12, true));
         gl.uniform4f(u.u_instRot, view.getFloat32(off + 16, true), view.getFloat32(off + 20, true), view.getFloat32(off + 24, true), view.getFloat32(off + 28, true));
         gl.uniform3f(u.u_instScale, view.getFloat32(off + 32, true), view.getFloat32(off + 36, true), view.getFloat32(off + 40, true));
+        var skinBase = ((info.extraFlags & 1) !== 0 && slot.vfmt === 2 && frame.boneCount > 0) ? ((info.extraFlags >>> 1) & 0x3ff) : -1.0;
+        if (u.u_skinBase) gl.uniform1f(u.u_skinBase, skinBase);
         if (!shadowPass) {
             var r = bytes[off + 44] / 255.0;
             var g = bytes[off + 45] / 255.0;
@@ -849,6 +929,11 @@ NexusRenderer3D.prototype.draw = function (input) {
     var runShadows = this.shadowsEnabled && (frame.flags & NX3D_FLAG_SHADOWS) !== 0 &&
         (this._frameIdx % this.shadowInterval === 0 || this._frameIdx === 1);
 
+    if (frame.boneCount > 0 && frame.bones) {
+        this._boneBuf.fill(0);
+        this._boneBuf.set(frame.bones.subarray(0, Math.min(frame.bones.length, this._boneBuf.length)), 0);
+    }
+
     // 1. Shadow pass
     if (runShadows && this._shadowFbo) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, this._shadowFbo);
@@ -860,6 +945,9 @@ NexusRenderer3D.prototype.draw = function (input) {
         gl.enable(gl.DEPTH_TEST);
         gl.disable(gl.BLEND);
         gl.useProgram(this._shadowProg);
+        if (frame.boneCount > 0 && this._shadowU.u_bones) {
+            gl.uniform4fv(this._shadowU.u_bones, this._boneBuf);
+        }
         this._drawInstanceSlice(gl, frame, frame.opaqueOffset, frame.opaqueCount, true);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
@@ -907,6 +995,9 @@ NexusRenderer3D.prototype.draw = function (input) {
     if (this._objU.u_clearColor) gl.uniform4f(this._objU.u_clearColor, frame.clearRgba[0], frame.clearRgba[1], frame.clearRgba[2], frame.clearRgba[3]);
     if (this._objU.u_flashPos) gl.uniform3f(this._objU.u_flashPos, frame.lightPos[0], frame.lightPos[1], frame.lightPos[2]);
     if (this._objU.u_flashCol) gl.uniform4f(this._objU.u_flashCol, frame.lightCol[0], frame.lightCol[1], frame.lightCol[2], frame.lightCol[3]);
+    if (frame.boneCount > 0 && this._objU.u_bones) {
+        gl.uniform4fv(this._objU.u_bones, this._boneBuf);
+    }
     if (typeof this.opts.extraUniforms === "function") {
         this.opts.extraUniforms(gl, this._objProg, frame, this._extraState, "object");
     }
@@ -1019,6 +1110,22 @@ function evaluateDefaultMaterialSample(params) {
     ];
     var isMetal = matKind > 0.5 && matKind < 1.5;
     var isPlastic = matKind > 1.5 && matKind < 2.5;
+    var isVelvet = matKind > 5.5 && matKind < 6.5;
+    if (isVelvet) {
+        var sr = Math.max(0.22, Math.min(0.85, 0.42 + param * 0.12));
+        var invR = 1.0 / (sr * sr);
+        var sin2h = Math.max(1.0 - ndh * ndh, 0.00001);
+        var dCharlie = (2.0 + invR) * Math.pow(sin2h, invR * 0.5) / 6.2831853;
+        var vSheen = 1.0 / Math.max(4.0 * (ndl + ndv - ndl * ndv), 0.16);
+        var wrap = Math.max(0.0, Math.min(1.0, (ndl + 0.56) / 1.56));
+        var rimV = Math.pow(1.0 - ndv, 2.2) * 0.34;
+        var outV = [0, 0, 0];
+        for (var vi = 0; vi < 3; vi += 1) {
+            var tint = albedo[vi] + (0.96 - albedo[vi]) * 0.45;
+            outV[vi] = Math.pow(aces(albedo[vi] * (0.34 * ambient + 0.92 * wrap) + tint * (dCharlie * vSheen * 0.36 + rimV)), 1.0 / 2.2);
+        }
+        return outV;
+    }
     var rough = isMetal ? 0.24 : (isPlastic ? 0.30 : 0.62);
     var shininess = 128.0 + (16.0 - 128.0) * rough;
     var specScale = isMetal ? 1.15 : (isPlastic ? 0.62 : 0.16);
