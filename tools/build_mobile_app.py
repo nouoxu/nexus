@@ -247,6 +247,7 @@ def build_android_native_project(
         "__BUILD_NUMBER__": str(int(cfg.get("build_number", 1))),
         "__BILLING_PERMISSION__": billing_perm,
         "__GYRO_FEATURE__": gyro_feat,
+        "__NATIVE_CONFIG_CHANGES__": "|fontScale|locale|layoutDirection",
         "__SUPPORTS_TABLET__": supports_tablet,
         "__PLAY_GAMES_APP_ID__": play_games_id,
     }
@@ -1028,6 +1029,7 @@ def build_android_project(
         "__BUILD_NUMBER__": str(int(cfg.get("build_number", 1))),
         "__BILLING_PERMISSION__": billing_perm,
         "__GYRO_FEATURE__": gyro_feat,
+        "__NATIVE_CONFIG_CHANGES__": "",
         "__SUPPORTS_TABLET__": supports_tablet,
         "__PLAY_GAMES_APP_ID__": play_games_id,
     }

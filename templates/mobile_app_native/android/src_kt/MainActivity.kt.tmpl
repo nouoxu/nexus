@@ -1,6 +1,7 @@
 package __ANDROID_APP_ID__
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
@@ -12,6 +13,7 @@ import android.view.SurfaceView
 import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -32,6 +34,7 @@ class MainActivity : AppCompatActivity(), SurfaceHolder.Callback {
 
     private val prefs by lazy { getSharedPreferences("nexus_native_store", Context.MODE_PRIVATE) }
     private var density: Float = 1f
+    private var safeInsets: Insets? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,16 +78,11 @@ class MainActivity : AppCompatActivity(), SurfaceHolder.Callback {
         }
         setContentView(surfaceView)
 
-        ViewCompat.setOnApplyWindowInsetsListener(surfaceView) { v, insets ->
-            val bars = insets.getInsets(
+        ViewCompat.setOnApplyWindowInsetsListener(surfaceView) { _, insets ->
+            safeInsets = insets.getInsetsIgnoringVisibility(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            val d = density.coerceAtLeast(0.5f)
-            val sx = (bars.left / d).toInt()
-            val sy = (bars.top / d).toInt()
-            val sw = ((v.width - bars.left - bars.right) / d).toInt().coerceAtLeast(1)
-            val sh = ((v.height - bars.top - bars.bottom) / d).toInt().coerceAtLeast(1)
-            nativeSetSafeArea(sx, sy, sw, sh)
+            updateSafeArea()
             insets
         }
 
@@ -106,6 +104,25 @@ class MainActivity : AppCompatActivity(), SurfaceHolder.Callback {
         motion.start()
     }
 
+    // Insets can arrive before the first layout. Use the measured surface
+    // when it becomes available and after every resize, including rotation.
+    private fun updateSafeArea(width: Int = surfaceView.width, height: Int = surfaceView.height) {
+        val bars = safeInsets ?: return
+        if (width <= bars.left + bars.right || height <= bars.top + bars.bottom) return
+        val d = density.coerceAtLeast(0.5f)
+        nativeSetSafeArea(
+            (bars.left / d).toInt(), (bars.top / d).toInt(),
+            ((width - bars.left - bars.right) / d).toInt().coerceAtLeast(1),
+            ((height - bars.top - bars.bottom) / d).toInt().coerceAtLeast(1)
+        )
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        nativeSetLocale(detectLocaleCode())
+        ViewCompat.requestApplyInsets(surfaceView)
+    }
+
     override fun onResume() {
         super.onResume()
         configureImmersiveBars()
@@ -122,19 +139,23 @@ class MainActivity : AppCompatActivity(), SurfaceHolder.Callback {
     override fun onDestroy() {
         motion.stop()
         billing.endConnection()
-        nativeShutdown()
+        // During configuration changes the replacement Activity supplies
+        // a new Surface to the same paused, process-wide game worker.
+        if (!isChangingConfigurations) nativeShutdown()
         super.onDestroy()
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
         val frame = holder.surfaceFrame
         if (frame.width() > 0 && frame.height() > 0) {
+            updateSafeArea(frame.width(), frame.height())
             nativeSurfaceReady(holder.surface, frame.width(), frame.height(), density)
         }
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         if (width > 0 && height > 0) {
+            updateSafeArea(width, height)
             nativeSurfaceReady(holder.surface, width, height, density)
         }
     }
@@ -176,9 +197,10 @@ class MainActivity : AppCompatActivity(), SurfaceHolder.Callback {
     }
 
     private fun detectLocaleCode(): Int {
-        val tag = Locale.getDefault().toLanguageTag().lowercase(Locale.ROOT)
+        val locale = resources.configuration.locales[0] ?: Locale.getDefault()
+        val tag = locale.toLanguageTag().lowercase(Locale.ROOT)
         return when {
-            tag.startsWith("zh-hant") || tag.startsWith("zh-tw") || tag.startsWith("zh-hk") -> 2
+            tag.startsWith("zh-hant") || tag.startsWith("zh-tw") || tag.startsWith("zh-hk") || tag.startsWith("zh-mo") -> 2
             tag.startsWith("zh") -> 0
             tag.startsWith("ja") -> 3
             tag.startsWith("ko") -> 4
@@ -287,6 +309,7 @@ class MainActivity : AppCompatActivity(), SurfaceHolder.Callback {
     private external fun nativePushTouch(kind: Int, touchId: Int, xDp: Double, yDp: Double, pressure: Double)
     private external fun nativePushBack()
     private external fun nativePushMotion(gx: Double, gy: Double, gz: Double, orientationDeg: Int)
+    private external fun nativeSetLocale(localeCode: Int)
     private external fun nativeSetPaused(paused: Boolean)
     private external fun nativeSetIapState(unlocked: Int, status: Int, price: String?)
     private external fun nativeSetUpdateState(status: Int, version: String?)

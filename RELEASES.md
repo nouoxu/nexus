@@ -1,5 +1,10 @@
 # Nexus Engine Releases
 
+## v0.2.6
+
+- Aligned all 54 `xu.xun` manifests, project templates, tests, and documentation to **Xu SDK `0.21.3`**.
+- Unified `Scene3D`/`NX3D v1` 3D WebGL pipeline with inline textures, culling, and ergonomics improvements, plus updated Android/iOS mobile app scaffolding templates and builder checks.
+
 ## v0.2.5
 
 - Aligned all 54 `xu.xun` manifests, project templates, tests, and documentation to **Xu SDK `0.21.2`**.

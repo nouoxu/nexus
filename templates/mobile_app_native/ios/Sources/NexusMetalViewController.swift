@@ -63,13 +63,7 @@ final class NexusMetalViewController: UIViewController {
             nexus_ios_host_push_motion(gx, gy, gz, deg)
         }
 
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        nexus_ios_host_set_device_info(
-            isPad ? 1 : 0,
-            Self.detectLocaleCode(),
-            haptics.hasHaptics ? 1 : 0,
-            motion.isAvailable ? 1 : 0
-        )
+        pushDeviceInfo()
 
         nexus_ios_host_register_callbacks(
             { kind in
@@ -181,7 +175,18 @@ final class NexusMetalViewController: UIViewController {
         motion?.stop()
     }
 
+    private func pushDeviceInfo() {
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        nexus_ios_host_set_device_info(
+            isPad ? 1 : 0,
+            Self.detectLocaleCode(),
+            haptics.hasHaptics ? 1 : 0,
+            motion.isAvailable ? 1 : 0
+        )
+    }
+
     func setPaused(_ isPaused: Bool) {
+        if !isPaused && isViewLoaded { pushDeviceInfo() }
         paused = isPaused
         nexus_ios_host_set_background(isPaused ? 1 : 0)
         if isPaused {
@@ -349,7 +354,7 @@ final class NexusMetalViewController: UIViewController {
 
     private static func detectLocaleCode() -> Int32 {
         let id = (Locale.preferredLanguages.first ?? "en").lowercased()
-        if id.hasPrefix("zh-hant") || id.hasPrefix("zh-tw") || id.hasPrefix("zh-hk") { return 2 }
+        if id.hasPrefix("zh-hant") || id.hasPrefix("zh-tw") || id.hasPrefix("zh-hk") || id.hasPrefix("zh-mo") { return 2 }
         if id.hasPrefix("zh") { return 0 }
         if id.hasPrefix("ja") { return 3 }
         if id.hasPrefix("ko") { return 4 }

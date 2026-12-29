@@ -585,6 +585,10 @@ NX_JNI_FN(void, nativePushMotion)(JNIEnv *, jobject, jdouble gx, jdouble gy, jdo
     g_filt_gy += (tgy - g_filt_gy) * 0.16;
 }
 
+NX_JNI_FN(void, nativeSetLocale)(JNIEnv *, jobject, jint localeCode) {
+    g_locale_code.store(localeCode);
+}
+
 NX_JNI_FN(void, nativeSetPaused)(JNIEnv *, jobject, jboolean paused) {
     g_background.store(paused == JNI_TRUE);
 }

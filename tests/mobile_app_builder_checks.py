@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -128,7 +129,30 @@ def main() -> int:
         assert "com.android.vending.BILLING" in man_txt
         assert "android.hardware.sensor.gyroscope" in man_txt
         assert "package=" not in man_txt and "<uses-sdk" not in man_txt
-        ET.parse(and_dir / "app" / "src" / "main" / "AndroidManifest.xml")
+        # Only the native Activity handles locale changes in place. The
+        # WebView build continues using Android's resource reload behaviour.
+        def handled_changes(project: Path) -> set[str]:
+            manifest = ET.parse(project / "app" / "src" / "main" / "AndroidManifest.xml")
+            activity = manifest.find("./application/activity")
+            assert activity is not None
+            modes = activity.attrib["{http://schemas.android.com/apk/res/android}configChanges"]
+            return set(modes.split("|"))
+
+        native_dir = base / "native-android"
+        with patch.object(bma, "compile_xu_phone_object"):
+            bma.build_android_native_project(store_cfg, base / "game", native_dir, icon_path=icon_path)
+        extra = {"fontScale", "locale", "layoutDirection"}
+        web_modes = handled_changes(and_dir)
+        assert web_modes.isdisjoint(extra)
+        assert handled_changes(native_dir) == web_modes | extra
+        main = native_dir / "app" / "src" / "main"
+        activity = (main / "java" / "com" / "example" / "sampleatelier" / "MainActivity.kt").read_text()
+        bridge = (main / "cpp" / "nexus_android_host.cpp").read_text()
+        assert "onConfigurationChanged" in activity and "nativeSetLocale(" in activity
+        assert "NX_JNI_FN(void, nativeSetLocale)" in bridge
+        assert "if (!isChangingConfigurations) nativeShutdown()" in activity
+        assert "updateSafeArea(width, height)" in activity
+
         gradle_txt = (and_dir / "app" / "build.gradle.kts").read_text(encoding="utf-8")
         assert "useLegacyPackaging = false" in gradle_txt
         and_ad_cfg = (and_dir / "app" / "src" / "main" / "assets" / "www" / "host" / "ad_config.js").read_text(encoding="utf-8")
