@@ -1,5 +1,5 @@
 module: "github.com/xu-language/nexus"
-version: !ver 0.2.6
+version: !ver 0.3.0
 xu: !ver 0.21.3
 native:
   nexus_steam_native: file:./native/nexus_steam.xulib

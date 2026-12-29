@@ -7,6 +7,7 @@ rp #"github.com/xu-language/nexus/resources/project"
 bm #"github.com/xu-language/nexus/integration/bundle"
 rs #"github.com/xu-language/nexus/resources/steam"
 snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+updater #"github.com/xu-language/nexus/toolchain/updater"
 #crypto/sha256
 #encoding/json
 #path/filepath
@@ -47,6 +48,7 @@ fn print_help() {
     println("  character-studio <init|controls-list|controls-set|measurements|capture-triptych|fitting-critic|export> [args]")
     println("  solid <spec|eval|audit|attach-prop|bench> [args]")
     println("  addons [project.json|dir] [--json]")
+    println("  self-update [--check] [--version vX.Y.Z] [--url mirror] [--install-dir dir] [--rollback] [--force] [--json]")
 }
 
 fn has_help_flag(args &[]string, start int) bool {
@@ -882,6 +884,9 @@ fn run() int {
         << 0
     }
     sub := args[1] + ""
+    if sub == "self-update" || sub == "selfupdate" || sub == "upgrade" || sub == "--check-update" || sub == "--rollback-update" {
+        << updater.updater_run_cli("nexus-project", &args)
+    }
     if sub == "init" {
         << run_init(&args) >>>
     }

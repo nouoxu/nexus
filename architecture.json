@@ -194,6 +194,28 @@
       ],
       "note": "Nexus XuScript compiler profile binding physics_process(delta, axis) and 34 engine host intrinsics onto stdlib script/compiler."
     },
+    "toolchain/updater": {
+      "layer": "toolchain",
+      "local": [],
+      "external": [
+        "archive/tar",
+        "archive/zip",
+        "compress/gzip",
+        "crypto/ed25519",
+        "crypto/sha256",
+        "encoding/base64",
+        "encoding/json",
+        "errors",
+        "net/http",
+        "os",
+        "os/exec",
+        "path/filepath",
+        "strconv",
+        "strings",
+        "time"
+      ],
+      "note": "SHA-256 verified (+ optional Ed25519) self-updater for Nexus CLI/MCP/editor binaries."
+    },
     "foundation/color": {
       "layer": "foundation",
       "local": [],
@@ -1817,7 +1839,8 @@
         "integration/agent",
         "integration/bundle",
         "integration/scene",
-        "integration/project"
+        "integration/project",
+        "toolchain/updater"
       ],
       "external": [
         "crypto/rand",
@@ -1847,7 +1870,8 @@
         "modeling",
         "resources/modeling",
         "resources/project",
-        "resources/scene"
+        "resources/scene",
+        "toolchain/updater"
       ],
       "external": [
         "encoding/json",
@@ -1910,7 +1934,8 @@
         "xacp",
         "integration/assets",
         "integration/scene",
-        "integration/project"
+        "integration/project",
+        "toolchain/updater"
       ],
       "external": [
         "crypto/sha256",

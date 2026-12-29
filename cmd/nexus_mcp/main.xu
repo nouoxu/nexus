@@ -5,6 +5,7 @@
 #os
 #strconv
 #strings
+updater #"github.com/xu-language/nexus/toolchain/updater"
 
 const MCP_PROTOCOL_VERSION = "2024-11-05"
 const MCP_SERVER_NAME = "nexus-mcp"
@@ -303,6 +304,9 @@ fn run() int {
         }
         if flag == "--self-test" {
             << run_self_test() >>>
+        }
+        if flag == "self-update" || flag == "--check-update" || flag == "--rollback-update" {
+            << updater.updater_run_cli("nexus-mcp", &args)
         }
     }
 

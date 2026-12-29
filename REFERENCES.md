@@ -93,3 +93,7 @@ Nexus Engine's rendering, geometry, animation, physics, navigation, AI, and audi
 
 - **WASI Preview 1 & Strict UTF-8**: WASI [*wasi_snapshot_preview1*](https://github.com/WebAssembly/WASI/blob/main/legacy/preview1/docs.md) and IETF [*RFC 3629 (UTF-8)*](https://www.rfc-editor.org/rfc/rfc3629) — implemented in `platform/webgl/wasm.js`.
 - **Model Context Protocol (MCP `2024-11-05`) & JSON-RPC 2.0**: Model Context Protocol [*Specification (2024-11-05)*](https://spec.modelcontextprotocol.io/specification/2024-11-05/) and JSON-RPC Working Group [*JSON-RPC 2.0 Specification*](https://www.jsonrpc.org/specification) — implemented in `cmd/nexus_mcp/main.xu` and `cmd/nexus_mcp/mcp_tools.xu`.
+
+### Verified Self-Update (`v0.3.0`)
+
+- **Cryptographic Integrity & Release Signatures**: NIST [*FIPS 180-4 (SHA-256)*](https://csrc.nist.gov/pubs/fips/180-4/final), IETF [*RFC 8032 (Ed25519)*](https://www.rfc-editor.org/rfc/rfc8032) (optional `SHA256SUMS.sig` verification), and Semantic Versioning 2.0.0 ([*semver.org*](https://semver.org/)) — implemented in `toolchain/updater/`, `cmd/project/main.xu`, `cmd/nexus_mcp/main.xu`, `cmd/project_editor/main.xu`, and `tests/updater_checks.xu`.

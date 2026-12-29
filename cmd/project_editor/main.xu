@@ -3,6 +3,7 @@
 controls #"github.com/xu-language/nexus/input"
 resource #"github.com/xu-language/nexus/resources/scene"
 files #"github.com/xu-language/nexus/integration/scene"
+updater #"github.com/xu-language/nexus/toolchain/updater"
 #ui
 #ui/draw
 #ui/layout
@@ -61,6 +62,7 @@ fn print_usage() {
     println("  --xacp-tcp          enable XACP TCP control on default port 19876")
     println("  --xacp-port <port>  enable XACP TCP control on loopback port (1..65535)")
     println("  --preview-xacp-port <port>  forward --xacp-port to launched Preview window")
+    println("  self-update [--check] [--version vX.Y.Z] [--url mirror] [--rollback] [--json]")
 }
 
 fn parse_args() LaunchConfig {
@@ -1236,6 +1238,10 @@ fn run_headless_check(cfg LaunchConfig, project Project) int {
 }
 
 fn run() int {
+    raw_args := os.args()
+    if raw_args.len >= 2 && (raw_args[1] == "self-update" || raw_args[1] == "selfupdate" || raw_args[1] == "--check-update" || raw_args[1] == "--rollback-update") {
+        << updater.updater_run_cli("nexus-project-editor", &raw_args)
+    }
     cfg := parse_args() >>>
     if cfg.show_help {
         print_usage()

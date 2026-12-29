@@ -1,0 +1,443 @@
+@"github.com/xu-language/nexus/toolchain/updater"
+
+#archive/tar
+#archive/zip
+#compress/gzip
+#crypto/sha256
+#errors
+#os
+#os/exec
+#path/filepath
+#strconv
+#strings
+#time
+
+fn upd_try_remove(p &string) {
+    _ := os.remove(*p + "") >>> (e) {
+        _ := e.msg()
+        <<
+    }
+}
+
+fn upd_try_remove_all(p &string) {
+    _ := os.remove_all(*p + "") >>> (e) {
+        _ := e.msg()
+        <<
+    }
+}
+
+fn upd_try_chmod(p &string, mode int) {
+    if const @target_os == "windows" {
+        _ := p
+        _ := mode
+        <<
+    }
+    _ := os.chmod(*p + "", mode) >>> (e) {
+        _ := e.msg()
+        <<
+    }
+}
+
+fn upd_try_abs(p &string) string {
+    << filepath.abs(p) >>> (e) {
+        _ := e.msg()
+        << *p + ""
+    }
+}
+
+fn upd_try_readlink(p &string) string {
+    << os.readlink(*p + "") >>> (e) {
+        _ := e.msg()
+        << ""
+    }
+}
+
+fn upd_try_file_size(p &string) int {
+    st := os.stat_ex(*p + "") >>> (e) {
+        _ := e.msg()
+        << 0
+    }
+    if st.is_dir { << 0 }
+    << st.size
+}
+
+fn upd_try_entries(dir &string) []os.DirEntry {
+    << os.entries(*dir + "") >>> (e) {
+        _ := e.msg()
+        << []os.DirEntry{}
+    }
+}
+
+fn upd_try_rename(old_p &string, new_p &string, out_err $&string) bool {
+    _ := os.rename(*old_p + "", *new_p + "") >>> (e) {
+        *out_err = e.msg()
+        << false
+    }
+    *out_err = ""
+    << true
+}
+
+fn upd_try_write_file(path &string, data &string, out_err $&string) bool {
+    _ := os.write(*path + "", *data + "") >>> (e) {
+        *out_err = e.msg()
+        << false
+    }
+    *out_err = ""
+    << true
+}
+
+fn upd_try_mkdir_all(dir &string, out_err $&string) bool {
+    _ := os.mkdir_all(*dir + "") >>> (e) {
+        *out_err = e.msg()
+        << false
+    }
+    *out_err = ""
+    << true
+}
+
+fn upd_try_read_file(path &string, out_err $&string) string {
+    << os.read(*path + "") >>> (e) {
+        *out_err = e.msg()
+        << ""
+    }
+}
+
+fn upd_follow_symlinks(raw_path &string) string {
+    $cur := *raw_path + ""
+    if const @target_os == "windows" { << cur }
+    for _ in 0:16 {
+        lk := upd_try_readlink(&cur)
+        if lk.len == 0 { <- }
+        if strings.has_prefix(&lk, "/") { cur = upd_try_abs(&lk) }
+        else {
+            par := filepath.dir(&cur)
+            joined := upd_join_path(&par, &lk)
+            cur = upd_try_abs(&joined)
+        }
+    }
+    << cur
+}
+
+fn upd_bin_name(base string, is_win bool) string {
+    if is_win { << base + ".exe" }
+    << base
+}
+
+fn upd_temp_dir() string {
+    $td := os.temp_dir()
+    while td.len > 1 && (((td[td.len - 1] & 255) == 47) || ((td[td.len - 1] & 255) == 92)) {
+        td = td[0:(td.len - 1)]
+    }
+    if td.len > 0 { << td }
+    << "/tmp"
+}
+
+pub fn updater_resolve_executable_path(tool_name string, install_dir_override &string) string {
+    is_win := xu_target_os() == 2
+    bin_name := upd_bin_name(tool_name, is_win)
+    ov := strings.trim_space(install_dir_override)
+    if ov.len > 0 {
+        abs_ov := upd_try_abs(&ov)
+        << upd_join_path(&abs_ov, &bin_name)
+    }
+    if const @target_os == "linux" {
+        pe := os.readlink("/proc/self/exe") >>> (e) {
+            _ := e.msg()
+            << ""
+        }
+        if pe.len > 0 { << pe }
+    }
+    args := os.args()
+    if args.len > 0 && args[0].len > 0 {
+        a0 := args[0] + ""
+        $res := ""
+        if upd_index_of_byte(&a0, 47, 0) >= 0 || upd_index_of_byte(&a0, 92, 0) >= 0 {
+            res = upd_try_abs(&a0)
+        } else {
+            f := exec.look_path(a0 + "") >>> (e) {
+                _ := e.msg()
+                << ""
+            }
+            if f.len > 0 { res = upd_try_abs(&f) }
+            else { res = upd_try_abs(&a0) }
+        }
+        if res.len > 0 { << upd_follow_symlinks(&res) }
+    }
+    << ""
+}
+
+fn extract_archive_throwing(archive_bytes &string, is_zip bool, dest_dir &string) int {
+    os.mkdir_all(*dest_dir + "") >>>
+    $count := 0
+    if is_zip {
+        $zr := zip.new_reader(archive_bytes)
+        while true {
+            f := zr.next() >>> (e) {
+                msg := e.msg()
+                if msg == "EOF" || strings.contains(&msg, "EOF") { <- }
+                >> e
+            }
+            if f.name.len == 0 { <- }
+            if count >= UPD_MAX_EXTRACT_ENTRIES { >> errors.new("archive entry limit exceeded") }
+            $perr := ""
+            rel := updater_sanitize_archive_rel_path(&f.name, true, $&perr)
+            if perr.len > 0 { >> errors.new(perr) }
+            if rel.len == 0 { -> }
+            dst := upd_join_path(dest_dir, &rel)
+            if f.is_dir() { os.mkdir_all(dst) >>> }
+            else {
+                pdir := filepath.dir(&dst)
+                os.mkdir_all(pdir) >>>
+                _ := os.write(dst + "", f.body) >>>
+                $m := f.mode & 0x1ff
+                if m == 0 { m = 420 }
+                upd_try_chmod(&dst, m)
+            }
+            count += 1
+        }
+        << count
+    }
+    tar_data := gzip.decompress_limit(archive_bytes, UPD_MAX_ARCHIVE_BYTES * 2) >>>
+    $tr := tar.new_reader(&tar_data)
+    while true {
+        f := tr.next() >>> (e) {
+            msg := e.msg()
+            if msg == "EOF" || strings.contains(&msg, "EOF") { <- }
+            >> e
+        }
+        if f.name.len == 0 { <- }
+        if count >= UPD_MAX_EXTRACT_ENTRIES { >> errors.new("archive entry limit exceeded") }
+        if f.typeflag == tar.TYPE_SYMLINK || f.typeflag == tar.TYPE_LINK ||
+           f.typeflag == tar.TYPE_CHAR || f.typeflag == tar.TYPE_BLOCK || f.typeflag == tar.TYPE_FIFO {
+            >> errors.new("unsafe link/device entry in archive: " + f.name)
+        }
+        $perr := ""
+        rel := updater_sanitize_archive_rel_path(&f.name, true, $&perr)
+        if perr.len > 0 { >> errors.new(perr) }
+        if rel.len == 0 { -> }
+        dst := upd_join_path(dest_dir, &rel)
+        if f.typeflag == tar.TYPE_DIR { os.mkdir_all(dst) >>> }
+        else {
+            pdir := filepath.dir(&dst)
+            os.mkdir_all(pdir) >>>
+            _ := os.write(dst + "", f.body) >>>
+            $m := f.mode & 0x1ff
+            if m == 0 { m = 420 }
+            upd_try_chmod(&dst, m)
+        }
+        count += 1
+    }
+    << count
+}
+
+fn find_file_recursive(dir &string, want_name &string, depth int) string {
+    if depth > 6 { << "" }
+    ents := upd_try_entries(dir)
+    for i in 0:ents.len {
+        nm := ents[i].name + ""
+        full := upd_join_path(dir, &nm)
+        if ents[i].is_dir {
+            found := find_file_recursive(&full, want_name, depth + 1)
+            if found.len > 0 { << found }
+        } else if nm == *want_name { << full }
+    }
+    << ""
+}
+
+fn find_dir_recursive(dir &string, want_name &string, depth int) string {
+    if depth > 4 { << "" }
+    ents := upd_try_entries(dir)
+    for i in 0:ents.len {
+        nm := ents[i].name + ""
+        full := upd_join_path(dir, &nm)
+        if ents[i].is_dir {
+            if nm == *want_name { << full }
+            found := find_dir_recursive(&full, want_name, depth + 1)
+            if found.len > 0 { << found }
+        }
+    }
+    << ""
+}
+
+fn upd_nonce() string {
+    ns := time.instant().nanoseconds() & 0xfffffff
+    << strconv.itoa(os.getpid()) + "." + strconv.itoa(int(ns))
+}
+
+fn atomic_replace_binary(dst_path &string, new_bytes &string, bak_out $&string, out_err $&string) bool {
+    dst_dir := filepath.dir(dst_path)
+    if !upd_try_mkdir_all(&dst_dir, out_err) { << false }
+    prev := *dst_path + ".prev"
+    tmp := *dst_path + ".new." + upd_nonce()
+    if !upd_try_write_file(&tmp, new_bytes, out_err) { << false }
+    upd_try_chmod(&tmp, 493)
+    if upd_try_file_size(dst_path) > 0 {
+        upd_try_remove(&prev)
+        if const @target_os == "windows" {
+            if !upd_try_rename(dst_path, &prev, out_err) {
+                upd_try_remove(&tmp)
+                << false
+            }
+            if !upd_try_rename(&tmp, dst_path, out_err) {
+                $ign := ""
+                _ := upd_try_rename(&prev, dst_path, $&ign)
+                upd_try_remove(&tmp)
+                << false
+            }
+        } else {
+            $re := ""
+            old_b := upd_try_read_file(dst_path, $&re)
+            if re.len == 0 {
+                $we := ""
+                _ := upd_try_write_file(&prev, &old_b, $&we)
+                upd_try_chmod(&prev, 493)
+            }
+            if !upd_try_rename(&tmp, dst_path, out_err) {
+                upd_try_remove(&tmp)
+                << false
+            }
+        }
+        *bak_out = prev
+    } else {
+        if !upd_try_rename(&tmp, dst_path, out_err) {
+            upd_try_remove(&tmp)
+            << false
+        }
+        *bak_out = ""
+    }
+    *out_err = ""
+    << true
+}
+
+fn extract_archive_verified(archive_bytes &string, is_zip bool, dest_dir &string, out_err $&string) int {
+    n := extract_archive_throwing(archive_bytes, is_zip, dest_dir) >>> (e) {
+        *out_err = e.msg()
+        << -1
+    }
+    *out_err = ""
+    << n
+}
+
+pub fn updater_apply_sync(
+    tool_name string,
+    requested_tag &string,
+    url_override &string,
+    install_dir_override &string,
+    force bool,
+    allow_insecure_http bool,
+    out_err $&string
+) UpdateApplyResult {
+    $res := empty_update_apply_result()
+    exe_path := updater_resolve_executable_path(tool_name + "", install_dir_override)
+    if exe_path.len == 0 {
+        *out_err = "unable to determine " + tool_name + " executable path"
+        << res
+    }
+    info := updater_check_sync(requested_tag, url_override, allow_insecure_http, out_err)
+    if out_err.len > 0 { << res }
+    if !info.update_available && !force {
+        *out_err = "already up to date (current=" + info.current_version + ", latest=" + info.latest_version + ")"
+        << res
+    }
+    r := update_http_get(&info.archive_url, allow_insecure_http, "application/octet-stream", 120, out_err)
+    if out_err.len > 0 { << res }
+    if r.status_code() != 200 {
+        *out_err = "failed downloading " + info.archive_name
+        << res
+    }
+    arch_bytes := r.body()
+    if arch_bytes.len == 0 || arch_bytes.len > UPD_MAX_ARCHIVE_BYTES {
+        *out_err = "invalid archive size"
+        << res
+    }
+    actual_sha_raw := sha256.sum256(arch_bytes + "")
+    actual_sha := upd_to_lower(&actual_sha_raw)
+    if actual_sha != info.expected_sha256 {
+        *out_err = "SHA-256 verification FAILED for " + info.archive_name
+        << res
+    }
+    upd_base := upd_temp_dir()
+    upd_sub := "nexus_upd_stage." + upd_nonce()
+    stage_dir := upd_join_path(&upd_base, &upd_sub)
+    upd_try_remove_all(&stage_dir)
+    is_zip := strings.has_suffix(&info.archive_name, ".zip")
+    if extract_archive_verified(&arch_bytes, is_zip, &stage_dir, out_err) < 0 {
+        upd_try_remove_all(&stage_dir)
+        << res
+    }
+
+    is_win_tgt := strings.has_prefix(&info.target, "windows-")
+    main_name := upd_bin_name(tool_name + "", is_win_tgt)
+    staged_main := find_file_recursive(&stage_dir, &main_name, 0)
+    if staged_main.len == 0 {
+        upd_try_remove_all(&stage_dir)
+        *out_err = "binary '" + main_name + "' not found in " + info.archive_name
+        << res
+    }
+    main_bytes := upd_try_read_file(&staged_main, out_err)
+    if out_err.len > 0 || !updater_verify_binary_magic(&main_bytes, &info.target, out_err) {
+        upd_try_remove_all(&stage_dir)
+        << res
+    }
+    $bak := ""
+    if !atomic_replace_binary(&exe_path, &main_bytes, $&bak, out_err) {
+        upd_try_remove_all(&stage_dir)
+        << res
+    }
+
+    // Refresh sibling companion tools inside bin/ when present
+    $comp_ok := false
+    bin_label := "bin"
+    staged_bin_dir := find_dir_recursive(&stage_dir, &bin_label, 0)
+    if staged_bin_dir.len > 0 {
+        exe_dir := filepath.dir(&exe_path)
+        ents := upd_try_entries(&staged_bin_dir)
+        for ei in 0:ents.len {
+            if ents[ei].is_dir { -> }
+            nm := ents[ei].name + ""
+            if nm == main_name { -> }
+            dst_c := upd_join_path(&exe_dir, &nm)
+            if upd_try_file_size(&dst_c) > 0 {
+                sp := upd_join_path(&staged_bin_dir, &nm)
+                $cerr := ""
+                cb := upd_try_read_file(&sp, $&cerr)
+                if cerr.len == 0 && updater_verify_binary_magic(&cb, &info.target, $&cerr) {
+                    $cbak := ""
+                    if atomic_replace_binary(&dst_c, &cb, $&cbak, $&cerr) { comp_ok = true }
+                }
+            }
+        }
+    }
+    upd_try_remove_all(&stage_dir)
+    res.from_version = info.current_version + ""
+    res.to_version = info.latest_version + ""
+    res.target = info.target + ""
+    res.install_path = exe_path
+    res.backup_path = bak
+    res.companion_updated = comp_ok
+    res.signature_verified = info.signature_verified
+    res.sha256 = actual_sha
+    *out_err = ""
+    << res
+}
+
+pub fn updater_rollback_sync(tool_name string, install_dir_override &string, out_err $&string) string {
+    exe_path := updater_resolve_executable_path(tool_name + "", install_dir_override)
+    if exe_path.len == 0 {
+        *out_err = "unable to determine " + tool_name + " executable path"
+        << ""
+    }
+    prev := exe_path + ".prev"
+    if upd_try_file_size(&prev) <= 0 {
+        *out_err = "no rollback backup found at " + prev
+        << ""
+    }
+    prev_bytes := upd_try_read_file(&prev, out_err)
+    if out_err.len > 0 { << "" }
+    tgt := updater_current_target_triple()
+    if !updater_verify_binary_magic(&prev_bytes, &tgt, out_err) { << "" }
+    $unused_bak := ""
+    if !atomic_replace_binary(&exe_path, &prev_bytes, $&unused_bak, out_err) { << "" }
+    *out_err = ""
+    << exe_path
+}
