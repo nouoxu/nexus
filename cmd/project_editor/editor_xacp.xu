@@ -1,13 +1,13 @@
 @main
 
-controls #"github.com/xulang-org/nexus/input"
-diag #"github.com/xulang-org/nexus/foundation/diagnostics"
-files #"github.com/xulang-org/nexus/integration/scene"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
-resource #"github.com/xulang-org/nexus/resources/scene"
-scene #"github.com/xulang-org/nexus/scene"
-timing #"github.com/xulang-org/nexus/timing"
-xacp #"github.com/xulang-org/nexus/xacp"
+controls #"github.com/xu-language/nexus/input"
+diag #"github.com/xu-language/nexus/foundation/diagnostics"
+files #"github.com/xu-language/nexus/integration/scene"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+resource #"github.com/xu-language/nexus/resources/scene"
+scene #"github.com/xu-language/nexus/scene"
+timing #"github.com/xu-language/nexus/timing"
+xacp #"github.com/xu-language/nexus/xacp"
 #image/png
 #math
 #os

@@ -1,10 +1,10 @@
 @main
 
-ren_data #"github.com/xulang-org/nexus/resources/canvas"
+ren_data #"github.com/xu-language/nexus/resources/canvas"
 
-scene_render #"github.com/xulang-org/nexus/integration/rendering/two_d"
-fm #"github.com/xulang-org/nexus/foundation/math"
-nexus #"github.com/xulang-org/nexus/scene"
+scene_render #"github.com/xu-language/nexus/integration/rendering/two_d"
+fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/xu-language/nexus/scene"
 #math
 
 fn near(a f64, b f64) bool { << math.abs(a - b) < 0.000001 }

@@ -1,4 +1,4 @@
-@"github.com/xulang-org/nexus/integration/application"
+@"github.com/xu-language/nexus/integration/application"
 
 #app
 #window
@@ -6,11 +6,11 @@ events #window/events
 #os
 #strings
 #errors
-controls #"github.com/xulang-org/nexus/input"
-input_bridge #"github.com/xulang-org/nexus/integration/input"
-frame_loop #"github.com/xulang-org/nexus/integration/frame"
-vp #"github.com/xulang-org/nexus/integration/viewport"
-timing #"github.com/xulang-org/nexus/timing"
+controls #"github.com/xu-language/nexus/input"
+input_bridge #"github.com/xu-language/nexus/integration/input"
+frame_loop #"github.com/xu-language/nexus/integration/frame"
+vp #"github.com/xu-language/nexus/integration/viewport"
+timing #"github.com/xu-language/nexus/timing"
 
 pub struct StepState {
     pub resumed bool

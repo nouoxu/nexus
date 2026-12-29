@@ -1,9 +1,9 @@
 @main
 
-canvas #"github.com/xulang-org/nexus/resources/canvas"
-scene_canvas #"github.com/xulang-org/nexus/integration/rendering/two_d"
-scene #"github.com/xulang-org/nexus/scene"
-fm #"github.com/xulang-org/nexus/foundation/math"
+canvas #"github.com/xu-language/nexus/resources/canvas"
+scene_canvas #"github.com/xu-language/nexus/integration/rendering/two_d"
+scene #"github.com/xu-language/nexus/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
 #math
 
 fn rejected(batch $&canvas.Batch2D, bounds fm.Rect2, uv fm.Rect2) bool {

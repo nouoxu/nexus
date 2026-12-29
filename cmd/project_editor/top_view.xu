@@ -1,8 +1,8 @@
 @main
 
-resource #"github.com/xulang-org/nexus/resources/scene"
-lights #"github.com/xulang-org/nexus/resources/lighting"
-fm #"github.com/xulang-org/nexus/foundation/math"
+resource #"github.com/xu-language/nexus/resources/scene"
+lights #"github.com/xu-language/nexus/resources/lighting"
+fm #"github.com/xu-language/nexus/foundation/math"
 #ui/draw
 #ui/layout
 #math

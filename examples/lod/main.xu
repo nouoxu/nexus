@@ -6,16 +6,16 @@ window_events #window/events
 #strconv
 #math
 #errors
-lod #"github.com/xulang-org/nexus/resources/lod"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-lights #"github.com/xulang-org/nexus/resources/lighting"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-scene_render #"github.com/xulang-org/nexus/integration/rendering/three_d"
-shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
-nexus #"github.com/xulang-org/nexus/scene"
-fm #"github.com/xulang-org/nexus/foundation/math"
-controls #"github.com/xulang-org/nexus/input"
-input_bridge #"github.com/xulang-org/nexus/integration/input"
+lod #"github.com/xu-language/nexus/resources/lod"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+lights #"github.com/xu-language/nexus/resources/lighting"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
+shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
+nexus #"github.com/xu-language/nexus/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+controls #"github.com/xu-language/nexus/input"
+input_bridge #"github.com/xu-language/nexus/integration/input"
 fn run() int {
     args := os.args()
     $frames := 0

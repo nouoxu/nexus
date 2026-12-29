@@ -1,13 +1,13 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-stl #"github.com/xulang-org/nexus/formats/stl"
-inp #"github.com/xulang-org/nexus/input"
-iscene #"github.com/xulang-org/nexus/integration/scene"
-physics3d #"github.com/xulang-org/nexus/physics3d"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-scene #"github.com/xulang-org/nexus/scene"
-timing #"github.com/xulang-org/nexus/timing"
+fm #"github.com/xu-language/nexus/foundation/math"
+stl #"github.com/xu-language/nexus/formats/stl"
+inp #"github.com/xu-language/nexus/input"
+iscene #"github.com/xu-language/nexus/integration/scene"
+physics3d #"github.com/xu-language/nexus/physics3d"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+scene #"github.com/xu-language/nexus/scene"
+timing #"github.com/xu-language/nexus/timing"
 #errors
 #math
 #strings

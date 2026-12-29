@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/resources/modeling"
+@"github.com/xu-language/nexus/resources/modeling"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #errors
 
 pub fn find_pipe_arg(args &[]PipeArg, name string, pos_idx int) int {

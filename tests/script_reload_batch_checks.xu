@@ -1,7 +1,7 @@
 @main
-host #"github.com/xulang-org/nexus/script/host"
+host #"github.com/xu-language/nexus/script/host"
 bc #script/bytecode
-nexus #"github.com/xulang-org/nexus/scene"
+nexus #"github.com/xu-language/nexus/scene"
 #os
 
 fn load(name string) bc.Module {

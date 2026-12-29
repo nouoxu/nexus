@@ -1,7 +1,7 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-vp #"github.com/xulang-org/nexus/integration/viewport"
+fm #"github.com/xu-language/nexus/foundation/math"
+vp #"github.com/xu-language/nexus/integration/viewport"
 #math
 
 fn close(a f64, b f64) bool {

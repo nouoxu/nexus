@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory(prefix='xu light data ') as directory:
         shutil.copytree(ROOT/package,root/package)
     (root/'checks').mkdir()
     sdk=next(line for line in (ROOT/'xu.xun').read_text().splitlines() if line.startswith('xu:'))
-    (root/'checks/xu.xun').write_text('module: example/light_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/xulang-org/nexus": file:..\n')
+    (root/'checks/xu.xun').write_text('module: example/light_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/xu-language/nexus": file:..\n')
     shutil.copyfile(ROOT/'tests/lighting_checks.xu',root/'checks/main.xu')
     for absent in ('native','platform','rendering','assets','formats','script','internal'):
         assert not (root/absent).exists(),absent

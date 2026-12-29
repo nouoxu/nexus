@@ -1,11 +1,11 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #math
-nexus #"github.com/xulang-org/nexus/scene"
-scene_audio #"github.com/xulang-org/nexus/integration/audio"
-mix #"github.com/xulang-org/nexus/audio/mixer"
-pcm #"github.com/xulang-org/nexus/resources/audio"
+nexus #"github.com/xu-language/nexus/scene"
+scene_audio #"github.com/xu-language/nexus/integration/audio"
+mix #"github.com/xu-language/nexus/audio/mixer"
+pcm #"github.com/xu-language/nexus/resources/audio"
 
 fn run() int {
     $tree := nexus.new_scene_tree("World", 8) >>>

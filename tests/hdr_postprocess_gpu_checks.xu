@@ -2,13 +2,13 @@
 
 #gpu
 #math
-fm #"github.com/xulang-org/nexus/foundation/math"
-cam #"github.com/xulang-org/nexus/resources/camera"
-mesh #"github.com/xulang-org/nexus/resources/mesh"
-lights #"github.com/xulang-org/nexus/resources/lighting"
-nexus #"github.com/xulang-org/nexus/scene"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
+fm #"github.com/xu-language/nexus/foundation/math"
+cam #"github.com/xu-language/nexus/resources/camera"
+mesh #"github.com/xu-language/nexus/resources/mesh"
+lights #"github.com/xu-language/nexus/resources/lighting"
+nexus #"github.com/xu-language/nexus/scene"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
 
 fn quad_xy(w f64, h f64, normal fm.Vec3) mesh.MeshData3D {
     $d := mesh.new_mesh_data_3d()

@@ -126,7 +126,7 @@ Unified Project Editor, real-time 3D effects pipeline, XACP automation, `>>>` er
 
 ## v0.1.1
 
-First public tagged release of Nexus Engine (`github.com/xulang-org/nexus`), aligned with **Xu SDK v0.14.2**.
+First public tagged release of Nexus Engine (`github.com/xu-language/nexus`), aligned with **Xu SDK v0.14.2**.
 
 ### Highlights
 

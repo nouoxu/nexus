@@ -1,6 +1,6 @@
 @main
-worlds #"github.com/xulang-org/nexus/integration/scene_audio"
-audio #"github.com/xulang-org/nexus/audio"
+worlds #"github.com/xu-language/nexus/integration/scene_audio"
+audio #"github.com/xu-language/nexus/audio"
 #os
 #strconv
 #errors

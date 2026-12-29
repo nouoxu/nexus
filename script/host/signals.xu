@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/script/host"
+@"github.com/xu-language/nexus/script/host"
 
-nexus #"github.com/xulang-org/nexus/scene"
+nexus #"github.com/xu-language/nexus/scene"
 bc #script/bytecode
 #errors
 

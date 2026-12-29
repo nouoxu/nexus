@@ -1,17 +1,17 @@
 @main
 
-light_data #"github.com/xulang-org/nexus/resources/lighting"
+light_data #"github.com/xu-language/nexus/resources/lighting"
 
 #gpu
 
-mesh_shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
-worlds #"github.com/xulang-org/nexus/integration/scene_audio"
-loader #"github.com/xulang-org/nexus/integration/scene_render"
-files #"github.com/xulang-org/nexus/integration/scene"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-scene_render #"github.com/xulang-org/nexus/integration/rendering/three_d"
-fm #"github.com/xulang-org/nexus/foundation/math"
-nexus #"github.com/xulang-org/nexus/scene"
+mesh_shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
+worlds #"github.com/xu-language/nexus/integration/scene_audio"
+loader #"github.com/xu-language/nexus/integration/scene_render"
+files #"github.com/xu-language/nexus/integration/scene"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
+fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/xu-language/nexus/scene"
 
 fn bad_graphics(device &ren.Device3D) bool { loader.load(device, "build/scene-av/world.xuscene") >>> (err) { << true }
     << false }

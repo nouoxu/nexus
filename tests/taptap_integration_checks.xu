@@ -1,12 +1,12 @@
 @main
 
-inp #"github.com/xulang-org/nexus/input"
-ps #"github.com/xulang-org/nexus/integration/platform_services"
-vp #"github.com/xulang-org/nexus/integration/viewport"
-rc #"github.com/xulang-org/nexus/resources/console"
-rt #"github.com/xulang-org/nexus/resources/taptap"
-tt #"github.com/xulang-org/nexus/taptap"
-timing #"github.com/xulang-org/nexus/timing"
+inp #"github.com/xu-language/nexus/input"
+ps #"github.com/xu-language/nexus/integration/platform_services"
+vp #"github.com/xu-language/nexus/integration/viewport"
+rc #"github.com/xu-language/nexus/resources/console"
+rt #"github.com/xu-language/nexus/resources/taptap"
+tt #"github.com/xu-language/nexus/taptap"
+timing #"github.com/xu-language/nexus/timing"
 #os
 #path/filepath
 #strings

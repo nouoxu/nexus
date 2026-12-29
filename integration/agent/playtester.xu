@@ -1,9 +1,9 @@
-@"github.com/xulang-org/nexus/integration/agent"
+@"github.com/xu-language/nexus/integration/agent"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-inp #"github.com/xulang-org/nexus/input"
-nav #"github.com/xulang-org/nexus/navigation"
-world #"github.com/xulang-org/nexus/integration/world"
+fm #"github.com/xu-language/nexus/foundation/math"
+inp #"github.com/xu-language/nexus/input"
+nav #"github.com/xu-language/nexus/navigation"
+world #"github.com/xu-language/nexus/integration/world"
 #encoding/json
 #errors
 #math

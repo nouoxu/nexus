@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/integration/viewport"
+@"github.com/xu-language/nexus/integration/viewport"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #window
 #math
 #errors

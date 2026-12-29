@@ -1,10 +1,10 @@
 @main
 
-assets_vfs #"github.com/xulang-org/nexus/integration/assets"
-images #"github.com/xulang-org/nexus/resources/image"
-ktx2 #"github.com/xulang-org/nexus/formats/ktx2"
-ren3 #"github.com/xulang-org/nexus/rendering/three_d"
-stream #"github.com/xulang-org/nexus/integration/streaming"
+assets_vfs #"github.com/xu-language/nexus/integration/assets"
+images #"github.com/xu-language/nexus/resources/image"
+ktx2 #"github.com/xu-language/nexus/formats/ktx2"
+ren3 #"github.com/xu-language/nexus/rendering/three_d"
+stream #"github.com/xu-language/nexus/integration/streaming"
 #errors
 #math
 #os

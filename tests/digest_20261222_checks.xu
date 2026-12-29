@@ -1,10 +1,10 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-ren2 #"github.com/xulang-org/nexus/rendering/two_d"
-nui #"github.com/xulang-org/nexus/integration/ui"
-proj #"github.com/xulang-org/nexus/integration/project"
-ps #"github.com/xulang-org/nexus/integration/platform_services"
+fm #"github.com/xu-language/nexus/foundation/math"
+ren2 #"github.com/xu-language/nexus/rendering/two_d"
+nui #"github.com/xu-language/nexus/integration/ui"
+proj #"github.com/xu-language/nexus/integration/project"
+ps #"github.com/xu-language/nexus/integration/platform_services"
 #errors
 #os
 #os/exec

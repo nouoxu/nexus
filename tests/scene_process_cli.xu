@@ -1,10 +1,10 @@
 @main
 
-scene #"github.com/xulang-org/nexus/integration/scene"
-codec #"github.com/xulang-org/nexus/formats/scene"
-nexus #"github.com/xulang-org/nexus/scene"
-fm #"github.com/xulang-org/nexus/foundation/math"
-camera_data #"github.com/xulang-org/nexus/resources/camera"
+scene #"github.com/xu-language/nexus/integration/scene"
+codec #"github.com/xu-language/nexus/formats/scene"
+nexus #"github.com/xu-language/nexus/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+camera_data #"github.com/xu-language/nexus/resources/camera"
 #os
 
 fn run() int {

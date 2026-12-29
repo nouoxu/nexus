@@ -1,14 +1,14 @@
 @main
 
-anim #"github.com/xulang-org/nexus/animation/timeline"
-mix #"github.com/xulang-org/nexus/audio/mixer"
-ecs #"github.com/xulang-org/nexus/ecs"
-fm #"github.com/xulang-org/nexus/foundation/math"
-sp #"github.com/xulang-org/nexus/foundation/spatial"
-netw #"github.com/xulang-org/nexus/networking"
-pcm #"github.com/xulang-org/nexus/resources/audio"
-persist #"github.com/xulang-org/nexus/resources/persistence"
-scene #"github.com/xulang-org/nexus/scene"
+anim #"github.com/xu-language/nexus/animation/timeline"
+mix #"github.com/xu-language/nexus/audio/mixer"
+ecs #"github.com/xu-language/nexus/ecs"
+fm #"github.com/xu-language/nexus/foundation/math"
+sp #"github.com/xu-language/nexus/foundation/spatial"
+netw #"github.com/xu-language/nexus/networking"
+pcm #"github.com/xu-language/nexus/resources/audio"
+persist #"github.com/xu-language/nexus/resources/persistence"
+scene #"github.com/xu-language/nexus/scene"
 #errors
 #math
 #strings

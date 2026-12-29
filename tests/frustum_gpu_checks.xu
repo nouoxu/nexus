@@ -2,13 +2,13 @@
 #gpu
 #os
 #math
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
-fm #"github.com/xulang-org/nexus/foundation/math"
-nexus #"github.com/xulang-org/nexus/scene"
-scene_render #"github.com/xulang-org/nexus/integration/rendering/three_d"
-lights #"github.com/xulang-org/nexus/resources/lighting"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
+fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/xu-language/nexus/scene"
+scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
+lights #"github.com/xu-language/nexus/resources/lighting"
 fn bad_draw(scene &scene_render.Scene3D,device $&ren.Device3D,tree &nexus.SceneTree,view fm.Mat4) bool {
     scene.draw(device,tree,view) >>>(err){ << true }
     << false

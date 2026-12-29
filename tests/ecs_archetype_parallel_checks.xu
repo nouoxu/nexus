@@ -2,8 +2,8 @@
 
 #math
 #time
-fm #"github.com/xulang-org/nexus/foundation/math"
-ecs #"github.com/xulang-org/nexus/ecs"
+fm #"github.com/xu-language/nexus/foundation/math"
+ecs #"github.com/xu-language/nexus/ecs"
 
 fn vec_close(a fm.Vec3, b fm.Vec3) bool {
     << math.abs(a.x - b.x) < 1e-9 && math.abs(a.y - b.y) < 1e-9 && math.abs(a.z - b.z) < 1e-9

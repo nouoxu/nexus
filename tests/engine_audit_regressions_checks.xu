@@ -7,21 +7,21 @@
 #path/filepath
 #time
 
-files #"github.com/xulang-org/nexus/internal/file_snapshot"
-scene #"github.com/xulang-org/nexus/scene"
-ecs #"github.com/xulang-org/nexus/ecs"
-fm #"github.com/xulang-org/nexus/foundation/math"
-rmesh #"github.com/xulang-org/nexus/resources/mesh"
-ren3 #"github.com/xulang-org/nexus/rendering/three_d"
-rlight #"github.com/xulang-org/nexus/resources/lighting"
-ktx2 #"github.com/xulang-org/nexus/formats/ktx2"
-mn #"github.com/xulang-org/nexus/platform/mobile_native"
-assets #"github.com/xulang-org/nexus/integration/assets"
-nxnet #"github.com/xulang-org/nexus/networking"
-pcm #"github.com/xulang-org/nexus/resources/audio"
-wav #"github.com/xulang-org/nexus/formats/wav"
-timeline #"github.com/xulang-org/nexus/animation/timeline"
-images #"github.com/xulang-org/nexus/resources/image"
+files #"github.com/xu-language/nexus/internal/file_snapshot"
+scene #"github.com/xu-language/nexus/scene"
+ecs #"github.com/xu-language/nexus/ecs"
+fm #"github.com/xu-language/nexus/foundation/math"
+rmesh #"github.com/xu-language/nexus/resources/mesh"
+ren3 #"github.com/xu-language/nexus/rendering/three_d"
+rlight #"github.com/xu-language/nexus/resources/lighting"
+ktx2 #"github.com/xu-language/nexus/formats/ktx2"
+mn #"github.com/xu-language/nexus/platform/mobile_native"
+assets #"github.com/xu-language/nexus/integration/assets"
+nxnet #"github.com/xu-language/nexus/networking"
+pcm #"github.com/xu-language/nexus/resources/audio"
+wav #"github.com/xu-language/nexus/formats/wav"
+timeline #"github.com/xu-language/nexus/animation/timeline"
+images #"github.com/xu-language/nexus/resources/image"
 
 fn test_file_snapshot_roundtrip() int {
     tmp := filepath.join([os.temp_dir(), "nexus_audit_snap_" + str(os.getpid()) + "_" + str(time.now())])

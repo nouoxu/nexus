@@ -1,9 +1,9 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-camera_data #"github.com/xulang-org/nexus/resources/camera"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-resource #"github.com/xulang-org/nexus/resources/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+camera_data #"github.com/xu-language/nexus/resources/camera"
+rm #"github.com/xu-language/nexus/resources/modeling"
+resource #"github.com/xu-language/nexus/resources/scene"
 #ui/draw
 #ui/layout
 #math

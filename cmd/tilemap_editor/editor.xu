@@ -1,9 +1,9 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
-resource #"github.com/xulang-org/nexus/resources/scene"
-tiles #"github.com/xulang-org/nexus/resources/tilemap"
+fm #"github.com/xu-language/nexus/foundation/math"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+resource #"github.com/xu-language/nexus/resources/scene"
+tiles #"github.com/xu-language/nexus/resources/tilemap"
 #crypto/sha256
 #errors
 #math

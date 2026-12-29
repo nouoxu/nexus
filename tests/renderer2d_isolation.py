@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory(prefix='xu-nexus-render-isolation-') as tempora
         shutil.copytree(ROOT / name, target / name)
     (target / 'checks').mkdir()
     sdk = next(line for line in (ROOT / 'xu.xun').read_text().splitlines() if line.startswith('xu:'))
-    (target / 'checks/xu.xun').write_text('module: example/renderer_isolation\nversion: !ver 0.1.0\n' + sdk + '\nrequire:\n  "github.com/xulang-org/nexus": file:..\n')
+    (target / 'checks/xu.xun').write_text('module: example/renderer_isolation\nversion: !ver 0.1.0\n' + sdk + '\nrequire:\n  "github.com/xu-language/nexus": file:..\n')
     main = target / 'checks/main.xu'
     shutil.copyfile(ROOT / 'tests/canvas_gpu_checks.xu', main)
     assert not list(target.glob('*.xu'))

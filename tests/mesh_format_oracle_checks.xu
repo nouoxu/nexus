@@ -1,6 +1,6 @@
 @main
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-files #"github.com/xulang-org/nexus/assets/mesh"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+files #"github.com/xu-language/nexus/assets/mesh"
 #os
 #math
 fn run() int {

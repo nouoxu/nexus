@@ -1,6 +1,6 @@
 @main
 
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #encoding/json
 #path/filepath
 #strconv

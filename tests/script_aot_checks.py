@@ -116,7 +116,7 @@ def main():
         f'version: !ver 0.1.0\n'
         f'xu: !ver {sdk}\n'
         f'require:\n'
-        f'  "github.com/xulang-org/nexus": file:{root}\n'
+        f'  "github.com/xu-language/nexus": file:{root}\n'
         f'native:\n'
         f'  nexus_swarm_aot: file:./swarm_aot.xulib\n'
     )

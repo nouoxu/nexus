@@ -3,10 +3,10 @@
 #math
 #os
 
-assets #"github.com/xulang-org/nexus/assets/audio"
-fm #"github.com/xulang-org/nexus/foundation/math"
-mix #"github.com/xulang-org/nexus/audio/mixer"
-music #"github.com/xulang-org/nexus/integration/audio_stream"
+assets #"github.com/xu-language/nexus/assets/audio"
+fm #"github.com/xu-language/nexus/foundation/math"
+mix #"github.com/xu-language/nexus/audio/mixer"
+music #"github.com/xu-language/nexus/integration/audio_stream"
 
 fn check_async_audio_pool_and_seek() int {
     cfg := music.AsyncAudioConfig{worker_count: 3, chunk_frames: 512, max_inflight_chunks: 4}

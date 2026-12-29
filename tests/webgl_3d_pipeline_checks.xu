@@ -1,10 +1,10 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-cam #"github.com/xulang-org/nexus/resources/camera"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-modeling #"github.com/xulang-org/nexus/modeling"
-webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
+fm #"github.com/xu-language/nexus/foundation/math"
+cam #"github.com/xu-language/nexus/resources/camera"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+modeling #"github.com/xu-language/nexus/modeling"
+webgl #"github.com/xu-language/nexus/integration/rendering/webgl"
 #errors
 #math
 

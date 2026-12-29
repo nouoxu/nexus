@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/formats/gltf"
+@"github.com/xu-language/nexus/formats/gltf"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
+fm #"github.com/xu-language/nexus/foundation/math"
+meshes #"github.com/xu-language/nexus/resources/mesh"
 #errors
 
 fn is_identity_world_mat(m &fm.Mat4) bool {

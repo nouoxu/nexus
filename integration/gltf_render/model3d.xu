@@ -1,13 +1,13 @@
-@"github.com/xulang-org/nexus/integration/gltf_render"
+@"github.com/xu-language/nexus/integration/gltf_render"
 
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-scene_render #"github.com/xulang-org/nexus/integration/rendering/three_d"
-assets #"github.com/xulang-org/nexus/assets/gltf"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-gv #"github.com/xulang-org/nexus/integration/gltf_validate"
-image_render #"github.com/xulang-org/nexus/integration/image_render/three_d"
-nexus #"github.com/xulang-org/nexus/scene"
-images #"github.com/xulang-org/nexus/resources/image"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
+assets #"github.com/xu-language/nexus/assets/gltf"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+gv #"github.com/xu-language/nexus/integration/gltf_validate"
+image_render #"github.com/xu-language/nexus/integration/image_render/three_d"
+nexus #"github.com/xu-language/nexus/scene"
+images #"github.com/xu-language/nexus/resources/image"
 #errors
 
 // Owning meshes/images, shared material values, one source fingerprint. Images

@@ -1,11 +1,11 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-scene #"github.com/xulang-org/nexus/scene"
-models3d #"github.com/xulang-org/nexus/integration/scene_render"
-world3d #"github.com/xulang-org/nexus/integration/rendering/three_d"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
+fm #"github.com/xu-language/nexus/foundation/math"
+scene #"github.com/xu-language/nexus/scene"
+models3d #"github.com/xu-language/nexus/integration/scene_render"
+world3d #"github.com/xu-language/nexus/integration/rendering/three_d"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
 #gpu
 #math
 

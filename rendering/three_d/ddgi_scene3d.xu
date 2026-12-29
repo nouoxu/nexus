@@ -1,9 +1,9 @@
-@"github.com/xulang-org/nexus/rendering/three_d"
+@"github.com/xu-language/nexus/rendering/three_d"
 
 #errors
 #math
-fm #"github.com/xulang-org/nexus/foundation/math"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
+fm #"github.com/xu-language/nexus/foundation/math"
+meshes #"github.com/xu-language/nexus/resources/mesh"
 
 pub const MAX_DDGI_PROBES = 1024
 pub const MAX_DDGI_TRIANGLES = 32768

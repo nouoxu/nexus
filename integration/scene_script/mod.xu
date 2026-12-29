@@ -1,11 +1,11 @@
-@"github.com/xulang-org/nexus/integration/scene_script"
+@"github.com/xu-language/nexus/integration/scene_script"
 
-resource #"github.com/xulang-org/nexus/resources/scene"
-node_files #"github.com/xulang-org/nexus/integration/scene"
-nexus #"github.com/xulang-org/nexus/scene"
+resource #"github.com/xu-language/nexus/resources/scene"
+node_files #"github.com/xu-language/nexus/integration/scene"
+nexus #"github.com/xu-language/nexus/scene"
 bc #script/bytecode
-host #"github.com/xulang-org/nexus/script/host"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+host #"github.com/xu-language/nexus/script/host"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 #path/filepath
 #errors

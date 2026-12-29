@@ -1,14 +1,14 @@
-@"github.com/xulang-org/nexus/integration/agent"
+@"github.com/xu-language/nexus/integration/agent"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-ren3 #"github.com/xulang-org/nexus/rendering/three_d"
-rlight #"github.com/xulang-org/nexus/resources/lighting"
-rmesh #"github.com/xulang-org/nexus/resources/mesh"
-scene #"github.com/xulang-org/nexus/scene"
-shd #"github.com/xulang-org/nexus/assets/shaders/three_d"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-s3w #"github.com/xulang-org/nexus/integration/rendering/scene3d_webgl"
-webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
+fm #"github.com/xu-language/nexus/foundation/math"
+ren3 #"github.com/xu-language/nexus/rendering/three_d"
+rlight #"github.com/xu-language/nexus/resources/lighting"
+rmesh #"github.com/xu-language/nexus/resources/mesh"
+scene #"github.com/xu-language/nexus/scene"
+shd #"github.com/xu-language/nexus/assets/shaders/three_d"
+rm #"github.com/xu-language/nexus/resources/modeling"
+s3w #"github.com/xu-language/nexus/integration/rendering/scene3d_webgl"
+webgl #"github.com/xu-language/nexus/integration/rendering/webgl"
 #encoding/json
 #errors
 #gpu

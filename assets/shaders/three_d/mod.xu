@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/assets/shaders/three_d"
+@"github.com/xu-language/nexus/assets/shaders/three_d"
 
-renderer #"github.com/xulang-org/nexus/rendering/three_d"
-files #"github.com/xulang-org/nexus/internal/file_snapshot"
+renderer #"github.com/xu-language/nexus/rendering/three_d"
+files #"github.com/xu-language/nexus/internal/file_snapshot"
 #gpu
 #errors
 

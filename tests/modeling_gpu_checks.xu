@@ -1,8 +1,8 @@
 @main
 
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-project #"github.com/xulang-org/nexus/integration/project"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+project #"github.com/xu-language/nexus/integration/project"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 #encoding/json
 #errors

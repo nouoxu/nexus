@@ -1,8 +1,8 @@
 @main
 
-plat #"github.com/xulang-org/nexus/platform/console"
-cs #"github.com/xulang-org/nexus/console"
-rc #"github.com/xulang-org/nexus/resources/console"
+plat #"github.com/xu-language/nexus/platform/console"
+cs #"github.com/xu-language/nexus/console"
+rc #"github.com/xu-language/nexus/resources/console"
 #os
 
 fn to_bytes(s string) []u8 {

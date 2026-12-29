@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/physics3d"
+@"github.com/xu-language/nexus/physics3d"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #errors
 
 pub const TRIGGER_ENTER = 1

@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/rendering/two_d"
+@"github.com/xu-language/nexus/rendering/two_d"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #errors
 #math
 

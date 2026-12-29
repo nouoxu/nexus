@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/input"
+@"github.com/xu-language/nexus/input"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #errors
 #math
 

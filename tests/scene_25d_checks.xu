@@ -1,11 +1,11 @@
 @main
 
-codec #"github.com/xulang-org/nexus/formats/scene"
-fm #"github.com/xulang-org/nexus/foundation/math"
-physics #"github.com/xulang-org/nexus/physics2d"
-scene2d #"github.com/xulang-org/nexus/integration/rendering/two_d"
-tiles #"github.com/xulang-org/nexus/resources/tilemap"
-nexus #"github.com/xulang-org/nexus/scene"
+codec #"github.com/xu-language/nexus/formats/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+physics #"github.com/xu-language/nexus/physics2d"
+scene2d #"github.com/xu-language/nexus/integration/rendering/two_d"
+tiles #"github.com/xu-language/nexus/resources/tilemap"
+nexus #"github.com/xu-language/nexus/scene"
 #math
 #os
 #strings

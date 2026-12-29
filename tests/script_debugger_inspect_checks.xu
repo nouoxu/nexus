@@ -1,14 +1,14 @@
 @main
 
 bc #script/bytecode
-sc #"github.com/xulang-org/nexus/script/profile"
+sc #"github.com/xu-language/nexus/script/profile"
 vm #script/vm
-shost #"github.com/xulang-org/nexus/script/host"
-nexus #"github.com/xulang-org/nexus/scene"
-controls #"github.com/xulang-org/nexus/input"
-xacp #"github.com/xulang-org/nexus/xacp"
-insp #"github.com/xulang-org/nexus/integration/inspect"
-agent #"github.com/xulang-org/nexus/integration/agent"
+shost #"github.com/xu-language/nexus/script/host"
+nexus #"github.com/xu-language/nexus/scene"
+controls #"github.com/xu-language/nexus/input"
+xacp #"github.com/xu-language/nexus/xacp"
+insp #"github.com/xu-language/nexus/integration/inspect"
+agent #"github.com/xu-language/nexus/integration/agent"
 #encoding/json
 #errors
 #math

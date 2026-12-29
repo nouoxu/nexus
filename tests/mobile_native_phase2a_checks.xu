@@ -1,7 +1,7 @@
 @main
 
-mn #"github.com/xulang-org/nexus/platform/mobile_native"
-nx2d #"github.com/xulang-org/nexus/integration/rendering/nx2d"
+mn #"github.com/xu-language/nexus/platform/mobile_native"
+nx2d #"github.com/xu-language/nexus/integration/rendering/nx2d"
 #audio/stream
 #errors
 #gpu

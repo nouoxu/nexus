@@ -1,4 +1,4 @@
-@"github.com/xulang-org/nexus/ai"
+@"github.com/xu-language/nexus/ai"
 // Nexus World-Model & AI Agent Zero-Copy Perception Bridge (`nexus/ai/perception_bridge.xu`).
 //
 // Connects Nexus 2D/3D game scenes, Behavior-Tree agents, and AMI world models

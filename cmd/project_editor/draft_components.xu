@@ -1,13 +1,13 @@
 @main
 
-resource #"github.com/xulang-org/nexus/resources/scene"
-camera_data #"github.com/xulang-org/nexus/resources/camera"
-light_data #"github.com/xulang-org/nexus/resources/lighting"
-shadow_data #"github.com/xulang-org/nexus/resources/shadow"
-sprite3d #"github.com/xulang-org/nexus/resources/sprite3d"
-tilemap #"github.com/xulang-org/nexus/resources/tilemap"
-fm #"github.com/xulang-org/nexus/foundation/math"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+resource #"github.com/xu-language/nexus/resources/scene"
+camera_data #"github.com/xu-language/nexus/resources/camera"
+light_data #"github.com/xu-language/nexus/resources/lighting"
+shadow_data #"github.com/xu-language/nexus/resources/shadow"
+sprite3d #"github.com/xu-language/nexus/resources/sprite3d"
+tilemap #"github.com/xu-language/nexus/resources/tilemap"
+fm #"github.com/xu-language/nexus/foundation/math"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 #path/filepath
 #strconv

@@ -1,4 +1,4 @@
-@"github.com/xulang-org/nexus/networking"
+@"github.com/xu-language/nexus/networking"
 
 #encoding/binary
 #errors

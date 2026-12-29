@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/integration/world"
+@"github.com/xu-language/nexus/integration/world"
 
-inp #"github.com/xulang-org/nexus/input"
-scenes #"github.com/xulang-org/nexus/scene"
+inp #"github.com/xu-language/nexus/input"
+scenes #"github.com/xu-language/nexus/scene"
 #crypto/sha256
 #errors
 #math

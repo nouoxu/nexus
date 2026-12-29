@@ -1,9 +1,9 @@
-@"github.com/xulang-org/nexus/xacp"
+@"github.com/xu-language/nexus/xacp"
 
-diag #"github.com/xulang-org/nexus/foundation/diagnostics"
-scene #"github.com/xulang-org/nexus/scene"
-controls #"github.com/xulang-org/nexus/input"
-timing #"github.com/xulang-org/nexus/timing"
+diag #"github.com/xu-language/nexus/foundation/diagnostics"
+scene #"github.com/xu-language/nexus/scene"
+controls #"github.com/xu-language/nexus/input"
+timing #"github.com/xu-language/nexus/timing"
 #encoding/xun
 #encoding/base64
 #math

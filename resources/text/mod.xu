@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/resources/text"
+@"github.com/xu-language/nexus/resources/text"
 
-canvas #"github.com/xulang-org/nexus/resources/canvas"
-fm #"github.com/xulang-org/nexus/foundation/math"
+canvas #"github.com/xu-language/nexus/resources/canvas"
+fm #"github.com/xu-language/nexus/foundation/math"
 font #ui/font
 #errors
 #math

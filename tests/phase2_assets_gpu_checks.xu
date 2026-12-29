@@ -1,19 +1,19 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-scene #"github.com/xulang-org/nexus/scene"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
-world3d #"github.com/xulang-org/nexus/integration/rendering/three_d"
-models3d #"github.com/xulang-org/nexus/integration/scene_render"
-node_files #"github.com/xulang-org/nexus/integration/scene"
-resource #"github.com/xulang-org/nexus/resources/scene"
-codec #"github.com/xulang-org/nexus/formats/scene"
-avfs #"github.com/xulang-org/nexus/integration/assets"
-bm #"github.com/xulang-org/nexus/integration/bundle"
-images #"github.com/xulang-org/nexus/assets/image"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+fm #"github.com/xu-language/nexus/foundation/math"
+scene #"github.com/xu-language/nexus/scene"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
+world3d #"github.com/xu-language/nexus/integration/rendering/three_d"
+models3d #"github.com/xu-language/nexus/integration/scene_render"
+node_files #"github.com/xu-language/nexus/integration/scene"
+resource #"github.com/xu-language/nexus/resources/scene"
+codec #"github.com/xu-language/nexus/formats/scene"
+avfs #"github.com/xu-language/nexus/integration/assets"
+bm #"github.com/xu-language/nexus/integration/bundle"
+images #"github.com/xu-language/nexus/assets/image"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 #errors
 #gpu

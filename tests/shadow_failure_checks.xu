@@ -1,12 +1,12 @@
 @main
 #gpu
 #os
-fm #"github.com/xulang-org/nexus/foundation/math"
-policy #"github.com/xulang-org/nexus/resources/shadow"
-mesh #"github.com/xulang-org/nexus/resources/mesh"
-lights #"github.com/xulang-org/nexus/resources/lighting"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
+fm #"github.com/xu-language/nexus/foundation/math"
+policy #"github.com/xu-language/nexus/resources/shadow"
+mesh #"github.com/xu-language/nexus/resources/mesh"
+lights #"github.com/xu-language/nexus/resources/lighting"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
 fn failed_render(shadow $&ren.ShadowMap3D,device &ren.Device3D,casters &[]ren.ShadowCaster3D,description policy.ShadowDescription3D) bool {
     shadow.render(device,casters,description) >>>(err){ assert(err.msg()=="gpu: injected consumed submit failure")
         << true }

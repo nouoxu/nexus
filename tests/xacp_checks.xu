@@ -1,11 +1,11 @@
 @main
 
-diag #"github.com/xulang-org/nexus/foundation/diagnostics"
-fm #"github.com/xulang-org/nexus/foundation/math"
-scene #"github.com/xulang-org/nexus/scene"
-controls #"github.com/xulang-org/nexus/input"
-timing #"github.com/xulang-org/nexus/timing"
-xacp #"github.com/xulang-org/nexus/xacp"
+diag #"github.com/xu-language/nexus/foundation/diagnostics"
+fm #"github.com/xu-language/nexus/foundation/math"
+scene #"github.com/xu-language/nexus/scene"
+controls #"github.com/xu-language/nexus/input"
+timing #"github.com/xu-language/nexus/timing"
+xacp #"github.com/xu-language/nexus/xacp"
 #encoding/xun
 #os
 #strings

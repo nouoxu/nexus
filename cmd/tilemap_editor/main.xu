@@ -1,7 +1,7 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-project #"github.com/xulang-org/nexus/integration/project"
+fm #"github.com/xu-language/nexus/foundation/math"
+project #"github.com/xu-language/nexus/integration/project"
 #errors
 #math
 #os

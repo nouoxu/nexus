@@ -1,17 +1,17 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-cam #"github.com/xulang-org/nexus/resources/camera"
-img_data #"github.com/xulang-org/nexus/resources/image"
-light_data #"github.com/xulang-org/nexus/resources/lighting"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-modeling #"github.com/xulang-org/nexus/modeling"
-scene #"github.com/xulang-org/nexus/scene"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-ren_int #"github.com/xulang-org/nexus/integration/rendering/three_d"
-webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
-s3w #"github.com/xulang-org/nexus/integration/rendering/scene3d_webgl"
+fm #"github.com/xu-language/nexus/foundation/math"
+cam #"github.com/xu-language/nexus/resources/camera"
+img_data #"github.com/xu-language/nexus/resources/image"
+light_data #"github.com/xu-language/nexus/resources/lighting"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+rm #"github.com/xu-language/nexus/resources/modeling"
+modeling #"github.com/xu-language/nexus/modeling"
+scene #"github.com/xu-language/nexus/scene"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+ren_int #"github.com/xu-language/nexus/integration/rendering/three_d"
+webgl #"github.com/xu-language/nexus/integration/rendering/webgl"
+s3w #"github.com/xu-language/nexus/integration/rendering/scene3d_webgl"
 #errors
 #math
 

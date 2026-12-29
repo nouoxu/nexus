@@ -1,10 +1,10 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-rs #"github.com/xulang-org/nexus/resources/scene"
-codec #"github.com/xulang-org/nexus/formats/scene"
-mod #"github.com/xulang-org/nexus/modeling"
+fm #"github.com/xu-language/nexus/foundation/math"
+rm #"github.com/xu-language/nexus/resources/modeling"
+rs #"github.com/xu-language/nexus/resources/scene"
+codec #"github.com/xu-language/nexus/formats/scene"
+mod #"github.com/xu-language/nexus/modeling"
 #errors
 #math
 #strings

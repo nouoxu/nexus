@@ -1,9 +1,9 @@
-@"github.com/xulang-org/nexus/integration/world"
+@"github.com/xu-language/nexus/integration/world"
 
-ev #"github.com/xulang-org/nexus/foundation/events"
-fm #"github.com/xulang-org/nexus/foundation/math"
-scenes #"github.com/xulang-org/nexus/scene"
-timing #"github.com/xulang-org/nexus/timing"
+ev #"github.com/xu-language/nexus/foundation/events"
+fm #"github.com/xu-language/nexus/foundation/math"
+scenes #"github.com/xu-language/nexus/scene"
+timing #"github.com/xu-language/nexus/timing"
 #errors
 
 // Unified runtime simulation container owning one SceneTree, one ScaledClock,

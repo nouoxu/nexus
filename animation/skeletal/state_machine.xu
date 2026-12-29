@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/animation/skeletal"
+@"github.com/xu-language/nexus/animation/skeletal"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
+fm #"github.com/xu-language/nexus/foundation/math"
+gltf #"github.com/xu-language/nexus/formats/gltf"
 #errors
 #math
 

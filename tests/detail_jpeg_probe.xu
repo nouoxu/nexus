@@ -1,6 +1,6 @@
 @main
 #os
-images #"github.com/xulang-org/nexus/assets/image"
+images #"github.com/xu-language/nexus/assets/image"
 fn run() int {
     args := os.args()
     raw := os.read(args[1]+"") >>>

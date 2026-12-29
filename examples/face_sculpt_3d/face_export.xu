@@ -1,12 +1,12 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-obj #"github.com/xulang-org/nexus/formats/obj"
-stl #"github.com/xulang-org/nexus/formats/stl"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
-images #"github.com/xulang-org/nexus/resources/image"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
+fm #"github.com/xu-language/nexus/foundation/math"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+obj #"github.com/xu-language/nexus/formats/obj"
+stl #"github.com/xu-language/nexus/formats/stl"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+images #"github.com/xu-language/nexus/resources/image"
+meshes #"github.com/xu-language/nexus/resources/mesh"
 #errors
 #math
 #os

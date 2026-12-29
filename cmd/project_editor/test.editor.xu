@@ -1,16 +1,16 @@
 @main
 
-resource #"github.com/xulang-org/nexus/resources/scene"
-camera_data #"github.com/xulang-org/nexus/resources/camera"
-light_data #"github.com/xulang-org/nexus/resources/lighting"
-assets_pkg #"github.com/xulang-org/nexus/integration/assets"
-proj_pkg #"github.com/xulang-org/nexus/integration/project"
-files #"github.com/xulang-org/nexus/integration/scene"
-fm #"github.com/xulang-org/nexus/foundation/math"
-sprite3d #"github.com/xulang-org/nexus/resources/sprite3d"
-tilemap #"github.com/xulang-org/nexus/resources/tilemap"
-skel #"github.com/xulang-org/nexus/animation/skeletal"
-tl #"github.com/xulang-org/nexus/animation/timeline"
+resource #"github.com/xu-language/nexus/resources/scene"
+camera_data #"github.com/xu-language/nexus/resources/camera"
+light_data #"github.com/xu-language/nexus/resources/lighting"
+assets_pkg #"github.com/xu-language/nexus/integration/assets"
+proj_pkg #"github.com/xu-language/nexus/integration/project"
+files #"github.com/xu-language/nexus/integration/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+sprite3d #"github.com/xu-language/nexus/resources/sprite3d"
+tilemap #"github.com/xu-language/nexus/resources/tilemap"
+skel #"github.com/xu-language/nexus/animation/skeletal"
+tl #"github.com/xu-language/nexus/animation/timeline"
 #crypto/sha256
 #image/png
 #ui

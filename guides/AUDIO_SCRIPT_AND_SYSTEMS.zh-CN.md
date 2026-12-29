@@ -9,8 +9,8 @@
 音频、表面和脚本使用同一格式；编码器始终写全所有顶层数组。
 
 ```xu
-worlds #"github.com/xulang-org/nexus/integration/scene_audio"
-audio #"github.com/xulang-org/nexus/audio"
+worlds #"github.com/xu-language/nexus/integration/scene_audio"
+audio #"github.com/xu-language/nexus/audio"
 
 $world := worlds.load("audio.xuscene", 48000) >>>
 $output := audio.open_output(world.sample_rate()) >>>
@@ -73,7 +73,7 @@ make demo-scene-av
 脚本仍是已有 `xu-scalar-v1` 子集：物理更新和标量信号处理函数、有限 f64 状态；尚无完整对象绑定、协程或通用函数调用。
 
 ```xu
-scripting #"github.com/xulang-org/nexus/integration/scene_script"
+scripting #"github.com/xu-language/nexus/integration/scene_script"
 
 $scripts := scripting.load("scripts.xuscene") >>>
 parent := tree.root()
@@ -137,9 +137,9 @@ Metal/CoreAudio 示例在第 60 帧接纳已准备候选，保持计数与路由
 只构建音频可用 `make native-audio`，不要求 GPU 归档、着色器编译器或窗口资源。
 
 ```xu
-audio #"github.com/xulang-org/nexus/audio"
-mix #"github.com/xulang-org/nexus/audio/mixer"
-assets #"github.com/xulang-org/nexus/assets/audio"
+audio #"github.com/xu-language/nexus/audio"
+mix #"github.com/xu-language/nexus/audio/mixer"
+assets #"github.com/xu-language/nexus/assets/audio"
 
 clip := assets.load_wav("examples/audio/assets/chime.wav") >>>
 $mixer := mix.new_mixer(48000, 32) >>>
@@ -199,7 +199,7 @@ make audio-smoke      # 默认设备运行静态/流式示例；无设备时明�
 默认五秒，可使用 `--seconds 10 --file path/to/music.wav`。示例使用当前线程补充源数据，未实现后台解码任务。
 
 ```xu
-music #"github.com/xulang-org/nexus/integration/audio_stream"
+music #"github.com/xu-language/nexus/integration/audio_stream"
 
 $track := music.open($&mixer, "music.wav", 8192, true) >>>
 track.refill($&mixer, 4096) >>>
@@ -395,7 +395,7 @@ report := scripts.dispatch(&tree, host.DEFAULT_DISPATCH_LIMIT) >>>
 引擎侧保留 `script/abi`（宿主调用 ABI 常量）、`script/host`（绑定场景暂停/删除、协同协程与节点信号）、`script/development`（开发态文件轮询更新）与 `script/profile`（引擎专属 `HostIntrinsic` 注册表）。文件有界快照与原子发布隔离在 `internal/file_snapshot`。
 ## 基础 3D 物理
 
-`github.com/xulang-org/nexus/physics3d` 以 +Y 为上方，复用 `foundation/math.Aabb3` 和向量。调用方按固定时间步计算位移，将碰撞结果写回角色或节点。查询在 CPU 上执行，碰撞体由调用方传入。
+`github.com/xu-language/nexus/physics3d` 以 +Y 为上方，复用 `foundation/math.Aabb3` 和向量。调用方按固定时间步计算位移，将碰撞结果写回角色或节点。查询在 CPU 上执行，碰撞体由调用方传入。
 
 | 接口 | 行为 |
 | --- | --- |
@@ -449,7 +449,7 @@ make benchmark-course benchmark-webgl
 `benchmark-webgl` 用 Node.js 分别测量微信小程序与抖音小游戏的 3D Wasm 加载、3000 次相机更新和线性内存，写入 `build/nexus-benchmark/webgl-wasm.json`。这一基线覆盖本地 Wasm 与帧包生成。宿主 GPU、应用进程内存和真机帧时间单独验收。
 ## XACP (智能体自动化控制)
 
-本库原生内置了对 **Xu Agent Control Protocol (XACP)** 的完整支持，模块路径为 `github.com/xulang-org/nexus/xacp`。外部 AI 智能体（Agent）、自动化测试套件或调试器可以通过标准 XACP/1 TCP 协议帧连接正在运行的游戏，实现对场景状态的高精度无感检测与闭环控制。
+本库原生内置了对 **Xu Agent Control Protocol (XACP)** 的完整支持，模块路径为 `github.com/xu-language/nexus/xacp`。外部 AI 智能体（Agent）、自动化测试套件或调试器可以通过标准 XACP/1 TCP 协议帧连接正在运行的游戏，实现对场景状态的高精度无感检测与闭环控制。
 
 ### 核心支持功能
 
@@ -484,7 +484,7 @@ xu xacp call --token dev-secret --save-png /tmp/frame.png 20000 ui.screenshot 'w
 
 在自定义游戏中接入：
 ```xu
-xacp #"github.com/xulang-org/nexus/xacp"
+xacp #"github.com/xu-language/nexus/xacp"
 
 // 1. 初始化控制实例（例如监听 19876）
 $ctrl := xacp.attach_tcp(19876)

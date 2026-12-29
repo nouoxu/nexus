@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/resources/scene"
+@"github.com/xu-language/nexus/resources/scene"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #errors
 
 pub const MAX_SCENE_TERRAINS = 16

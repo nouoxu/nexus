@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/integration/rendering/nx2d"
+@"github.com/xu-language/nexus/integration/rendering/nx2d"
 
-webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
+webgl #"github.com/xu-language/nexus/integration/rendering/webgl"
 #math
 
 pub const NXA1_M0 = 0x4e

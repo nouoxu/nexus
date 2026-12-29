@@ -1,8 +1,8 @@
 @main
-controls #"github.com/xulang-org/nexus/input"
-bridge #"github.com/xulang-org/nexus/integration/input"
-frames #"github.com/xulang-org/nexus/integration/frame"
-fm #"github.com/xulang-org/nexus/foundation/math"
+controls #"github.com/xu-language/nexus/input"
+bridge #"github.com/xu-language/nexus/integration/input"
+frames #"github.com/xu-language/nexus/integration/frame"
+fm #"github.com/xu-language/nexus/foundation/math"
 events #window/events
 fn touch_event(kind int) events.Event {
     $event := events.empty()

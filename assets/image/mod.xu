@@ -1,8 +1,8 @@
-@"github.com/xulang-org/nexus/assets/image"
+@"github.com/xu-language/nexus/assets/image"
 
-images #"github.com/xulang-org/nexus/resources/image"
-ktx2 #"github.com/xulang-org/nexus/formats/ktx2"
-files #"github.com/xulang-org/nexus/internal/file_snapshot"
+images #"github.com/xu-language/nexus/resources/image"
+ktx2 #"github.com/xu-language/nexus/formats/ktx2"
+files #"github.com/xu-language/nexus/internal/file_snapshot"
 #encoding/binary
 #image
 png_pure #image/png

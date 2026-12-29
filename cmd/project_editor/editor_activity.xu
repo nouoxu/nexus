@@ -1,7 +1,7 @@
 @main
 
-resource #"github.com/xulang-org/nexus/resources/scene"
-scene_fmt #"github.com/xulang-org/nexus/formats/scene"
+resource #"github.com/xu-language/nexus/resources/scene"
+scene_fmt #"github.com/xu-language/nexus/formats/scene"
 #errors
 #math
 #strings

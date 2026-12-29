@@ -1,10 +1,10 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-mdl #"github.com/xulang-org/nexus/modeling"
-ren3 #"github.com/xulang-org/nexus/rendering/three_d"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-rmesh #"github.com/xulang-org/nexus/resources/mesh"
+fm #"github.com/xu-language/nexus/foundation/math"
+mdl #"github.com/xu-language/nexus/modeling"
+ren3 #"github.com/xu-language/nexus/rendering/three_d"
+rm #"github.com/xu-language/nexus/resources/modeling"
+rmesh #"github.com/xu-language/nexus/resources/mesh"
 #errors
 #math
 

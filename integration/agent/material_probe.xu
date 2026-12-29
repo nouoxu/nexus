@@ -1,10 +1,10 @@
-@"github.com/xulang-org/nexus/integration/agent"
+@"github.com/xu-language/nexus/integration/agent"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-ren3 #"github.com/xulang-org/nexus/rendering/three_d"
-rlight #"github.com/xulang-org/nexus/resources/lighting"
-rmesh #"github.com/xulang-org/nexus/resources/mesh"
-scene #"github.com/xulang-org/nexus/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+ren3 #"github.com/xu-language/nexus/rendering/three_d"
+rlight #"github.com/xu-language/nexus/resources/lighting"
+rmesh #"github.com/xu-language/nexus/resources/mesh"
+scene #"github.com/xu-language/nexus/scene"
 #encoding/json
 #math
 #strconv

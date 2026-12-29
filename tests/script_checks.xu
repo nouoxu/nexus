@@ -1,12 +1,12 @@
 @main
 
-dev #"github.com/xulang-org/nexus/script/development"
+dev #"github.com/xu-language/nexus/script/development"
 bc #script/bytecode
-sc #"github.com/xulang-org/nexus/script/profile"
+sc #"github.com/xu-language/nexus/script/profile"
 vm #script/vm
-host #"github.com/xulang-org/nexus/script/host"
-files #"github.com/xulang-org/nexus/internal/file_snapshot"
-nexus #"github.com/xulang-org/nexus/scene"
+host #"github.com/xu-language/nexus/script/host"
+files #"github.com/xu-language/nexus/internal/file_snapshot"
+nexus #"github.com/xu-language/nexus/scene"
 #os
 #strings
 #math

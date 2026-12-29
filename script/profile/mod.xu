@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/script/profile"
+@"github.com/xu-language/nexus/script/profile"
 
-abi #"github.com/xulang-org/nexus/script/abi"
+abi #"github.com/xu-language/nexus/script/abi"
 bc #script/bytecode
 sc #script/compiler
 #errors

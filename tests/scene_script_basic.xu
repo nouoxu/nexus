@@ -1,7 +1,7 @@
 @main
-scripts #"github.com/xulang-org/nexus/integration/scene_script"
-files #"github.com/xulang-org/nexus/integration/scene"
-nexus #"github.com/xulang-org/nexus/scene"
+scripts #"github.com/xu-language/nexus/integration/scene_script"
+files #"github.com/xu-language/nexus/integration/scene"
+nexus #"github.com/xu-language/nexus/scene"
 
 fn run() int {
     $set := scripts.load_scripts("build/scene-scripts/world.xuscene") >>>

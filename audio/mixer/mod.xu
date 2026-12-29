@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/audio/mixer"
+@"github.com/xu-language/nexus/audio/mixer"
 
-pcm #"github.com/xulang-org/nexus/resources/audio"
+pcm #"github.com/xu-language/nexus/resources/audio"
 #errors
 #math
 

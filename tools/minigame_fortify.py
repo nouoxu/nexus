@@ -2253,7 +2253,7 @@ def fortify_minigame_package(
     dest: Path,
     *,
     platform: str,
-    owner: str = "xulang-org",
+    owner: str = "xu-language",
     project: str = "nexus-minigame",
     secret: str = "nexus-default-watermark-key",
     appid: str = "",
@@ -2390,7 +2390,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_pkg = sub.add_parser("fortify", help="Fortify a staged mini-game or Web directory")
     p_pkg.add_argument("directory", type=Path)
     p_pkg.add_argument("--platform", choices=("wechat", "douyin", "web", "nexus"), required=True)
-    p_pkg.add_argument("--owner", default=os.environ.get("NEXUS_FORTIFY_OWNER", "xulang-org"))
+    p_pkg.add_argument("--owner", default=os.environ.get("NEXUS_FORTIFY_OWNER", "xu-language"))
     p_pkg.add_argument("--project", default="nexus-minigame")
     p_pkg.add_argument("--appid", default="")
     p_pkg.add_argument("--secret", default=os.environ.get("NEXUS_FORTIFY_SECRET", "nexus-default-watermark-key"))

@@ -1,11 +1,11 @@
 @main
 
-bt #"github.com/xulang-org/nexus/ai/bt"
-diag #"github.com/xulang-org/nexus/foundation/diagnostics"
-fm #"github.com/xulang-org/nexus/foundation/math"
-sp #"github.com/xulang-org/nexus/foundation/spatial"
-nav #"github.com/xulang-org/nexus/navigation"
-persist #"github.com/xulang-org/nexus/resources/persistence"
+bt #"github.com/xu-language/nexus/ai/bt"
+diag #"github.com/xu-language/nexus/foundation/diagnostics"
+fm #"github.com/xu-language/nexus/foundation/math"
+sp #"github.com/xu-language/nexus/foundation/spatial"
+nav #"github.com/xu-language/nexus/navigation"
+persist #"github.com/xu-language/nexus/resources/persistence"
 #errors
 #math
 #strings

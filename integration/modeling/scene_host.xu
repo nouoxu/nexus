@@ -1,14 +1,14 @@
-@"github.com/xulang-org/nexus/integration/modeling"
+@"github.com/xu-language/nexus/integration/modeling"
 
-img_assets #"github.com/xulang-org/nexus/assets/image"
-fm #"github.com/xulang-org/nexus/foundation/math"
-tex3d #"github.com/xulang-org/nexus/integration/image_render/three_d"
-mod #"github.com/xulang-org/nexus/modeling"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-light_data #"github.com/xulang-org/nexus/resources/lighting"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-rs #"github.com/xulang-org/nexus/resources/scene"
-scene #"github.com/xulang-org/nexus/scene"
+img_assets #"github.com/xu-language/nexus/assets/image"
+fm #"github.com/xu-language/nexus/foundation/math"
+tex3d #"github.com/xu-language/nexus/integration/image_render/three_d"
+mod #"github.com/xu-language/nexus/modeling"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+light_data #"github.com/xu-language/nexus/resources/lighting"
+rm #"github.com/xu-language/nexus/resources/modeling"
+rs #"github.com/xu-language/nexus/resources/scene"
+scene #"github.com/xu-language/nexus/scene"
 #errors
 #path/filepath
 

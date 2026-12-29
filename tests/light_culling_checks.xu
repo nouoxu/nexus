@@ -1,7 +1,7 @@
 @main
-lights #"github.com/xulang-org/nexus/resources/lighting"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-fm #"github.com/xulang-org/nexus/foundation/math"
+lights #"github.com/xu-language/nexus/resources/lighting"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+fm #"github.com/xu-language/nexus/foundation/math"
 #math
 #os
 #encoding/binary

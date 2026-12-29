@@ -1,13 +1,13 @@
-@"github.com/xulang-org/nexus/integration/modeling"
+@"github.com/xu-language/nexus/integration/modeling"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-mod #"github.com/xulang-org/nexus/modeling"
-physics3d #"github.com/xulang-org/nexus/physics3d"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-ren_int #"github.com/xulang-org/nexus/integration/rendering/three_d"
-light_data #"github.com/xulang-org/nexus/resources/lighting"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-rm #"github.com/xulang-org/nexus/resources/modeling"
+fm #"github.com/xu-language/nexus/foundation/math"
+mod #"github.com/xu-language/nexus/modeling"
+physics3d #"github.com/xu-language/nexus/physics3d"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+ren_int #"github.com/xu-language/nexus/integration/rendering/three_d"
+light_data #"github.com/xu-language/nexus/resources/lighting"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+rm #"github.com/xu-language/nexus/resources/modeling"
 #errors
 #math
 

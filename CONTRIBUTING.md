@@ -1,8 +1,8 @@
 # 开发
 
 本仓库独立维护游戏引擎库；编译器、标准库和其他外部包属于各自仓库。
-遵守 Xu 的 [仓库规范](https://github.com/xulang-org/xulang-org/blob/main/.github/REPOSITORY_RULES.md)
-和 [Xu 代码规范](https://github.com/xulang-org/xu/blob/dev/.github/XU_CODING_STANDARDS.md)。
+遵守 Xu 的 [仓库规范](https://github.com/xu-language/website/blob/main/.github/REPOSITORY_RULES.md)
+和 [Xu 代码规范](https://github.com/xu-language/xu/blob/dev/.github/XU_CODING_STANDARDS.md)。
 
 产品模块版本以根 `xu.xun` 为准；示例是独立的消费模块。
 同一批更改只更新一次受影响模块版本；`xu:` 记录实际选择和验收的 SDK。
@@ -25,7 +25,7 @@
 涉及 WebGL 时还须用 Node.js 运行 `make miniprogram-test douyin-test webgl-3d-test`，并记录对应开发者工具或真机的验证结果。
 平台支持结论须有对应系统的真实 GPU 证据。
 
-`assets/design/xu-ui-tokens.json` 是 XUUI Design System `0.1.1-dev.4` 的 MIT 许可原始令牌。原生 XUUI 场景编辑器（`cmd/project_editor/theme.xu`）使用 Light（Paper）配色、字体与尺寸，原生视口的 `EDITOR_*` 颜色也取自同一份令牌。编辑器测试会核对工作区主色、视口令牌和最窄窗口布局。 [设计令牌来源](https://github.com/xulang-org/xu-ui-design/blob/3203d371d0add6320ebc2c1e0e2c6b9b65388908/tokens/tokens.json)
+`assets/design/xu-ui-tokens.json` 是 XUUI Design System `0.1.1-dev.4` 的 MIT 许可原始令牌。原生 XUUI 场景编辑器（`cmd/project_editor/theme.xu`）使用 Light（Paper）配色、字体与尺寸，原生视口的 `EDITOR_*` 颜色也取自同一份令牌。编辑器测试会核对工作区主色、视口令牌和最窄窗口布局。 [设计令牌来源](https://github.com/xu-language/xu-ui-design/blob/3203d371d0add6320ebc2c1e0e2c6b9b65388908/tokens/tokens.json)
 本机测试、研发文档、日志、缓存、截图和编译产物保持忽略，不提交。
 
 原生桥接只能负责 ABI、平台事件与 GPU/音频设备、资源和数据传输；场景、输入动作、变换、碰撞、

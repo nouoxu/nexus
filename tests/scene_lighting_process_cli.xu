@@ -1,10 +1,10 @@
 @main
-files #"github.com/xulang-org/nexus/integration/scene"
-persist #"github.com/xulang-org/nexus/integration/scene_lighting"
-lights #"github.com/xulang-org/nexus/resources/lighting"
-bindings #"github.com/xulang-org/nexus/integration/lighting"
-fm #"github.com/xulang-org/nexus/foundation/math"
-nexus #"github.com/xulang-org/nexus/scene"
+files #"github.com/xu-language/nexus/integration/scene"
+persist #"github.com/xu-language/nexus/integration/scene_lighting"
+lights #"github.com/xu-language/nexus/resources/lighting"
+bindings #"github.com/xu-language/nexus/integration/lighting"
+fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/xu-language/nexus/scene"
 #os
 fn run() int {
     args := os.args()

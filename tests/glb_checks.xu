@@ -1,9 +1,9 @@
 @main
 
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-fm #"github.com/xulang-org/nexus/foundation/math"
-assets #"github.com/xulang-org/nexus/assets/gltf"
-nexus #"github.com/xulang-org/nexus/scene"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+fm #"github.com/xu-language/nexus/foundation/math"
+assets #"github.com/xu-language/nexus/assets/gltf"
+nexus #"github.com/xu-language/nexus/scene"
 #os
 #strings
 #math

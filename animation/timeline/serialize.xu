@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/animation/timeline"
+@"github.com/xu-language/nexus/animation/timeline"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #encoding/json
 #errors
 #strconv

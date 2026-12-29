@@ -1,6 +1,6 @@
 @main
 
-rc #"github.com/xulang-org/nexus/resources/console"
+rc #"github.com/xu-language/nexus/resources/console"
 #strings
 
 fn xbox_fails(cfg &rc.XboxAppConfig) bool {

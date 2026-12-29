@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/physics2d"
+@"github.com/xu-language/nexus/physics2d"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-tiles #"github.com/xulang-org/nexus/resources/tilemap"
+fm #"github.com/xu-language/nexus/foundation/math"
+tiles #"github.com/xu-language/nexus/resources/tilemap"
 #errors
 #math
 

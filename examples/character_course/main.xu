@@ -1,19 +1,19 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-physics #"github.com/xulang-org/nexus/physics3d"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-lighting_data #"github.com/xulang-org/nexus/resources/lighting"
-scenes #"github.com/xulang-org/nexus/scene"
-loaded #"github.com/xulang-org/nexus/integration/scene_render"
-renderer #"github.com/xulang-org/nexus/integration/rendering/three_d"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
-gpu_info #"github.com/xulang-org/nexus/platform/gpu"
-controls #"github.com/xulang-org/nexus/input"
-bridge #"github.com/xulang-org/nexus/integration/input"
-timing #"github.com/xulang-org/nexus/timing"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+fm #"github.com/xu-language/nexus/foundation/math"
+physics #"github.com/xu-language/nexus/physics3d"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+lighting_data #"github.com/xu-language/nexus/resources/lighting"
+scenes #"github.com/xu-language/nexus/scene"
+loaded #"github.com/xu-language/nexus/integration/scene_render"
+renderer #"github.com/xu-language/nexus/integration/rendering/three_d"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
+gpu_info #"github.com/xu-language/nexus/platform/gpu"
+controls #"github.com/xu-language/nexus/input"
+bridge #"github.com/xu-language/nexus/integration/input"
+timing #"github.com/xu-language/nexus/timing"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 events #window/events
 #gpu
 #window

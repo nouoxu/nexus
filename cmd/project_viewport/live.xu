@@ -1,15 +1,15 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-canvas #"github.com/xulang-org/nexus/resources/canvas"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-mod #"github.com/xulang-org/nexus/modeling"
-imod #"github.com/xulang-org/nexus/integration/modeling"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-scene #"github.com/xulang-org/nexus/scene"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+fm #"github.com/xu-language/nexus/foundation/math"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+canvas #"github.com/xu-language/nexus/resources/canvas"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+rm #"github.com/xu-language/nexus/resources/modeling"
+mod #"github.com/xu-language/nexus/modeling"
+imod #"github.com/xu-language/nexus/integration/modeling"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+scene #"github.com/xu-language/nexus/scene"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #encoding/json
 #errors
 #math

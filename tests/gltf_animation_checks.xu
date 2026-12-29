@@ -1,6 +1,6 @@
 @main
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-fm #"github.com/xulang-org/nexus/foundation/math"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+fm #"github.com/xu-language/nexus/foundation/math"
 #os
 #math
 #strings

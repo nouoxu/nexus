@@ -1,11 +1,11 @@
-@"github.com/xulang-org/nexus/integration/rendering/three_d"
+@"github.com/xu-language/nexus/integration/rendering/three_d"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-s3w #"github.com/xulang-org/nexus/integration/rendering/scene3d_webgl"
-webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-light_data #"github.com/xulang-org/nexus/resources/lighting"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
+fm #"github.com/xu-language/nexus/foundation/math"
+s3w #"github.com/xu-language/nexus/integration/rendering/scene3d_webgl"
+webgl #"github.com/xu-language/nexus/integration/rendering/webgl"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+light_data #"github.com/xu-language/nexus/resources/lighting"
+meshes #"github.com/xu-language/nexus/resources/mesh"
 #errors
 
 // Official native NX3D v1 / NXH1 player for Device3D (GPU or headless software).

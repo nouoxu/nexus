@@ -1,26 +1,26 @@
 @main
 
-light_data #"github.com/xulang-org/nexus/resources/lighting"
-shadows #"github.com/xulang-org/nexus/resources/shadow"
-light_bindings #"github.com/xulang-org/nexus/integration/lighting"
-light_files #"github.com/xulang-org/nexus/integration/scene_lighting"
+light_data #"github.com/xu-language/nexus/resources/lighting"
+shadows #"github.com/xu-language/nexus/resources/shadow"
+light_bindings #"github.com/xu-language/nexus/integration/lighting"
+light_files #"github.com/xu-language/nexus/integration/scene_lighting"
 
 #gpu
 
-gpu_info #"github.com/xulang-org/nexus/platform/gpu"
+gpu_info #"github.com/xu-language/nexus/platform/gpu"
 
 #window
 window_events #window/events
-mesh_shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
+mesh_shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
 
-meshes #"github.com/xulang-org/nexus/resources/mesh"
+meshes #"github.com/xu-language/nexus/resources/mesh"
 
-files #"github.com/xulang-org/nexus/integration/scene"
-nexus #"github.com/xulang-org/nexus/scene"
-fm #"github.com/xulang-org/nexus/foundation/math"
-colors #"github.com/xulang-org/nexus/foundation/color"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-scene_render #"github.com/xulang-org/nexus/integration/rendering/three_d"
+files #"github.com/xu-language/nexus/integration/scene"
+nexus #"github.com/xu-language/nexus/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+colors #"github.com/xu-language/nexus/foundation/color"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
 #os
 #strconv
 #errors

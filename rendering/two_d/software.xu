@@ -1,8 +1,8 @@
-@"github.com/xulang-org/nexus/rendering/two_d"
+@"github.com/xu-language/nexus/rendering/two_d"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-canvas #"github.com/xulang-org/nexus/resources/canvas"
-l2d #"github.com/xulang-org/nexus/resources/lighting2d"
+fm #"github.com/xu-language/nexus/foundation/math"
+canvas #"github.com/xu-language/nexus/resources/canvas"
+l2d #"github.com/xu-language/nexus/resources/lighting2d"
 #errors
 #math
 

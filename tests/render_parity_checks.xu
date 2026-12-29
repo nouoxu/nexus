@@ -1,7 +1,7 @@
 @main
 
-agent #"github.com/xulang-org/nexus/integration/agent"
-fm #"github.com/xulang-org/nexus/foundation/math"
+agent #"github.com/xu-language/nexus/integration/agent"
+fm #"github.com/xu-language/nexus/foundation/math"
 #errors
 #os
 #strings

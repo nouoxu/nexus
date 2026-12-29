@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/formats/stl"
+@"github.com/xu-language/nexus/formats/stl"
 
-mesh #"github.com/xulang-org/nexus/resources/mesh"
-fm #"github.com/xulang-org/nexus/foundation/math"
+mesh #"github.com/xu-language/nexus/resources/mesh"
+fm #"github.com/xu-language/nexus/foundation/math"
 #strings
 #strconv
 #unicode/utf8

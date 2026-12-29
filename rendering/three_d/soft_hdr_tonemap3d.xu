@@ -1,8 +1,8 @@
-@"github.com/xulang-org/nexus/rendering/three_d"
+@"github.com/xu-language/nexus/rendering/three_d"
 
 #ffi
 #math
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 
 fn soft_dof_row3(shalo &[]f64, dhalo &[]f64, fd_84 f64, r int, x0 int, x1 int, x2 int, br $&f64, bg $&f64, bb $&f64) f64 {
     $cnt := 0.0

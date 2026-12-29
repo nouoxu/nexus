@@ -1,9 +1,9 @@
 @main
 
-resource #"github.com/xulang-org/nexus/resources/scene"
-scene_fmt #"github.com/xulang-org/nexus/formats/scene"
-fm #"github.com/xulang-org/nexus/foundation/math"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+resource #"github.com/xu-language/nexus/resources/scene"
+scene_fmt #"github.com/xu-language/nexus/formats/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 #path/filepath
 #strings

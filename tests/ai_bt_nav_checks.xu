@@ -1,8 +1,8 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-nav #"github.com/xulang-org/nexus/navigation"
-bt #"github.com/xulang-org/nexus/ai/bt"
+fm #"github.com/xu-language/nexus/foundation/math"
+nav #"github.com/xu-language/nexus/navigation"
+bt #"github.com/xu-language/nexus/ai/bt"
 #errors
 #math
 

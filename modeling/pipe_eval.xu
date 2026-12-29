@@ -1,8 +1,8 @@
-@"github.com/xulang-org/nexus/modeling"
+@"github.com/xu-language/nexus/modeling"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-rm #"github.com/xulang-org/nexus/resources/modeling"
+fm #"github.com/xu-language/nexus/foundation/math"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+rm #"github.com/xu-language/nexus/resources/modeling"
 #errors
 #math
 #strings

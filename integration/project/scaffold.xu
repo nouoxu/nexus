@@ -1,12 +1,12 @@
-@"github.com/xulang-org/nexus/integration/project"
+@"github.com/xu-language/nexus/integration/project"
 
-rp #"github.com/xulang-org/nexus/resources/project"
-rs #"github.com/xulang-org/nexus/resources/steam"
-rc #"github.com/xulang-org/nexus/resources/console"
-rt #"github.com/xulang-org/nexus/resources/taptap"
-resource #"github.com/xulang-org/nexus/resources/scene"
-scene_fmt #"github.com/xulang-org/nexus/formats/scene"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+rp #"github.com/xu-language/nexus/resources/project"
+rs #"github.com/xu-language/nexus/resources/steam"
+rc #"github.com/xu-language/nexus/resources/console"
+rt #"github.com/xu-language/nexus/resources/taptap"
+resource #"github.com/xu-language/nexus/resources/scene"
+scene_fmt #"github.com/xu-language/nexus/formats/scene"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #errors
 #os
 #path/filepath

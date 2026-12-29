@@ -1,9 +1,9 @@
 @main
 
-agent #"github.com/xulang-org/nexus/integration/agent"
-fm #"github.com/xulang-org/nexus/foundation/math"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-xuhead #"github.com/xulang-org/nexus/formats/xuhead"
+agent #"github.com/xu-language/nexus/integration/agent"
+fm #"github.com/xu-language/nexus/foundation/math"
+rm #"github.com/xu-language/nexus/resources/modeling"
+xuhead #"github.com/xu-language/nexus/formats/xuhead"
 #errors
 #math
 #os

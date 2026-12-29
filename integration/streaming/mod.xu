@@ -1,13 +1,13 @@
-@"github.com/xulang-org/nexus/integration/streaming"
+@"github.com/xu-language/nexus/integration/streaming"
 
-asset_gltf #"github.com/xulang-org/nexus/assets/gltf"
-asset_img #"github.com/xulang-org/nexus/assets/image"
-asset_mesh #"github.com/xulang-org/nexus/assets/mesh"
-assets_vfs #"github.com/xulang-org/nexus/integration/assets"
-fm #"github.com/xulang-org/nexus/foundation/math"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-images #"github.com/xulang-org/nexus/resources/image"
+asset_gltf #"github.com/xu-language/nexus/assets/gltf"
+asset_img #"github.com/xu-language/nexus/assets/image"
+asset_mesh #"github.com/xu-language/nexus/assets/mesh"
+assets_vfs #"github.com/xu-language/nexus/integration/assets"
+fm #"github.com/xu-language/nexus/foundation/math"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+images #"github.com/xu-language/nexus/resources/image"
 #errors
 #math
 

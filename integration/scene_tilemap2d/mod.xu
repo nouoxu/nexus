@@ -1,13 +1,13 @@
-@"github.com/xulang-org/nexus/integration/scene_tilemap2d"
+@"github.com/xu-language/nexus/integration/scene_tilemap2d"
 
-images #"github.com/xulang-org/nexus/assets/image"
-image_render #"github.com/xulang-org/nexus/integration/image_render/two_d"
-node_files #"github.com/xulang-org/nexus/integration/scene"
-scene2d #"github.com/xulang-org/nexus/integration/rendering/two_d"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
-ren #"github.com/xulang-org/nexus/rendering/two_d"
-resource #"github.com/xulang-org/nexus/resources/scene"
-nexus #"github.com/xulang-org/nexus/scene"
+images #"github.com/xu-language/nexus/assets/image"
+image_render #"github.com/xu-language/nexus/integration/image_render/two_d"
+node_files #"github.com/xu-language/nexus/integration/scene"
+scene2d #"github.com/xu-language/nexus/integration/rendering/two_d"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+ren #"github.com/xu-language/nexus/rendering/two_d"
+resource #"github.com/xu-language/nexus/resources/scene"
+nexus #"github.com/xu-language/nexus/scene"
 #crypto/sha256
 #errors
 #path/filepath

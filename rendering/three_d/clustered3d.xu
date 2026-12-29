@@ -1,11 +1,11 @@
-@"github.com/xulang-org/nexus/rendering/three_d"
+@"github.com/xu-language/nexus/rendering/three_d"
 
 #gpu
 #encoding/binary
 #errors
 #math
-fm #"github.com/xulang-org/nexus/foundation/math"
-light_data #"github.com/xulang-org/nexus/resources/lighting"
+fm #"github.com/xu-language/nexus/foundation/math"
+light_data #"github.com/xu-language/nexus/resources/lighting"
 
 pub const CLUSTER_GRID_X = 16
 pub const CLUSTER_GRID_Y = 16

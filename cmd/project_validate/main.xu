@@ -1,13 +1,13 @@
 @main
 
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-images #"github.com/xulang-org/nexus/assets/image"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-wav #"github.com/xulang-org/nexus/formats/wav"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+images #"github.com/xu-language/nexus/assets/image"
+rm #"github.com/xu-language/nexus/resources/modeling"
+wav #"github.com/xu-language/nexus/formats/wav"
 bytecode #script/bytecode
-model #"github.com/xulang-org/nexus/integration/gltf_validate"
-scenes #"github.com/xulang-org/nexus/integration/scene"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+model #"github.com/xu-language/nexus/integration/gltf_validate"
+scenes #"github.com/xu-language/nexus/integration/scene"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #errors
 #os
 #strconv

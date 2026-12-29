@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/integration/input"
+@"github.com/xu-language/nexus/integration/input"
 
-controls #"github.com/xulang-org/nexus/input"
+controls #"github.com/xu-language/nexus/input"
 window_events #window/events
 #errors
 

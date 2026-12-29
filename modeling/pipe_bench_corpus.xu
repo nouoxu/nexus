@@ -1,4 +1,4 @@
-@"github.com/xulang-org/nexus/modeling"
+@"github.com/xu-language/nexus/modeling"
 
 pub const PIPE_BENCH_CORPUS_COUNT = 32
 

@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='xu light persistence ') as directory:
         assert not (root/absent).exists(),absent
     sdk=next(line for line in (ROOT/'xu.xun').read_text().splitlines() if line.startswith('xu:'))
     checks=root/'checks';checks.mkdir()
-    (checks/'xu.xun').write_text('module: example/light_persistence_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/xulang-org/nexus": file:..\n')
+    (checks/'xu.xun').write_text('module: example/light_persistence_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/xu-language/nexus": file:..\n')
     env=os.environ | {'XU_NATIVE_CC':'/nonexistent/native-compiler','XU_GPU_BACKEND':'nonexistent',
                       'XU_AUDIO_DRIVER':'nonexistent','XU_WINDOW_BACKEND':'nonexistent'}
     for level in ('--no-opt','--release'):

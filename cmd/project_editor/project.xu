@@ -1,8 +1,8 @@
 @main
 
-assets_vfs #"github.com/xulang-org/nexus/integration/assets"
-proj #"github.com/xulang-org/nexus/integration/project"
-resource #"github.com/xulang-org/nexus/resources/scene"
+assets_vfs #"github.com/xu-language/nexus/integration/assets"
+proj #"github.com/xu-language/nexus/integration/project"
+resource #"github.com/xu-language/nexus/resources/scene"
 #os/exec
 #errors
 

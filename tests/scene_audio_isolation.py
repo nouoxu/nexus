@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory(prefix='xu-scene-audio-') as temporary:
   shutil.copytree(root/package,target/package)
  checks=target/'checks';checks.mkdir();shutil.copyfile(root/'tests/scene_audio_process_cli.xu',checks/'main.xu')
  sdk=next(line for line in (root/'xu.xun').read_text().splitlines() if line.startswith('xu:'))
- (checks/'xu.xun').write_text('module: example/audio_scene_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/xulang-org/nexus": file:..\n')
+ (checks/'xu.xun').write_text('module: example/audio_scene_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/xu-language/nexus": file:..\n')
  scenes=target/'scenes';scenes.mkdir()
  for source,destination in [('base.xuscene','world.xuscene'),('tone.wav','tone.wav')]:shutil.copyfile(root/'build/scene-audio-fixtures'/source,scenes/destination)
  binary=target/'audio-scene-cli'

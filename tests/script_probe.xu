@@ -1,7 +1,7 @@
 @main
 bc #script/bytecode
 vm #script/vm
-files #"github.com/xulang-org/nexus/internal/file_snapshot"
+files #"github.com/xu-language/nexus/internal/file_snapshot"
 
 fn run() int {
     raw := files.read("build/player.xubc", bc.MAX_BYTES) >>>

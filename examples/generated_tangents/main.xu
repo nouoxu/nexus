@@ -1,20 +1,20 @@
 @main
 
-light_data #"github.com/xulang-org/nexus/resources/lighting"
+light_data #"github.com/xu-language/nexus/resources/lighting"
 
 #gpu
 
-gpu_info #"github.com/xulang-org/nexus/platform/gpu"
+gpu_info #"github.com/xu-language/nexus/platform/gpu"
 
 #window
 window_events #window/events
-mesh_shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
+mesh_shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
 
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-fm #"github.com/xulang-org/nexus/foundation/math"
-camera #"github.com/xulang-org/nexus/scene"
-colors #"github.com/xulang-org/nexus/foundation/color"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+fm #"github.com/xu-language/nexus/foundation/math"
+camera #"github.com/xu-language/nexus/scene"
+colors #"github.com/xu-language/nexus/foundation/color"
 #os
 #math
 #strconv

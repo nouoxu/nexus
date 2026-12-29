@@ -1,8 +1,8 @@
 @main
 
-resource #"github.com/xulang-org/nexus/resources/scene"
-sprite3d #"github.com/xulang-org/nexus/resources/sprite3d"
-fm #"github.com/xulang-org/nexus/foundation/math"
+resource #"github.com/xu-language/nexus/resources/scene"
+sprite3d #"github.com/xu-language/nexus/resources/sprite3d"
+fm #"github.com/xu-language/nexus/foundation/math"
 widgets #ui/widgets
 #strconv
 #strings

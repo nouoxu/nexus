@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/foundation/diagnostics"
+@"github.com/xu-language/nexus/foundation/diagnostics"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #encoding/json
 #errors
 #math

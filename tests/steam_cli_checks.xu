@@ -1,7 +1,7 @@
 @main
 
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
-rs #"github.com/xulang-org/nexus/resources/steam"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+rs #"github.com/xu-language/nexus/resources/steam"
 #errors
 #os
 exec #os/exec

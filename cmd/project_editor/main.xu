@@ -1,8 +1,8 @@
 @main
 
-controls #"github.com/xulang-org/nexus/input"
-resource #"github.com/xulang-org/nexus/resources/scene"
-files #"github.com/xulang-org/nexus/integration/scene"
+controls #"github.com/xu-language/nexus/input"
+resource #"github.com/xu-language/nexus/resources/scene"
+files #"github.com/xu-language/nexus/integration/scene"
 #ui
 #ui/draw
 #ui/layout

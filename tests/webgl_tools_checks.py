@@ -66,7 +66,7 @@ def test_gen_state_codec() -> None:
             "version: !ver 0.1.0\n"
             "xu: !ver 0.20.5\n"
             "require:\n"
-            f'  "github.com/xulang-org/nexus": file:{ROOT.as_posix()}\n',
+            f'  "github.com/xu-language/nexus": file:{ROOT.as_posix()}\n',
             encoding="utf-8",
         )
         (tdir / "schema.json").write_text(json.dumps(schema), encoding="utf-8")
@@ -75,7 +75,7 @@ def test_gen_state_codec() -> None:
         (tdir / "codec.xu").write_text(codec_code, encoding="utf-8")
         (tdir / "main.xu").write_text(
             '@main\n\n'
-            'fm #"github.com/xulang-org/nexus/foundation/math"\n'
+            'fm #"github.com/xu-language/nexus/foundation/math"\n'
             '#errors\n'
             'struct DemoState {\n'
             '    active bool\n'

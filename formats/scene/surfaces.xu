@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/formats/scene"
+@"github.com/xu-language/nexus/formats/scene"
 
-resource #"github.com/xulang-org/nexus/resources/scene"
-lod #"github.com/xulang-org/nexus/resources/lod"
+resource #"github.com/xu-language/nexus/resources/scene"
+lod #"github.com/xu-language/nexus/resources/lod"
 #encoding/json
 #strings
 #errors

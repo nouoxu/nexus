@@ -1,4 +1,4 @@
-@"github.com/xulang-org/nexus/script/host"
+@"github.com/xu-language/nexus/script/host"
 
 pub const UNCHANGED = 0
 pub const ACTIVATED = 1

@@ -1,11 +1,11 @@
-@"github.com/xulang-org/nexus/integration/scene_render"
+@"github.com/xu-language/nexus/integration/scene_render"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-scene_data #"github.com/xulang-org/nexus/resources/scene"
-scene_files #"github.com/xulang-org/nexus/integration/scene"
-renderer #"github.com/xulang-org/nexus/integration/rendering/three_d"
-nexus #"github.com/xulang-org/nexus/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+scene_data #"github.com/xu-language/nexus/resources/scene"
+scene_files #"github.com/xu-language/nexus/integration/scene"
+renderer #"github.com/xu-language/nexus/integration/rendering/three_d"
+nexus #"github.com/xu-language/nexus/scene"
 #math
 #errors
 

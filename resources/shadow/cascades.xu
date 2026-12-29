@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/resources/shadow"
+@"github.com/xu-language/nexus/resources/shadow"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-lights #"github.com/xulang-org/nexus/resources/lighting"
+fm #"github.com/xu-language/nexus/foundation/math"
+lights #"github.com/xu-language/nexus/resources/lighting"
 #math
 #errors
 

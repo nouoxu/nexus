@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/resources/scene"
+@"github.com/xu-language/nexus/resources/scene"
 
-sprite3d #"github.com/xulang-org/nexus/resources/sprite3d"
+sprite3d #"github.com/xu-language/nexus/resources/sprite3d"
 #errors
 
 pub const MAX_SCENE_SPRITES_3D = 4096

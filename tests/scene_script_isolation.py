@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory(prefix='xu-scene-script-') as temporary:
   shutil.copytree(root/package,target/package)
  check=target/'checks';check.mkdir();shutil.copyfile(root/'tests/scene_script_process_cli.xu',check/'main.xu')
  sdk=next(line for line in (root/'xu.xun').read_text().splitlines() if line.startswith('xu:'))
- (check/'xu.xun').write_text('module: example/script_scene_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/xulang-org/nexus": file:..\n')
+ (check/'xu.xun').write_text('module: example/script_scene_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/xu-language/nexus": file:..\n')
  scenes=target/'scenes';scenes.mkdir()
  for name in ['base.xuscene','mover.xubc','indicator.xubc']:shutil.copyfile(root/'build/scene-script-fixtures'/name,scenes/name)
  binary=target/'script-scene'

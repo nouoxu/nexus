@@ -1,10 +1,10 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-scene #"github.com/xulang-org/nexus/scene"
-timing #"github.com/xulang-org/nexus/timing"
-controls #"github.com/xulang-org/nexus/input"
-physics #"github.com/xulang-org/nexus/physics2d"
+fm #"github.com/xu-language/nexus/foundation/math"
+scene #"github.com/xu-language/nexus/scene"
+timing #"github.com/xu-language/nexus/timing"
+controls #"github.com/xu-language/nexus/input"
+physics #"github.com/xu-language/nexus/physics2d"
 #math
 
 fn test_math2d() int {

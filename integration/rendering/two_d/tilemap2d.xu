@@ -1,9 +1,9 @@
-@"github.com/xulang-org/nexus/integration/rendering/two_d"
+@"github.com/xu-language/nexus/integration/rendering/two_d"
 
-canvas #"github.com/xulang-org/nexus/resources/canvas"
-tilemap #"github.com/xulang-org/nexus/resources/tilemap"
-fm #"github.com/xulang-org/nexus/foundation/math"
-nexus #"github.com/xulang-org/nexus/scene"
+canvas #"github.com/xu-language/nexus/resources/canvas"
+tilemap #"github.com/xu-language/nexus/resources/tilemap"
+fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/xu-language/nexus/scene"
 #errors
 
 // Connects a Node2D and pure CPU TileMap2D to direct Batch2D recording,

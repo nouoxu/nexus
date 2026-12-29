@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/resources/scene"
+@"github.com/xu-language/nexus/resources/scene"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-tilemap #"github.com/xulang-org/nexus/resources/tilemap"
+fm #"github.com/xu-language/nexus/foundation/math"
+tilemap #"github.com/xu-language/nexus/resources/tilemap"
 #errors
 
 pub const MAX_SCENE_TILEMAPS_2D = 64

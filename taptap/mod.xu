@@ -1,8 +1,8 @@
-@"github.com/xulang-org/nexus/taptap"
+@"github.com/xu-language/nexus/taptap"
 
-plat #"github.com/xulang-org/nexus/platform/taptap"
-rt #"github.com/xulang-org/nexus/resources/taptap"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+plat #"github.com/xu-language/nexus/platform/taptap"
+rt #"github.com/xu-language/nexus/resources/taptap"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #encoding/json
 #errors
 #os

@@ -36,10 +36,10 @@ def generate_codec_xu(schema: dict) -> str:
     lines: list[str] = [
         f'@"{pkg}"',
         "",
-        'webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"',
+        'webgl #"github.com/xu-language/nexus/integration/rendering/webgl"',
     ]
     if needs_fm:
-        lines.append('fm #"github.com/xulang-org/nexus/foundation/math"')
+        lines.append('fm #"github.com/xu-language/nexus/foundation/math"')
     lines.extend([
         "#errors",
         "",

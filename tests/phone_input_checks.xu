@@ -1,7 +1,7 @@
 @main
-controls #"github.com/xulang-org/nexus/input"
-bridge #"github.com/xulang-org/nexus/integration/input"
-fm #"github.com/xulang-org/nexus/foundation/math"
+controls #"github.com/xu-language/nexus/input"
+bridge #"github.com/xu-language/nexus/integration/input"
+fm #"github.com/xu-language/nexus/foundation/math"
 events #window/events
 #math
 fn event(kind int, finger int, x f64, y f64) events.Event {

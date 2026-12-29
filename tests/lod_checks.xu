@@ -1,5 +1,5 @@
 @main
-lod #"github.com/xulang-org/nexus/resources/lod"
+lod #"github.com/xu-language/nexus/resources/lod"
 #math
 fn bad_policy(thresholds []f64,h f64) bool { lod.distance_lod(thresholds,h) >>>(err){ << true }
     << false }

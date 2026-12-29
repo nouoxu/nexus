@@ -1,7 +1,7 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-p #"github.com/xulang-org/nexus/physics3d"
+fm #"github.com/xu-language/nexus/foundation/math"
+p #"github.com/xu-language/nexus/physics3d"
 #math
 
 fn box(x f64, y f64, z f64, xx f64, yy f64, zz f64) fm.Aabb3 {

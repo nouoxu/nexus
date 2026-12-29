@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/integration/rendering/webgl"
+@"github.com/xu-language/nexus/integration/rendering/webgl"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #errors
 #math
 #strconv

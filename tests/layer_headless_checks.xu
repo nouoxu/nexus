@@ -1,10 +1,10 @@
 @main
 
-images #"github.com/xulang-org/nexus/resources/image"
-fm #"github.com/xulang-org/nexus/foundation/math"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-scenes #"github.com/xulang-org/nexus/formats/scene"
-scene_data #"github.com/xulang-org/nexus/resources/scene"
+images #"github.com/xu-language/nexus/resources/image"
+fm #"github.com/xu-language/nexus/foundation/math"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+scenes #"github.com/xu-language/nexus/formats/scene"
+scene_data #"github.com/xu-language/nexus/resources/scene"
 bc #script/bytecode
 vm #script/vm
 #os

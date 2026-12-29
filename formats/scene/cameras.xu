@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/formats/scene"
+@"github.com/xu-language/nexus/formats/scene"
 
-resource #"github.com/xulang-org/nexus/resources/scene"
-camera_data #"github.com/xulang-org/nexus/resources/camera"
+resource #"github.com/xu-language/nexus/resources/scene"
+camera_data #"github.com/xu-language/nexus/resources/camera"
 #encoding/json
 #strconv
 #errors

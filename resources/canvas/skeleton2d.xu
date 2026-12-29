@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/resources/canvas"
+@"github.com/xu-language/nexus/resources/canvas"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #errors
 
 pub struct Bone2D {

@@ -1,8 +1,8 @@
 @main
 
-bres #"github.com/xulang-org/nexus/resources/bundle"
-bm #"github.com/xulang-org/nexus/integration/bundle"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+bres #"github.com/xu-language/nexus/resources/bundle"
+bm #"github.com/xu-language/nexus/integration/bundle"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #errors
 #os
 #path/filepath

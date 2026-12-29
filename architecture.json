@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "module": "github.com/xulang-org/nexus",
+  "module": "github.com/xu-language/nexus",
   "layers": {
     "foundation": [],
     "platform": [

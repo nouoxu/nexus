@@ -1,13 +1,13 @@
-@"github.com/xulang-org/nexus/integration/gameplay"
+@"github.com/xu-language/nexus/integration/gameplay"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-gp #"github.com/xulang-org/nexus/gameplay"
-scenes #"github.com/xulang-org/nexus/scene"
-timing #"github.com/xulang-org/nexus/timing"
-phys #"github.com/xulang-org/nexus/physics3d"
-vfx #"github.com/xulang-org/nexus/vfx"
-mix #"github.com/xulang-org/nexus/audio/mixer"
-li #"github.com/xulang-org/nexus/i18n"
+fm #"github.com/xu-language/nexus/foundation/math"
+gp #"github.com/xu-language/nexus/gameplay"
+scenes #"github.com/xu-language/nexus/scene"
+timing #"github.com/xu-language/nexus/timing"
+phys #"github.com/xu-language/nexus/physics3d"
+vfx #"github.com/xu-language/nexus/vfx"
+mix #"github.com/xu-language/nexus/audio/mixer"
+li #"github.com/xu-language/nexus/i18n"
 #errors
 #math
 

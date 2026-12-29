@@ -1,8 +1,8 @@
-@"github.com/xulang-org/nexus/integration/rendering/three_d"
+@"github.com/xu-language/nexus/integration/rendering/three_d"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-light_data #"github.com/xulang-org/nexus/resources/lighting"
+fm #"github.com/xu-language/nexus/foundation/math"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+light_data #"github.com/xu-language/nexus/resources/lighting"
 #errors
 
 // Composable single-submit frame graph session for ModernPipeline3D.

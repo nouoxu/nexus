@@ -1,16 +1,16 @@
 @main
 
-controls #"github.com/xulang-org/nexus/input"
-diag #"github.com/xulang-org/nexus/foundation/diagnostics"
-ecs #"github.com/xulang-org/nexus/ecs"
-fm #"github.com/xulang-org/nexus/foundation/math"
-inspect #"github.com/xulang-org/nexus/integration/inspect"
-phys #"github.com/xulang-org/nexus/physics3d"
-scene #"github.com/xulang-org/nexus/scene"
-skel #"github.com/xulang-org/nexus/animation/skeletal"
-timing #"github.com/xulang-org/nexus/timing"
-world #"github.com/xulang-org/nexus/integration/world"
-xacp #"github.com/xulang-org/nexus/xacp"
+controls #"github.com/xu-language/nexus/input"
+diag #"github.com/xu-language/nexus/foundation/diagnostics"
+ecs #"github.com/xu-language/nexus/ecs"
+fm #"github.com/xu-language/nexus/foundation/math"
+inspect #"github.com/xu-language/nexus/integration/inspect"
+phys #"github.com/xu-language/nexus/physics3d"
+scene #"github.com/xu-language/nexus/scene"
+skel #"github.com/xu-language/nexus/animation/skeletal"
+timing #"github.com/xu-language/nexus/timing"
+world #"github.com/xu-language/nexus/integration/world"
+xacp #"github.com/xu-language/nexus/xacp"
 #encoding/xun
 #errors
 #os

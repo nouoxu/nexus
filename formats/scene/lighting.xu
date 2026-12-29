@@ -1,9 +1,9 @@
-@"github.com/xulang-org/nexus/formats/scene"
+@"github.com/xu-language/nexus/formats/scene"
 
-resource #"github.com/xulang-org/nexus/resources/scene"
-light_data #"github.com/xulang-org/nexus/resources/lighting"
-shadows #"github.com/xulang-org/nexus/resources/shadow"
-fm #"github.com/xulang-org/nexus/foundation/math"
+resource #"github.com/xu-language/nexus/resources/scene"
+light_data #"github.com/xu-language/nexus/resources/lighting"
+shadows #"github.com/xu-language/nexus/resources/shadow"
+fm #"github.com/xu-language/nexus/foundation/math"
 #encoding/json
 #strconv
 #strings

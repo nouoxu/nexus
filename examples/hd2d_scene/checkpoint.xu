@@ -1,7 +1,7 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-files #"github.com/xulang-org/nexus/internal/file_snapshot"
+fm #"github.com/xu-language/nexus/foundation/math"
+files #"github.com/xu-language/nexus/internal/file_snapshot"
 #encoding/json
 #errors
 #os

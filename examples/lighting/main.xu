@@ -1,28 +1,28 @@
 @main
 
-light_data #"github.com/xulang-org/nexus/resources/lighting"
-scene_lights #"github.com/xulang-org/nexus/integration/lighting"
-light_files #"github.com/xulang-org/nexus/integration/scene_lighting"
-scene_files #"github.com/xulang-org/nexus/integration/scene"
+light_data #"github.com/xu-language/nexus/resources/lighting"
+scene_lights #"github.com/xu-language/nexus/integration/lighting"
+light_files #"github.com/xu-language/nexus/integration/scene_lighting"
+scene_files #"github.com/xu-language/nexus/integration/scene"
 
 #gpu
 
-gpu_info #"github.com/xulang-org/nexus/platform/gpu"
+gpu_info #"github.com/xu-language/nexus/platform/gpu"
 
 #window
 window_events #window/events
-mesh_shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
+mesh_shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
 
-meshes #"github.com/xulang-org/nexus/resources/mesh"
+meshes #"github.com/xu-language/nexus/resources/mesh"
 
-timing #"github.com/xulang-org/nexus/timing"
-controls #"github.com/xulang-org/nexus/input"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-scene_render #"github.com/xulang-org/nexus/integration/rendering/three_d"
-colors #"github.com/xulang-org/nexus/foundation/color"
-input_bridge #"github.com/xulang-org/nexus/integration/input"
-fm #"github.com/xulang-org/nexus/foundation/math"
-nexus #"github.com/xulang-org/nexus/scene"
+timing #"github.com/xu-language/nexus/timing"
+controls #"github.com/xu-language/nexus/input"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
+colors #"github.com/xu-language/nexus/foundation/color"
+input_bridge #"github.com/xu-language/nexus/integration/input"
+fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/xu-language/nexus/scene"
 #os
 #strconv
 #errors

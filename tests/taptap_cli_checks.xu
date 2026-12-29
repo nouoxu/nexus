@@ -1,7 +1,7 @@
 @main
 
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
-rt #"github.com/xulang-org/nexus/resources/taptap"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+rt #"github.com/xu-language/nexus/resources/taptap"
 #errors
 #os
 exec #os/exec

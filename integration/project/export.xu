@@ -1,8 +1,8 @@
-@"github.com/xulang-org/nexus/integration/project"
+@"github.com/xu-language/nexus/integration/project"
 
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-obj #"github.com/xulang-org/nexus/formats/obj"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+obj #"github.com/xu-language/nexus/formats/obj"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 #errors
 #os

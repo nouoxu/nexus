@@ -1,11 +1,11 @@
 @main
 
-bm #"github.com/xulang-org/nexus/integration/bundle"
-proj #"github.com/xulang-org/nexus/integration/project"
-rc #"github.com/xulang-org/nexus/resources/console"
-rt #"github.com/xulang-org/nexus/resources/taptap"
-rms #"github.com/xulang-org/nexus/resources/mobile_store"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+bm #"github.com/xu-language/nexus/integration/bundle"
+proj #"github.com/xu-language/nexus/integration/project"
+rc #"github.com/xu-language/nexus/resources/console"
+rt #"github.com/xu-language/nexus/resources/taptap"
+rms #"github.com/xu-language/nexus/resources/mobile_store"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #encoding/json
 #errors
 #os

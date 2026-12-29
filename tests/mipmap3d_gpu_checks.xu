@@ -1,19 +1,19 @@
 @main
 
-light_data #"github.com/xulang-org/nexus/resources/lighting"
+light_data #"github.com/xu-language/nexus/resources/lighting"
 
 #gpu
 
-gpu_info #"github.com/xulang-org/nexus/platform/gpu"
+gpu_info #"github.com/xu-language/nexus/platform/gpu"
 
-mesh_shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
+mesh_shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
 
-meshes #"github.com/xulang-org/nexus/resources/mesh"
+meshes #"github.com/xu-language/nexus/resources/mesh"
 
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-fm #"github.com/xulang-org/nexus/foundation/math"
-images #"github.com/xulang-org/nexus/resources/image"
-image_render #"github.com/xulang-org/nexus/integration/image_render/three_d"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+fm #"github.com/xu-language/nexus/foundation/math"
+images #"github.com/xu-language/nexus/resources/image"
+image_render #"github.com/xu-language/nexus/integration/image_render/three_d"
 #math
 
 fn settings(min_linear bool, mag_linear bool, u bool, v bool, mip int) ren.TextureSampling3D {

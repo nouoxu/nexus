@@ -1,8 +1,8 @@
 @main
 
 #math
-fm #"github.com/xulang-org/nexus/foundation/math"
-nav #"github.com/xulang-org/nexus/navigation"
+fm #"github.com/xu-language/nexus/foundation/math"
+nav #"github.com/xu-language/nexus/navigation"
 
 fn add_quad(
     verts $&[]fm.Vec3,

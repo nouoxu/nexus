@@ -1,8 +1,8 @@
-@"github.com/xulang-org/nexus/integration/assets"
+@"github.com/xu-language/nexus/integration/assets"
 
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
-rp #"github.com/xulang-org/nexus/resources/project"
-bundle #"github.com/xulang-org/nexus/integration/bundle"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+rp #"github.com/xu-language/nexus/resources/project"
+bundle #"github.com/xu-language/nexus/integration/bundle"
 #crypto/sha256
 #errors
 #os

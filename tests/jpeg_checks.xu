@@ -1,7 +1,7 @@
 @main
 #os
 #strings
-images #"github.com/xulang-org/nexus/assets/image"
+images #"github.com/xu-language/nexus/assets/image"
 fn rejected(raw &string,limit int) bool { images.decode_jpeg(raw,limit) >>>(err){ << true }
     << false }
 fn run() int {

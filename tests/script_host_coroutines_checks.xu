@@ -2,19 +2,19 @@
 
 #errors
 #math
-fm #"github.com/xulang-org/nexus/foundation/math"
-nexus #"github.com/xulang-org/nexus/scene"
-inp #"github.com/xulang-org/nexus/input"
-phys #"github.com/xulang-org/nexus/physics3d"
-pcm #"github.com/xulang-org/nexus/resources/audio"
-mixer #"github.com/xulang-org/nexus/audio/mixer"
-nav #"github.com/xulang-org/nexus/navigation"
-vfx #"github.com/xulang-org/nexus/vfx"
+fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/xu-language/nexus/scene"
+inp #"github.com/xu-language/nexus/input"
+phys #"github.com/xu-language/nexus/physics3d"
+pcm #"github.com/xu-language/nexus/resources/audio"
+mixer #"github.com/xu-language/nexus/audio/mixer"
+nav #"github.com/xu-language/nexus/navigation"
+vfx #"github.com/xu-language/nexus/vfx"
 bc #script/bytecode
-sc #"github.com/xulang-org/nexus/script/profile"
+sc #"github.com/xu-language/nexus/script/profile"
 vm #script/vm
-host #"github.com/xulang-org/nexus/script/host"
-rt #"github.com/xulang-org/nexus/integration/script_runtime"
+host #"github.com/xu-language/nexus/script/host"
+rt #"github.com/xu-language/nexus/integration/script_runtime"
 
 fn near(a f64, b f64) bool { << math.abs(a - b) < 1e-5 }
 

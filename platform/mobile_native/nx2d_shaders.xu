@@ -1,4 +1,4 @@
-@"github.com/xulang-org/nexus/platform/mobile_native"
+@"github.com/xu-language/nexus/platform/mobile_native"
 
 // Compact hex/string-encoded shader blobs (eliminates thousands of u8(...) AST nodes).
 

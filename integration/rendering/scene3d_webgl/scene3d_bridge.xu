@@ -1,13 +1,13 @@
-@"github.com/xulang-org/nexus/integration/rendering/scene3d_webgl"
+@"github.com/xu-language/nexus/integration/rendering/scene3d_webgl"
 
-cam #"github.com/xulang-org/nexus/resources/camera"
-fm #"github.com/xulang-org/nexus/foundation/math"
-webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
-img_data #"github.com/xulang-org/nexus/resources/image"
-light_data #"github.com/xulang-org/nexus/resources/lighting"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-nexus #"github.com/xulang-org/nexus/scene"
+cam #"github.com/xu-language/nexus/resources/camera"
+fm #"github.com/xu-language/nexus/foundation/math"
+webgl #"github.com/xu-language/nexus/integration/rendering/webgl"
+img_data #"github.com/xu-language/nexus/resources/image"
+light_data #"github.com/xu-language/nexus/resources/lighting"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+rm #"github.com/xu-language/nexus/resources/modeling"
+nexus #"github.com/xu-language/nexus/scene"
 #errors
 #math
 

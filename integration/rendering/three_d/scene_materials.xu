@@ -1,12 +1,12 @@
-@"github.com/xulang-org/nexus/integration/rendering/three_d"
+@"github.com/xu-language/nexus/integration/rendering/three_d"
 
-light_data #"github.com/xulang-org/nexus/resources/lighting"
+light_data #"github.com/xu-language/nexus/resources/lighting"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-nexus #"github.com/xulang-org/nexus/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/xu-language/nexus/scene"
 #errors
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-rm #"github.com/xulang-org/nexus/resources/modeling"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+rm #"github.com/xu-language/nexus/resources/modeling"
 
 // Single-source conversion from pure-CPU MaterialAsset to Device3D Material3D.
 pub fn material_asset_to_3d(asset &rm.MaterialAsset) ren.Material3D {

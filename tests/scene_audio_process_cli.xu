@@ -1,5 +1,5 @@
 @main
-worlds #"github.com/xulang-org/nexus/integration/scene_audio"
+worlds #"github.com/xu-language/nexus/integration/scene_audio"
 #os
 
 fn run() int {

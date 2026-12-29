@@ -9,17 +9,17 @@
 #math
 #os
 #path/filepath
-fm #"github.com/xulang-org/nexus/foundation/math"
-gp #"github.com/xulang-org/nexus/gameplay"
-gpi #"github.com/xulang-org/nexus/integration/gameplay"
-scenes #"github.com/xulang-org/nexus/scene"
-timing #"github.com/xulang-org/nexus/timing"
-phys #"github.com/xulang-org/nexus/physics3d"
-vfx #"github.com/xulang-org/nexus/vfx"
-pcm #"github.com/xulang-org/nexus/resources/audio"
-mix #"github.com/xulang-org/nexus/audio/mixer"
-ri #"github.com/xulang-org/nexus/resources/i18n"
-li #"github.com/xulang-org/nexus/i18n"
+fm #"github.com/xu-language/nexus/foundation/math"
+gp #"github.com/xu-language/nexus/gameplay"
+gpi #"github.com/xu-language/nexus/integration/gameplay"
+scenes #"github.com/xu-language/nexus/scene"
+timing #"github.com/xu-language/nexus/timing"
+phys #"github.com/xu-language/nexus/physics3d"
+vfx #"github.com/xu-language/nexus/vfx"
+pcm #"github.com/xu-language/nexus/resources/audio"
+mix #"github.com/xu-language/nexus/audio/mixer"
+ri #"github.com/xu-language/nexus/resources/i18n"
+li #"github.com/xu-language/nexus/i18n"
 
 fn check(cond bool, msg string) int {
     if !cond { >> errors.new("gameplay integration check failed: " + msg) }

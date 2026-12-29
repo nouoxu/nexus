@@ -1,4 +1,4 @@
-@"github.com/xulang-org/nexus/script/abi"
+@"github.com/xu-language/nexus/script/abi"
 
 pub const ENTRY_FUNCTION = "physics_process"
 pub const MAX_FIELDS = 32

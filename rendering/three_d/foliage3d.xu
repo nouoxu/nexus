@@ -1,12 +1,12 @@
-@"github.com/xulang-org/nexus/rendering/three_d"
+@"github.com/xu-language/nexus/rendering/three_d"
 
 #gpu
 layout #gpu/layout
 #encoding/binary
 #errors
 #math
-fm #"github.com/xulang-org/nexus/foundation/math"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
+fm #"github.com/xu-language/nexus/foundation/math"
+meshes #"github.com/xu-language/nexus/resources/mesh"
 
 pub const MAX_FOLIAGE_INSTANCES = 65536
 

@@ -1,9 +1,9 @@
-@"github.com/xulang-org/nexus/xacp"
+@"github.com/xu-language/nexus/xacp"
 
-diag #"github.com/xulang-org/nexus/foundation/diagnostics"
-scene #"github.com/xulang-org/nexus/scene"
-controls #"github.com/xulang-org/nexus/input"
-timing #"github.com/xulang-org/nexus/timing"
+diag #"github.com/xu-language/nexus/foundation/diagnostics"
+scene #"github.com/xu-language/nexus/scene"
+controls #"github.com/xu-language/nexus/input"
+timing #"github.com/xu-language/nexus/timing"
 #crypto/sha256
 #crypto/subtle
 #encoding/xun
@@ -720,7 +720,7 @@ fn run_peer_session(peer int, expected_token string, dev_no_token bool, jobs cha
                 "  permissions: !i " + str(perms) + "\n" +
                 "  permission_label: " + quote_xun_string(&perm_label) + "\n" +
                 "  target: \"nexus\"\n" +
-                "  engine: \"github.com/xulang-org/nexus\"\n"
+                "  engine: \"github.com/xu-language/nexus\"\n"
             write_frame_bounded(peer, hello_res, limits.write_timeout_ms) >>> (err) { << 0 }
             ->
         }

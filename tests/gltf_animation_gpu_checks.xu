@@ -1,15 +1,15 @@
 @main
 #gpu
 #os
-assets #"github.com/xulang-org/nexus/assets/gltf"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-glb #"github.com/xulang-org/nexus/integration/gltf_render"
-nexus #"github.com/xulang-org/nexus/scene"
-fm #"github.com/xulang-org/nexus/foundation/math"
-light #"github.com/xulang-org/nexus/resources/lighting"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-bridge #"github.com/xulang-org/nexus/integration/rendering/three_d"
-shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
+assets #"github.com/xu-language/nexus/assets/gltf"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+glb #"github.com/xu-language/nexus/integration/gltf_render"
+nexus #"github.com/xu-language/nexus/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+light #"github.com/xu-language/nexus/resources/lighting"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+bridge #"github.com/xu-language/nexus/integration/rendering/three_d"
+shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
 fn capture(device $&ren.Device3D,scene &bridge.Scene3D,tree &nexus.SceneTree,path string) string {
     view := nexus.look_at_3d(fm.vec3(0.0,0.0,4.0),fm.vec3(0.0,0.0,0.0),fm.vec3(0.0,1.0,0.0)) >>>
     projection := nexus.perspective_3d(1.0471975511965976,4.0/3.0,0.1,100.0) >>>

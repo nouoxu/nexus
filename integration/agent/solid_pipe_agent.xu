@@ -1,16 +1,16 @@
-@"github.com/xulang-org/nexus/integration/agent"
+@"github.com/xu-language/nexus/integration/agent"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-mdl #"github.com/xulang-org/nexus/modeling"
-obj #"github.com/xulang-org/nexus/formats/obj"
-ren3 #"github.com/xulang-org/nexus/rendering/three_d"
-rlight #"github.com/xulang-org/nexus/resources/lighting"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-rmesh #"github.com/xulang-org/nexus/resources/mesh"
-scene #"github.com/xulang-org/nexus/scene"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
-stl #"github.com/xulang-org/nexus/formats/stl"
+fm #"github.com/xu-language/nexus/foundation/math"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+mdl #"github.com/xu-language/nexus/modeling"
+obj #"github.com/xu-language/nexus/formats/obj"
+ren3 #"github.com/xu-language/nexus/rendering/three_d"
+rlight #"github.com/xu-language/nexus/resources/lighting"
+rm #"github.com/xu-language/nexus/resources/modeling"
+rmesh #"github.com/xu-language/nexus/resources/mesh"
+scene #"github.com/xu-language/nexus/scene"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+stl #"github.com/xu-language/nexus/formats/stl"
 #encoding/json
 #errors
 #math

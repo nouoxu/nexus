@@ -2,12 +2,12 @@
 
 #math
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-scene_render #"github.com/xulang-org/nexus/integration/rendering/three_d"
-ren3 #"github.com/xulang-org/nexus/rendering/three_d"
-lights #"github.com/xulang-org/nexus/resources/lighting"
-nexus #"github.com/xulang-org/nexus/scene"
-shd3 #"github.com/xulang-org/nexus/assets/shaders/three_d"
+fm #"github.com/xu-language/nexus/foundation/math"
+scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
+ren3 #"github.com/xu-language/nexus/rendering/three_d"
+lights #"github.com/xu-language/nexus/resources/lighting"
+nexus #"github.com/xu-language/nexus/scene"
+shd3 #"github.com/xu-language/nexus/assets/shaders/three_d"
 
 const STUDIO_PARTICLE_CAP = 320
 const STUDIO_Z_NEAR = 0.16

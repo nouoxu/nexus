@@ -1,8 +1,8 @@
-@"github.com/xulang-org/nexus/formats/scene"
+@"github.com/xu-language/nexus/formats/scene"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-resource #"github.com/xulang-org/nexus/resources/scene"
-tilemap #"github.com/xulang-org/nexus/resources/tilemap"
+fm #"github.com/xu-language/nexus/foundation/math"
+resource #"github.com/xu-language/nexus/resources/scene"
+tilemap #"github.com/xu-language/nexus/resources/tilemap"
 #encoding/json
 #strconv
 #strings

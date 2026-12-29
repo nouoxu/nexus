@@ -1,12 +1,12 @@
 @main
 
-scene #"github.com/xulang-org/nexus/integration/scene"
-resource #"github.com/xulang-org/nexus/resources/scene"
-codec #"github.com/xulang-org/nexus/formats/scene"
-fm #"github.com/xulang-org/nexus/foundation/math"
-camera_data #"github.com/xulang-org/nexus/resources/camera"
-sprite3d #"github.com/xulang-org/nexus/resources/sprite3d"
-nexus #"github.com/xulang-org/nexus/scene"
+scene #"github.com/xu-language/nexus/integration/scene"
+resource #"github.com/xu-language/nexus/resources/scene"
+codec #"github.com/xu-language/nexus/formats/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+camera_data #"github.com/xu-language/nexus/resources/camera"
+sprite3d #"github.com/xu-language/nexus/resources/sprite3d"
+nexus #"github.com/xu-language/nexus/scene"
 #os
 #strings
 #math

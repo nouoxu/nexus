@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/formats/ktx2"
+@"github.com/xu-language/nexus/formats/ktx2"
 
-images #"github.com/xulang-org/nexus/resources/image"
+images #"github.com/xu-language/nexus/resources/image"
 #errors
 
 pub const DDS_HEADER_BYTES = 128

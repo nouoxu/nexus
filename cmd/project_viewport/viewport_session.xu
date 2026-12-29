@@ -1,12 +1,12 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-shadows #"github.com/xulang-org/nexus/resources/shadow"
-imod #"github.com/xulang-org/nexus/integration/modeling"
-models3d #"github.com/xulang-org/nexus/integration/scene_render"
-world3d #"github.com/xulang-org/nexus/integration/rendering/three_d"
-scene #"github.com/xulang-org/nexus/scene"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
+fm #"github.com/xu-language/nexus/foundation/math"
+shadows #"github.com/xu-language/nexus/resources/shadow"
+imod #"github.com/xu-language/nexus/integration/modeling"
+models3d #"github.com/xu-language/nexus/integration/scene_render"
+world3d #"github.com/xu-language/nexus/integration/rendering/three_d"
+scene #"github.com/xu-language/nexus/scene"
+ren #"github.com/xu-language/nexus/rendering/three_d"
 events #window/events
 filepath #path/filepath
 #os

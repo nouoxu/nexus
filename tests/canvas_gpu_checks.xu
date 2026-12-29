@@ -1,8 +1,8 @@
 @main
-ren #"github.com/xulang-org/nexus/rendering/two_d"
-canvas #"github.com/xulang-org/nexus/resources/canvas"
-shaders #"github.com/xulang-org/nexus/assets/shaders/two_d"
-fm #"github.com/xulang-org/nexus/foundation/math"
+ren #"github.com/xu-language/nexus/rendering/two_d"
+canvas #"github.com/xu-language/nexus/resources/canvas"
+shaders #"github.com/xu-language/nexus/assets/shaders/two_d"
+fm #"github.com/xu-language/nexus/foundation/math"
 #gpu
 #window
 #window/events

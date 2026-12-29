@@ -1,7 +1,7 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-tiles #"github.com/xulang-org/nexus/resources/tilemap"
+fm #"github.com/xu-language/nexus/foundation/math"
+tiles #"github.com/xu-language/nexus/resources/tilemap"
 #math
 #path/filepath
 #ui/draw

@@ -2,10 +2,10 @@
 
 #errors
 #math
-fm #"github.com/xulang-org/nexus/foundation/math"
-ui_bridge #"github.com/xulang-org/nexus/integration/ui"
-lights #"github.com/xulang-org/nexus/resources/lighting"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
+fm #"github.com/xu-language/nexus/foundation/math"
+ui_bridge #"github.com/xu-language/nexus/integration/ui"
+lights #"github.com/xu-language/nexus/resources/lighting"
+meshes #"github.com/xu-language/nexus/resources/mesh"
 #ui/draw
 #ui/layout
 

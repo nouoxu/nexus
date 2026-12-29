@@ -1,9 +1,9 @@
-@"github.com/xulang-org/nexus/integration/agent"
+@"github.com/xu-language/nexus/integration/agent"
 
 bc #script/bytecode
-shost #"github.com/xulang-org/nexus/script/host"
-nexus #"github.com/xulang-org/nexus/scene"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+shost #"github.com/xu-language/nexus/script/host"
+nexus #"github.com/xu-language/nexus/scene"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #encoding/json
 #errors
 #strconv

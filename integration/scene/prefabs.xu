@@ -1,10 +1,10 @@
-@"github.com/xulang-org/nexus/integration/scene"
+@"github.com/xu-language/nexus/integration/scene"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-nexus #"github.com/xulang-org/nexus/scene"
-resource #"github.com/xulang-org/nexus/resources/scene"
-codec #"github.com/xulang-org/nexus/formats/scene"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/xu-language/nexus/scene"
+resource #"github.com/xu-language/nexus/resources/scene"
+codec #"github.com/xu-language/nexus/formats/scene"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 #errors
 filepath #"path/filepath"

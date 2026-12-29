@@ -1,8 +1,8 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-resource #"github.com/xulang-org/nexus/resources/scene"
-codec #"github.com/xulang-org/nexus/formats/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+resource #"github.com/xu-language/nexus/resources/scene"
+codec #"github.com/xu-language/nexus/formats/scene"
 #math
 #strings
 

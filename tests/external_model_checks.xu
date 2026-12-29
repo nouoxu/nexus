@@ -1,6 +1,6 @@
 @main
-assets #"github.com/xulang-org/nexus/assets/gltf"
-fm #"github.com/xulang-org/nexus/foundation/math"
+assets #"github.com/xu-language/nexus/assets/gltf"
+fm #"github.com/xu-language/nexus/foundation/math"
 #encoding/json
 #os
 #math

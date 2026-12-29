@@ -1,7 +1,7 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-tl #"github.com/xulang-org/nexus/animation/timeline"
+fm #"github.com/xu-language/nexus/foundation/math"
+tl #"github.com/xu-language/nexus/animation/timeline"
 #errors
 #math
 

@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='xu-nexus-audio-isolation-') as temporar
     def check(name, source, environment=None, arguments=()):
         main = target / 'checks' / name / 'main.xu'
         main.parent.mkdir(parents=True)
-        (main.parent / 'xu.xun').write_text(f'module: example/audio_{name}\nversion: !ver 0.1.0\n{sdk}\nrequire:\n  "github.com/xulang-org/nexus": file:../..\n')
+        (main.parent / 'xu.xun').write_text(f'module: example/audio_{name}\nversion: !ver 0.1.0\n{sdk}\nrequire:\n  "github.com/xu-language/nexus": file:../..\n')
         shutil.copyfile(ROOT / 'tests' / source, main)
         binary = target / name
         subprocess.run([tool, 'build', str(main), '-o', str(binary)], cwd=target, check=True, timeout=60)

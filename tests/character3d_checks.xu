@@ -1,7 +1,7 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-physics #"github.com/xulang-org/nexus/physics3d"
+fm #"github.com/xu-language/nexus/foundation/math"
+physics #"github.com/xu-language/nexus/physics3d"
 
 fn box(x f64,y f64,z f64,xx f64,yy f64,zz f64) fm.Aabb3 {
     << fm.Aabb3{minimum: fm.vec3(x,y,z), maximum: fm.vec3(xx,yy,zz)}

@@ -1,11 +1,11 @@
-@"github.com/xulang-org/nexus/rendering/three_d"
+@"github.com/xu-language/nexus/rendering/three_d"
 
 #gpu
 layout #gpu/layout
 #encoding/binary
 #errors
 #math
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 
 pub struct DdgiVolume3D {
     owner DeviceRef3D

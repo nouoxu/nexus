@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/scene"
+@"github.com/xu-language/nexus/scene"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-camera_data #"github.com/xulang-org/nexus/resources/camera"
+fm #"github.com/xu-language/nexus/foundation/math"
+camera_data #"github.com/xu-language/nexus/resources/camera"
 #errors
 #strings
 

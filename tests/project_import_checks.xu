@@ -1,9 +1,9 @@
 @main
 
-proj #"github.com/xulang-org/nexus/integration/project"
-codec #"github.com/xulang-org/nexus/formats/scene"
-resource #"github.com/xulang-org/nexus/resources/scene"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+proj #"github.com/xu-language/nexus/integration/project"
+codec #"github.com/xu-language/nexus/formats/scene"
+resource #"github.com/xu-language/nexus/resources/scene"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #encoding/json
 #errors
 #os

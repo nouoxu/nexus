@@ -1,9 +1,9 @@
-@"github.com/xulang-org/nexus/integration/phone_controls"
+@"github.com/xu-language/nexus/integration/phone_controls"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-input_bridge #"github.com/xulang-org/nexus/integration/input"
-vp #"github.com/xulang-org/nexus/integration/viewport"
-canvas #"github.com/xulang-org/nexus/resources/canvas"
+fm #"github.com/xu-language/nexus/foundation/math"
+input_bridge #"github.com/xu-language/nexus/integration/input"
+vp #"github.com/xu-language/nexus/integration/viewport"
+canvas #"github.com/xu-language/nexus/resources/canvas"
 #math
 
 pub const PAUSE_SOURCE = 4

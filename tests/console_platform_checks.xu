@@ -1,11 +1,11 @@
 @main
 
-rc #"github.com/xulang-org/nexus/resources/console"
-rs #"github.com/xulang-org/nexus/resources/steam"
-ps #"github.com/xulang-org/nexus/integration/platform_services"
-vp #"github.com/xulang-org/nexus/integration/viewport"
-inp #"github.com/xulang-org/nexus/input"
-timing #"github.com/xulang-org/nexus/timing"
+rc #"github.com/xu-language/nexus/resources/console"
+rs #"github.com/xu-language/nexus/resources/steam"
+ps #"github.com/xu-language/nexus/integration/platform_services"
+vp #"github.com/xu-language/nexus/integration/viewport"
+inp #"github.com/xu-language/nexus/input"
+timing #"github.com/xu-language/nexus/timing"
 #os
 #path/filepath
 

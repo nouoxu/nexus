@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/resources/scene"
+@"github.com/xu-language/nexus/resources/scene"
 
-light_data #"github.com/xulang-org/nexus/resources/lighting"
-shadows #"github.com/xulang-org/nexus/resources/shadow"
+light_data #"github.com/xu-language/nexus/resources/lighting"
+shadows #"github.com/xu-language/nexus/resources/shadow"
 #errors
 
 // Authoring budget is independent of the renderer's 16 simultaneously visible

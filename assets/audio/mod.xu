@@ -1,8 +1,8 @@
-@"github.com/xulang-org/nexus/assets/audio"
+@"github.com/xu-language/nexus/assets/audio"
 
-wav #"github.com/xulang-org/nexus/formats/wav"
-pcm #"github.com/xulang-org/nexus/resources/audio"
-files #"github.com/xulang-org/nexus/internal/file_snapshot"
+wav #"github.com/xu-language/nexus/formats/wav"
+pcm #"github.com/xu-language/nexus/resources/audio"
+files #"github.com/xu-language/nexus/internal/file_snapshot"
 
 pub fn load_wav(path string) pcm.Clip {
     raw := files.read(path, wav.MAX_BYTES) >>>

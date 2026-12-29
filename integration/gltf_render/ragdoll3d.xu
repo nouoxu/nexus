@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/integration/gltf_render"
+@"github.com/xu-language/nexus/integration/gltf_render"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-phys #"github.com/xulang-org/nexus/physics3d"
+fm #"github.com/xu-language/nexus/foundation/math"
+phys #"github.com/xu-language/nexus/physics3d"
 #errors
 #math
 

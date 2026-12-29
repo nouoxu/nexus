@@ -1,7 +1,7 @@
 @main
-shadow #"github.com/xulang-org/nexus/resources/shadow"
-lights #"github.com/xulang-org/nexus/resources/lighting"
-fm #"github.com/xulang-org/nexus/foundation/math"
+shadow #"github.com/xu-language/nexus/resources/shadow"
+lights #"github.com/xu-language/nexus/resources/lighting"
+fm #"github.com/xu-language/nexus/foundation/math"
 #math
 
 fn projection() fm.Mat4 {

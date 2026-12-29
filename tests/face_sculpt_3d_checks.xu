@@ -1,10 +1,10 @@
 @main
 
-aimg #"github.com/xulang-org/nexus/assets/image"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-obj #"github.com/xulang-org/nexus/formats/obj"
-stl #"github.com/xulang-org/nexus/formats/stl"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+aimg #"github.com/xu-language/nexus/assets/image"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+obj #"github.com/xu-language/nexus/formats/obj"
+stl #"github.com/xu-language/nexus/formats/stl"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 #errors
 #os

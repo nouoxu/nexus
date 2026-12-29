@@ -1,10 +1,10 @@
 @main
 
-anim #"github.com/xulang-org/nexus/animation/skeletal"
-tl #"github.com/xulang-org/nexus/animation/timeline"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-fm #"github.com/xulang-org/nexus/foundation/math"
-timing #"github.com/xulang-org/nexus/timing"
+anim #"github.com/xu-language/nexus/animation/skeletal"
+tl #"github.com/xu-language/nexus/animation/timeline"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+fm #"github.com/xu-language/nexus/foundation/math"
+timing #"github.com/xu-language/nexus/timing"
 #math
 #strings
 

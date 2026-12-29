@@ -21,8 +21,8 @@ Tree pause and execution state are managed by the application. Surface, audio, s
 | 8 | `tilemaps_2d[].solid_tiles` storing solid collision tile IDs per layer; use `[]` when a layer has no solid tiles |
 
 ```xu
-files #"github.com/xulang-org/nexus/integration/scene"
-camera_data #"github.com/xulang-org/nexus/resources/camera"
+files #"github.com/xu-language/nexus/integration/scene"
+camera_data #"github.com/xu-language/nexus/resources/camera"
 
 lens := camera_data.perspective(0.94, 0.2, 96.0) >>>
 tree.set_camera_3d(camera_node, lens) >>>
@@ -75,7 +75,7 @@ GLB sources and surface attachments are covered in the next section; project-lev
 Starting at version 6, `surfaces` can declare coarser GLB primitives and switching thresholds via `lod`. `resources` use the same fields and validation across versions.
 
 ```xu
-loader #"github.com/xulang-org/nexus/integration/scene_render"
+loader #"github.com/xu-language/nexus/integration/scene_render"
 
 $models := loader.load(&device, "world.xuscene") >>>
 parent := tree.root()
@@ -144,7 +144,7 @@ For indie games built with Nexus, we recommend the official standard project lay
 
 ```text
 <my_game>/
-├── xu.xun                  # Xu module manifest (requires github.com/xulang-org/nexus)
+├── xu.xun                  # Xu module manifest (requires github.com/xu-language/nexus)
 ├── project.json            # nexus.project v1 main manifest (optional meta / paths / platforms + assets / scenes)
 ├── .gitignore              # Ignores build/, .nexus/, *.xubc
 ├── src/                    # Game source code (main.xu entry point and src/game/ modules)
@@ -237,17 +237,17 @@ module: example/my_game
 version: !ver 0.1.0
 xu: !ver 0.21.3
 require:
-  "github.com/xulang-org/nexus": file:/path/to/nexus
+  "github.com/xu-language/nexus": file:/path/to/nexus
 ```
 
 Run `make native` in the engine directory first when GPU or audio devices are needed; pure scenes and scripts require no native archives.
 
 ```xu
-scene #"github.com/xulang-org/nexus/scene"
-fm #"github.com/xulang-org/nexus/foundation/math"
-controls #"github.com/xulang-org/nexus/input"
-timing #"github.com/xulang-org/nexus/timing"
-physics #"github.com/xulang-org/nexus/physics2d"
+scene #"github.com/xu-language/nexus/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+controls #"github.com/xu-language/nexus/input"
+timing #"github.com/xu-language/nexus/timing"
+physics #"github.com/xu-language/nexus/physics2d"
 
 $tree := scene.new_scene_tree("World", 128) >>>
 player := tree.add_child(tree.root(), "Player") >>>
@@ -282,10 +282,10 @@ See [`examples/arena/main.xu`](../examples/arena/main.xu) for the complete main 
 ### Camera & PNG Animation
 
 ```xu
-nexus #"github.com/xulang-org/nexus/scene"
-sprite_anim #"github.com/xulang-org/nexus/animation/sprite"
-images #"github.com/xulang-org/nexus/assets/image"
-image_render #"github.com/xulang-org/nexus/integration/image_render/two_d"
+nexus #"github.com/xu-language/nexus/scene"
+sprite_anim #"github.com/xu-language/nexus/animation/sprite"
+images #"github.com/xu-language/nexus/assets/image"
+image_render #"github.com/xu-language/nexus/integration/image_render/two_d"
 
 camera := nexus.new_camera_2d(960.0, 640.0) >>>
 view := camera.view_transform(f64(width), f64(height)) >>>

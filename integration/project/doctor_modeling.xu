@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/integration/project"
+@"github.com/xu-language/nexus/integration/project"
 
-rm #"github.com/xulang-org/nexus/resources/modeling"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+rm #"github.com/xu-language/nexus/resources/modeling"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 
 fn check_modeling_asset_syntax(ext &string, resolved &string) string {
     if *ext == ".xupipe" {

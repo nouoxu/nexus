@@ -1,10 +1,10 @@
 @main
 #gpu
 #window
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-mesh #"github.com/xulang-org/nexus/resources/mesh"
-fm #"github.com/xulang-org/nexus/foundation/math"
-shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+mesh #"github.com/xu-language/nexus/resources/mesh"
+fm #"github.com/xu-language/nexus/foundation/math"
+shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
 fn failed_scale(device $&ren.Device3D,scale int) bool { device.set_render_scale(scale) >>>(err){ << true }
     << false }
 fn frame(device $&ren.Device3D,mesh &ren.Mesh3D,path string) int {

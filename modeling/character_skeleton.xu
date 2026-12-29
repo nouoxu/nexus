@@ -1,10 +1,10 @@
-@"github.com/xulang-org/nexus/modeling"
+@"github.com/xu-language/nexus/modeling"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-skel #"github.com/xulang-org/nexus/animation/skeletal"
+fm #"github.com/xu-language/nexus/foundation/math"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+rm #"github.com/xu-language/nexus/resources/modeling"
+skel #"github.com/xu-language/nexus/animation/skeletal"
 #errors
 #math
 

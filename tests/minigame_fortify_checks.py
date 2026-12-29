@@ -54,7 +54,7 @@ def test_wasm_fortify_and_tamper_detection() -> None:
     secret = "unit-test-secret-2026"
     fortified, meta = mf.fortify_wasm_bytes(
         raw_wasm,
-        owner="xulang-org",
+        owner="xu-language",
         project="demo-game",
         secret=secret,
         platform="wechat",
@@ -64,7 +64,7 @@ def test_wasm_fortify_and_tamper_detection() -> None:
     assert set(meta["stripped_sections"]) == {"name", "producers", ".debug_info"}, meta
 
     claim = mf.verify_wasm_watermark(fortified, secret)
-    assert claim["org"] == "xulang-org", claim
+    assert claim["org"] == "xu-language", claim
     assert claim["project"] == "demo-game", claim
     assert claim["platform"] == "wechat", claim
     assert claim["appid"] == "wx1122334455667788", claim
@@ -186,7 +186,7 @@ def test_js_obfuscation_watermark_and_vm_equivalence() -> None:
     obf_js, smap_raw = mf.fortify_js_source(
         sample_js,
         file_name="host/sample.js",
-        owner="xulang-org",
+        owner="xu-language",
         project="demo-game",
         secret=secret,
         level=2,
@@ -203,7 +203,7 @@ def test_js_obfuscation_watermark_and_vm_equivalence() -> None:
 
     # 2. Watermark works even on < 2 KB JS files and detects tampering
     wm_claim = mf.verify_js_watermark(obf_js, secret)
-    assert wm_claim["org"] == "xulang-org" and wm_claim["file"] == "host/sample.js", wm_claim
+    assert wm_claim["org"] == "xu-language" and wm_claim["file"] == "host/sample.js", wm_claim
 
     # 3. SourceMap v3 validity
     assert smap_raw is not None
@@ -275,7 +275,7 @@ def test_package_pipeline_wechat_and_douyin() -> None:
         wx_report = mf.fortify_minigame_package(
             wx_dir,
             platform="wechat",
-            owner="xulang-org",
+            owner="xu-language",
             project="demo-wx",
             secret=secret,
             appid="wx0123456789abcdef",
@@ -309,7 +309,7 @@ def test_package_pipeline_wechat_and_douyin() -> None:
         dy_report = mf.fortify_minigame_package(
             dy_dir,
             platform="douyin",
-            owner="xulang-org",
+            owner="xu-language",
             project="demo-dy",
             secret=secret,
             appid="tt0123456789abcdef01",
@@ -444,7 +444,7 @@ def test_proteus_and_decompile_hardening() -> None:
     secret = "proteus-decompile-secret"
     hardened, meta = mf.fortify_wasm_bytes(
         good,
-        owner="xulang-org",
+        owner="xu-language",
         project="demo-project",
         secret=secret,
         platform="wechat",

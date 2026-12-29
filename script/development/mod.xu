@@ -1,9 +1,9 @@
-@"github.com/xulang-org/nexus/script/development"
+@"github.com/xu-language/nexus/script/development"
 
-nexus #"github.com/xulang-org/nexus/scene"
-host #"github.com/xulang-org/nexus/script/host"
+nexus #"github.com/xu-language/nexus/scene"
+host #"github.com/xu-language/nexus/script/host"
 bc #script/bytecode
-files #"github.com/xulang-org/nexus/internal/file_snapshot"
+files #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 
 const CANDIDATE = 3

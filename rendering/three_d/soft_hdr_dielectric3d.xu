@@ -1,9 +1,9 @@
-@"github.com/xulang-org/nexus/rendering/three_d"
+@"github.com/xu-language/nexus/rendering/three_d"
 
 #ffi
 #math
-fm #"github.com/xulang-org/nexus/foundation/math"
-light_data #"github.com/xulang-org/nexus/resources/lighting"
+fm #"github.com/xu-language/nexus/foundation/math"
+light_data #"github.com/xu-language/nexus/resources/lighting"
 
 fn soft_shade_nd_5_nosh_w(
     w &SoftNdShadeWork,

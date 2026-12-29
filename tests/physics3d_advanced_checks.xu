@@ -2,8 +2,8 @@
 
 #math
 #errors
-fm #"github.com/xulang-org/nexus/foundation/math"
-phys #"github.com/xulang-org/nexus/physics3d"
+fm #"github.com/xu-language/nexus/foundation/math"
+phys #"github.com/xu-language/nexus/physics3d"
 
 fn nh_signed_vol(a fm.Vec3, b fm.Vec3, c fm.Vec3, d fm.Vec3) f64 {
     << b.sub(a).cross(c.sub(a)).dot(d.sub(a)) / 6.0

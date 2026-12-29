@@ -1,7 +1,7 @@
-@"github.com/xulang-org/nexus/integration/agent"
+@"github.com/xu-language/nexus/integration/agent"
 
-mdl #"github.com/xulang-org/nexus/modeling"
-timing #"github.com/xulang-org/nexus/timing"
+mdl #"github.com/xu-language/nexus/modeling"
+timing #"github.com/xu-language/nexus/timing"
 #encoding/json
 #math
 #strconv

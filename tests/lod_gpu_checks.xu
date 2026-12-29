@@ -2,14 +2,14 @@
 #gpu
 #os
 #math
-lod #"github.com/xulang-org/nexus/resources/lod"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
-fm #"github.com/xulang-org/nexus/foundation/math"
-nexus #"github.com/xulang-org/nexus/scene"
-scene_render #"github.com/xulang-org/nexus/integration/rendering/three_d"
-lights #"github.com/xulang-org/nexus/resources/lighting"
+lod #"github.com/xu-language/nexus/resources/lod"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
+fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/xu-language/nexus/scene"
+scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
+lights #"github.com/xu-language/nexus/resources/lighting"
 fn geometry(level int, uv bool, offset f64) meshes.MeshData3D {
     $mesh := meshes.new_mesh_data_3d()
     $points := [fm.vec3(-0.5,0.5,0.0),fm.vec3(0.5,0.5,0.0),fm.vec3(0.5,-0.5,0.0),fm.vec3(-0.5,-0.5,0.0),fm.vec3(0.0,0.0,0.0)]

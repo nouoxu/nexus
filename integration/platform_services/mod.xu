@@ -1,16 +1,16 @@
-@"github.com/xulang-org/nexus/integration/platform_services"
+@"github.com/xu-language/nexus/integration/platform_services"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-inp #"github.com/xulang-org/nexus/input"
-vp #"github.com/xulang-org/nexus/integration/viewport"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
-rs #"github.com/xulang-org/nexus/resources/steam"
-rc #"github.com/xulang-org/nexus/resources/console"
-rt #"github.com/xulang-org/nexus/resources/taptap"
-st #"github.com/xulang-org/nexus/steam"
-cs #"github.com/xulang-org/nexus/console"
-tt #"github.com/xulang-org/nexus/taptap"
-timing #"github.com/xulang-org/nexus/timing"
+fm #"github.com/xu-language/nexus/foundation/math"
+inp #"github.com/xu-language/nexus/input"
+vp #"github.com/xu-language/nexus/integration/viewport"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+rs #"github.com/xu-language/nexus/resources/steam"
+rc #"github.com/xu-language/nexus/resources/console"
+rt #"github.com/xu-language/nexus/resources/taptap"
+st #"github.com/xu-language/nexus/steam"
+cs #"github.com/xu-language/nexus/console"
+tt #"github.com/xu-language/nexus/taptap"
+timing #"github.com/xu-language/nexus/timing"
 #crypto/sha256
 #errors
 #os

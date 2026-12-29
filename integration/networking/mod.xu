@@ -1,8 +1,8 @@
-@"github.com/xulang-org/nexus/integration/networking"
+@"github.com/xu-language/nexus/integration/networking"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-netw #"github.com/xulang-org/nexus/networking"
-scene #"github.com/xulang-org/nexus/scene"
+fm #"github.com/xu-language/nexus/foundation/math"
+netw #"github.com/xu-language/nexus/networking"
+scene #"github.com/xu-language/nexus/scene"
 #errors
 
 pub struct NetNodeBinding {

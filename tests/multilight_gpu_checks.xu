@@ -1,13 +1,13 @@
 @main
 #gpu
 #math
-lights #"github.com/xulang-org/nexus/resources/lighting"
-scene #"github.com/xulang-org/nexus/scene"
-scene_lights #"github.com/xulang-org/nexus/integration/lighting"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-shaders #"github.com/xulang-org/nexus/assets/shaders/three_d"
-fm #"github.com/xulang-org/nexus/foundation/math"
+lights #"github.com/xu-language/nexus/resources/lighting"
+scene #"github.com/xu-language/nexus/scene"
+scene_lights #"github.com/xu-language/nexus/integration/lighting"
+ren #"github.com/xu-language/nexus/rendering/three_d"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
+fm #"github.com/xu-language/nexus/foundation/math"
 
 fn channel(pixel int,index int) int { << (pixel >> (24-index*8)) & 255 }
 fn check(pixel int,r int,g int,b int) {

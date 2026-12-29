@@ -1,12 +1,12 @@
-@"github.com/xulang-org/nexus/integration/rendering/three_d"
+@"github.com/xu-language/nexus/integration/rendering/three_d"
 
-colors #"github.com/xulang-org/nexus/foundation/color"
-fm #"github.com/xulang-org/nexus/foundation/math"
-light_data #"github.com/xulang-org/nexus/resources/lighting"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-sprite_data #"github.com/xulang-org/nexus/resources/sprite3d"
-nexus #"github.com/xulang-org/nexus/scene"
-ren #"github.com/xulang-org/nexus/rendering/three_d"
+colors #"github.com/xu-language/nexus/foundation/color"
+fm #"github.com/xu-language/nexus/foundation/math"
+light_data #"github.com/xu-language/nexus/resources/lighting"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+sprite_data #"github.com/xu-language/nexus/resources/sprite3d"
+nexus #"github.com/xu-language/nexus/scene"
+ren #"github.com/xu-language/nexus/rendering/three_d"
 #errors
 
 struct SpriteBinding3D {

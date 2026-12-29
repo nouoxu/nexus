@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/networking"
+@"github.com/xu-language/nexus/networking"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #encoding/binary
 #errors
 #math

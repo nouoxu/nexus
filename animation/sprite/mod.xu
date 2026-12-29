@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/animation/sprite"
+@"github.com/xu-language/nexus/animation/sprite"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #errors
 #math
 

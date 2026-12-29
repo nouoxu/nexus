@@ -1,8 +1,8 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-physics #"github.com/xulang-org/nexus/physics2d"
-files #"github.com/xulang-org/nexus/internal/file_snapshot"
+fm #"github.com/xu-language/nexus/foundation/math"
+physics #"github.com/xu-language/nexus/physics2d"
+files #"github.com/xu-language/nexus/internal/file_snapshot"
 #encoding/json
 #errors
 #os

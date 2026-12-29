@@ -2,8 +2,8 @@
 
 #math
 #time
-fm #"github.com/xulang-org/nexus/foundation/math"
-phys #"github.com/xulang-org/nexus/physics3d"
+fm #"github.com/xu-language/nexus/foundation/math"
+phys #"github.com/xu-language/nexus/physics3d"
 
 fn run() int {
     // 1. Stiff 16-link XPBD pendulum chain: zero visible stretch & energy stability over 120 frames.

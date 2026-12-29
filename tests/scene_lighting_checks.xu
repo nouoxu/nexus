@@ -1,13 +1,13 @@
 @main
-resource #"github.com/xulang-org/nexus/resources/scene"
-codec #"github.com/xulang-org/nexus/formats/scene"
-files #"github.com/xulang-org/nexus/integration/scene"
-persist #"github.com/xulang-org/nexus/integration/scene_lighting"
-lights #"github.com/xulang-org/nexus/resources/lighting"
-bindings #"github.com/xulang-org/nexus/integration/lighting"
-shadows #"github.com/xulang-org/nexus/resources/shadow"
-fm #"github.com/xulang-org/nexus/foundation/math"
-nexus #"github.com/xulang-org/nexus/scene"
+resource #"github.com/xu-language/nexus/resources/scene"
+codec #"github.com/xu-language/nexus/formats/scene"
+files #"github.com/xu-language/nexus/integration/scene"
+persist #"github.com/xu-language/nexus/integration/scene_lighting"
+lights #"github.com/xu-language/nexus/resources/lighting"
+bindings #"github.com/xu-language/nexus/integration/lighting"
+shadows #"github.com/xu-language/nexus/resources/shadow"
+fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/xu-language/nexus/scene"
 #os
 #strings
 #math

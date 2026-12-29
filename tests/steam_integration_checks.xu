@@ -1,13 +1,13 @@
 @main
 
-rs #"github.com/xulang-org/nexus/resources/steam"
-st #"github.com/xulang-org/nexus/steam"
-isteam #"github.com/xulang-org/nexus/integration/steam"
-bm #"github.com/xulang-org/nexus/integration/bundle"
-inp #"github.com/xulang-org/nexus/input"
-timing #"github.com/xulang-org/nexus/timing"
-netw #"github.com/xulang-org/nexus/networking"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+rs #"github.com/xu-language/nexus/resources/steam"
+st #"github.com/xu-language/nexus/steam"
+isteam #"github.com/xu-language/nexus/integration/steam"
+bm #"github.com/xu-language/nexus/integration/bundle"
+inp #"github.com/xu-language/nexus/input"
+timing #"github.com/xu-language/nexus/timing"
+netw #"github.com/xu-language/nexus/networking"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #os
 #path/filepath
 

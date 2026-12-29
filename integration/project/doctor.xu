@@ -1,14 +1,14 @@
-@"github.com/xulang-org/nexus/integration/project"
+@"github.com/xu-language/nexus/integration/project"
 
-rp #"github.com/xulang-org/nexus/resources/project"
-ri #"github.com/xulang-org/nexus/resources/i18n"
-rs #"github.com/xulang-org/nexus/resources/steam"
-rc #"github.com/xulang-org/nexus/resources/console"
-rt #"github.com/xulang-org/nexus/resources/taptap"
-inp #"github.com/xulang-org/nexus/input"
-resource #"github.com/xulang-org/nexus/resources/scene"
-scene_fmt #"github.com/xulang-org/nexus/formats/scene"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+rp #"github.com/xu-language/nexus/resources/project"
+ri #"github.com/xu-language/nexus/resources/i18n"
+rs #"github.com/xu-language/nexus/resources/steam"
+rc #"github.com/xu-language/nexus/resources/console"
+rt #"github.com/xu-language/nexus/resources/taptap"
+inp #"github.com/xu-language/nexus/input"
+resource #"github.com/xu-language/nexus/resources/scene"
+scene_fmt #"github.com/xu-language/nexus/formats/scene"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 #encoding/json
 #os
@@ -365,7 +365,7 @@ fn extract_nexus_file_dep(xun_raw &string) string {
     lines := strings.split(xun_raw, "\n")
     for i in 0:lines.len {
         line := strings.trim_space(&lines[i])
-        if !strings.contains(&line, "github.com/xulang-org/nexus") { -> }
+        if !strings.contains(&line, "github.com/xu-language/nexus") { -> }
         idx := strings.index_of(&line, "file:")
         if idx < 0 { -> }
         $rest := line[idx + 5 : line.len] + ""

@@ -1,10 +1,10 @@
-@"github.com/xulang-org/nexus/rendering/two_d"
+@"github.com/xu-language/nexus/rendering/two_d"
 
 #gpu
 #errors
-canvas #"github.com/xulang-org/nexus/resources/canvas"
-fm #"github.com/xulang-org/nexus/foundation/math"
-present #"github.com/xulang-org/nexus/platform/present"
+canvas #"github.com/xu-language/nexus/resources/canvas"
+fm #"github.com/xu-language/nexus/foundation/math"
+present #"github.com/xu-language/nexus/platform/present"
 
 fn present_software_session(sess $&present.Session) int {
     << sess.present_software() >>>

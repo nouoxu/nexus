@@ -1,8 +1,8 @@
 @main
 
-canvas_shaders #"github.com/xulang-org/nexus/assets/shaders/two_d"
+canvas_shaders #"github.com/xu-language/nexus/assets/shaders/two_d"
 #gpu
-ren #"github.com/xulang-org/nexus/rendering/two_d"
+ren #"github.com/xu-language/nexus/rendering/two_d"
 fn transfer(device &gpu.Device) int {
     $buffer := device.buffer(4,gpu.BUFFER_VERTEX) >>>
     bytes := [u8(0),u8(128),u8(255),u8(17)]

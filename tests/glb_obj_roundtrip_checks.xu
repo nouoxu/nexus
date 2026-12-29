@@ -1,13 +1,13 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-rm #"github.com/xulang-org/nexus/resources/modeling"
-mod #"github.com/xulang-org/nexus/modeling"
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-obj #"github.com/xulang-org/nexus/formats/obj"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
-project #"github.com/xulang-org/nexus/integration/project"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+fm #"github.com/xu-language/nexus/foundation/math"
+rm #"github.com/xu-language/nexus/resources/modeling"
+mod #"github.com/xu-language/nexus/modeling"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+obj #"github.com/xu-language/nexus/formats/obj"
+meshes #"github.com/xu-language/nexus/resources/mesh"
+project #"github.com/xu-language/nexus/integration/project"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #math
 #os
 #os/exec

@@ -1,12 +1,12 @@
 @main
 
-proj #"github.com/xulang-org/nexus/integration/project"
-agent #"github.com/xulang-org/nexus/integration/agent"
-fm #"github.com/xulang-org/nexus/foundation/math"
-rp #"github.com/xulang-org/nexus/resources/project"
-bm #"github.com/xulang-org/nexus/integration/bundle"
-rs #"github.com/xulang-org/nexus/resources/steam"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+proj #"github.com/xu-language/nexus/integration/project"
+agent #"github.com/xu-language/nexus/integration/agent"
+fm #"github.com/xu-language/nexus/foundation/math"
+rp #"github.com/xu-language/nexus/resources/project"
+bm #"github.com/xu-language/nexus/integration/bundle"
+rs #"github.com/xu-language/nexus/resources/steam"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 #encoding/json
 #path/filepath

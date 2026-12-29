@@ -1,18 +1,18 @@
-@"github.com/xulang-org/nexus/integration/script_runtime"
+@"github.com/xu-language/nexus/integration/script_runtime"
 
 #errors
 #math
-fm #"github.com/xulang-org/nexus/foundation/math"
-nexus #"github.com/xulang-org/nexus/scene"
-inp #"github.com/xulang-org/nexus/input"
-phys #"github.com/xulang-org/nexus/physics3d"
-mixer #"github.com/xulang-org/nexus/audio/mixer"
-nav #"github.com/xulang-org/nexus/navigation"
-vfx #"github.com/xulang-org/nexus/vfx"
-abi #"github.com/xulang-org/nexus/script/abi"
+fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/xu-language/nexus/scene"
+inp #"github.com/xu-language/nexus/input"
+phys #"github.com/xu-language/nexus/physics3d"
+mixer #"github.com/xu-language/nexus/audio/mixer"
+nav #"github.com/xu-language/nexus/navigation"
+vfx #"github.com/xu-language/nexus/vfx"
+abi #"github.com/xu-language/nexus/script/abi"
 bc #script/bytecode
 vm #script/vm
-host #"github.com/xulang-org/nexus/script/host"
+host #"github.com/xu-language/nexus/script/host"
 
 pub const MAX_HOST_CALLS_PER_TICK = 128
 const NAV_CACHE_CAPACITY = 32

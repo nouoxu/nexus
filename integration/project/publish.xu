@@ -1,9 +1,9 @@
-@"github.com/xulang-org/nexus/integration/project"
+@"github.com/xu-language/nexus/integration/project"
 
-resource #"github.com/xulang-org/nexus/resources/scene"
-node_files #"github.com/xulang-org/nexus/integration/scene"
-scene_fmt #"github.com/xulang-org/nexus/formats/scene"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+resource #"github.com/xu-language/nexus/resources/scene"
+node_files #"github.com/xu-language/nexus/integration/scene"
+scene_fmt #"github.com/xu-language/nexus/formats/scene"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 #encoding/json
 #path/filepath

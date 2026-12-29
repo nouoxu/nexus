@@ -1,10 +1,10 @@
 @main
 
-gltf #"github.com/xulang-org/nexus/formats/gltf"
-codec #"github.com/xulang-org/nexus/formats/scene"
-rs #"github.com/xulang-org/nexus/resources/scene"
-project #"github.com/xulang-org/nexus/integration/project"
-snapshot #"github.com/xulang-org/nexus/internal/file_snapshot"
+gltf #"github.com/xu-language/nexus/formats/gltf"
+codec #"github.com/xu-language/nexus/formats/scene"
+rs #"github.com/xu-language/nexus/resources/scene"
+project #"github.com/xu-language/nexus/integration/project"
+snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
 #crypto/sha256
 #encoding/json
 #errors

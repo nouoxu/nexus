@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/foundation/events"
+@"github.com/xu-language/nexus/foundation/events"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 #errors
 #strings
 

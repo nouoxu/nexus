@@ -1,10 +1,10 @@
-@"github.com/xulang-org/nexus/vfx"
+@"github.com/xu-language/nexus/vfx"
 
 #errors
 #math
-fm #"github.com/xulang-org/nexus/foundation/math"
-canvas #"github.com/xulang-org/nexus/resources/canvas"
-meshes #"github.com/xulang-org/nexus/resources/mesh"
+fm #"github.com/xu-language/nexus/foundation/math"
+canvas #"github.com/xu-language/nexus/resources/canvas"
+meshes #"github.com/xu-language/nexus/resources/mesh"
 
 pub struct TrailConfig {
     pub lifetime f64

@@ -1,7 +1,7 @@
 @main
 
-codec #"github.com/xulang-org/nexus/formats/scene"
-resource #"github.com/xulang-org/nexus/resources/scene"
+codec #"github.com/xu-language/nexus/formats/scene"
+resource #"github.com/xu-language/nexus/resources/scene"
 #os
 #strings
 

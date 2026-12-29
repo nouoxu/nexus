@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/integration/ui"
+@"github.com/xu-language/nexus/integration/ui"
 
-fm #"github.com/xulang-org/nexus/foundation/math"
+fm #"github.com/xu-language/nexus/foundation/math"
 draw #ui/draw
 font #ui/font
 layout #ui/layout

@@ -89,7 +89,7 @@ def main():
     )
     parser.add_argument(
         "--fortify-owner",
-        default=os.environ.get("NEXUS_FORTIFY_OWNER", "xulang-org"),
+        default=os.environ.get("NEXUS_FORTIFY_OWNER", "xu-language"),
         help="Copyright owner identifier embedded in Wasm & JS watermarks",
     )
     args = parser.parse_args()

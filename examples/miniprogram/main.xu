@@ -1,9 +1,9 @@
 @main
 
-fm #"github.com/xulang-org/nexus/foundation/math"
-physics #"github.com/xulang-org/nexus/physics2d"
-canvas #"github.com/xulang-org/nexus/resources/canvas"
-webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
+fm #"github.com/xu-language/nexus/foundation/math"
+physics #"github.com/xu-language/nexus/physics2d"
+canvas #"github.com/xu-language/nexus/resources/canvas"
+webgl #"github.com/xu-language/nexus/integration/rendering/webgl"
 #math
 #os
 #errors

@@ -1,6 +1,6 @@
-@"github.com/xulang-org/nexus/audio"
+@"github.com/xu-language/nexus/audio"
 
-mix #"github.com/xulang-org/nexus/audio/mixer"
+mix #"github.com/xu-language/nexus/audio/mixer"
 std_audio #audio/stream
 #errors
 
