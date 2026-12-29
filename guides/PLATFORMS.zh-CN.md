@@ -74,10 +74,16 @@ Nexus 为微信/抖音小游戏、抖音小站与 Web 提供官方统一 WebGL 1
   - `resources/mesh/builder3d.xu`：变换拼接、26 面圆角倒角盒、车削旋转体、圆环与平滑法线重算。
 - **游标编解码器与 `NX3D` v1 帧协议（`integration/rendering/webgl/`）**：
   - `state_codec.xu`：`BinWriter` / `BinReader`（带版本头与越界保护，零字符串拷贝）及 `O(n)` 转义安全的 `HostJsonWriter`。
-  - `scene3d_wire.xu`：统一可扩展的 `NX3D` v1 帧编码器（144 B 基头 + 最多 32 个 `custom_f32`、16 B/20 B 量化网格、56 B 实例、自动不透明按网格排序与半透明从远到近排序）。
+  - `scene3d_wire.xu`：统一可扩展的 `NX3D` v1 帧编码器（144 B 基头 + 最多 32 个 `custom_f32`、16 B/20 B/24 B 蒙皮量化网格、56 B 实例、可选动态主方向光 `NX3D_FLAG_KEY_LIGHT`、可选内联 RGBA8 纹理 `NX3D_FLAG_TEXTURES`（槽位 `1..7`、`extra_flags` 位 `6..8`、上限 512×512）、Reverse-Z ↔ OpenGL NDC 矩阵互转 `reverse_z_vp_to_gl` / `gl_vp_to_reverse_z`，以及自动不透明按网格排序与半透明从远到近排序）。
+  - `scene3d_decode.xu`：官方纯 CPU `NX3D` v1 与 `NXH1` 高模包解码器（与 JS 端边界校验对齐，含内联纹理）。
+- **统一纯 CPU 场景桥接与原生回放（`integration/rendering/scene3d_webgl/` + `integration/rendering/three_d/nx3d_player.xu`）**：
+  - `scene3d_webgl`（WASM 安全）：提供 `MaterialAsset` ↔ `NX3D` 双向材质映射与 `WebGLScene3D`，可直接把同一套 `SceneTree`、`Camera3D` / `CameraNode3D`、`MeshData3D`、`MaterialAsset`、`Environment3D` 与 RGBA8 纹理录制为 `NX3D` v1 帧（首帧上传网格与纹理，稳态仅传位姿实例），内置基于缓存包围盒的视锥剔除（`set_frustum_culling`）与 `WebGLSceneStats3D`（`last_stats`）。
+  - 最小心智快速上手：`add_mesh`（自动分配 ID、自动检测 UV 与自适应量化比例 `pos_scale`）、`add_texture_rgba` / `add_image` / `add_image_bytes`、`spawn_mesh_node`、`rm.matte_material` / `metal_material` / `plastic_material` / `emissive_material` / `glass_material` / `velvet_material`、`tree.set_camera_look_at_3d` 与 `default_environment_3d`；无 UV 网格绑定纹理会在绑定时立即报错。
+  - `nx3d_player.xu`（`Nx3dPlayer3D`）：官方原生 `Device3D` / 无头软渲染 `NX3D` v1 与 `NXH1` 播放器（支持 hero 网格槽位保护、内联纹理上传与 UV 网格绑定、`has_texture`，以及 CPU 蒙皮回退）。
+  - 参考示例：`examples/webgl_scene3d`（已实现官方 `NXE1` 会话 ABI：`nexus_session_init` / `nexus_session_step` / `nexus_session_load`）；早期 `frame.xu` 中的 `NXM1`/`NXC1` 仅保留给遗留静态演示 `examples/webgl_3d`。
   - `NXE1` 默认状态/宿主预算升级为 `MAX_STATE_BYTES = 524288`（512 KiB）、`MAX_HOST_BYTES = 131072`（128 KiB），`wasm.js` 支持按需配置（硬上限 4 MiB / 1 MiB）。
 - **官方 JS 运行时模块（`platform/webgl/`，严格 ES2017 IIFE+CJS）**：
-  - `renderer3d.js`：`NexusRenderer3D`（内置 `NX3D` v1 解码、`NXH1` 高模包保护槽位、阴影 FBO、多材质 PBR/金属/塑料/发光/玻璃/阴影着色、自定义 `backdropFS`/`objectFS`/`extraUniforms` 钩子、单 Quad 2D HUD 叠加层与上下文丢失恢复）。
+  - `renderer3d.js`：`NexusRenderer3D`（内置 `NX3D` v1 解码、`NXH1` 高模包保护槽位、阴影 FBO、默认着色器 UV 贴图采样与 WebGL 1 POT/NPOT mipmap/wrap 安全回退、多材质 PBR/金属/塑料/发光/玻璃/阴影着色、自定义 `backdropFS`/`objectFS`/`extraUniforms` 钩子、单 Quad 2D HUD 叠加层、自动解包 `wasm.js` `{ frame }` 会话返回值，以及上下文丢失后自动恢复内联/hero 网格与纹理）；另提供一键宿主入口 `mountWebGL3DApp(canvas, session, options)` 自动串联 `init`/`step`/`loadSave`/`rAF` 与上下文恢复。
   - `audio.js`：`WebGLAudioBank` / `createAudioBank`（统一 `dy`/`wx`/`tt`/Web AudioContext 解码缓冲与 `createInnerAudioContext`/`HTMLAudioElement` 池、首击解锁、中断恢复与 BGM 循环）。
 - **工具链（`tools/`）**：
   - `webgl_sdk.py`：零正则干净导出 CJS（含 `minigame_fortify` 清洗）与原生 ESM（含 `index.js` barrel）。

@@ -67,6 +67,73 @@ pub fn default_material_asset(name string) MaterialAsset {
     }
 }
 
+pub fn matte_material(name string, color fm.Vec3) MaterialAsset {
+    $m := default_material_asset(name)
+    m.base_color = color
+    m.metallic = 0.0
+    m.roughness = 0.72
+    m.validate() >>>
+    << m
+}
+
+pub fn metal_material(name string, color fm.Vec3, roughness f64) MaterialAsset {
+    $m := default_material_asset(name)
+    m.base_color = color
+    m.metallic = 0.95
+    m.roughness = roughness
+    m.validate() >>>
+    << m
+}
+
+pub fn plastic_material(name string, color fm.Vec3, roughness f64) MaterialAsset {
+    $m := default_material_asset(name)
+    m.base_color = color
+    m.metallic = 0.0
+    m.roughness = roughness
+    m.validate() >>>
+    << m
+}
+
+pub fn emissive_material(name string, color fm.Vec3, strength f64) MaterialAsset {
+    if !fm.finite(strength) || strength < 0.0 {
+        >> errors.new("nexus modeling: emissive material strength must be finite and >= 0")
+    }
+    $m := default_material_asset(name)
+    m.base_color = color
+    m.emission = color.scaled(strength)
+    m.metallic = 0.0
+    m.roughness = 0.85
+    m.validate() >>>
+    << m
+}
+
+pub fn glass_material(name string, color fm.Vec3, alpha f64) MaterialAsset {
+    $m := default_material_asset(name)
+    m.base_color = color
+    m.alpha = alpha
+    m.alpha_mode = ALPHA_BLEND
+    m.metallic = 0.0
+    m.roughness = 0.12
+    m.ior = 1.5
+    m.validate() >>>
+    << m
+}
+
+pub fn velvet_material(name string, color fm.Vec3, sheen_roughness f64) MaterialAsset {
+    $m := default_material_asset(name)
+    m.base_color = color
+    m.metallic = 0.0
+    m.roughness = 0.72
+    m.sheen_color = fm.vec3(
+        color.x + (1.0 - color.x) * 0.45,
+        color.y + (1.0 - color.y) * 0.45,
+        color.z + (1.0 - color.z) * 0.45
+    )
+    m.sheen_roughness = sheen_roughness
+    m.validate() >>>
+    << m
+}
+
 fn valid_vec3_range(v fm.Vec3, lo f64, hi f64) bool {
     << v.is_finite() && v.x >= lo && v.x <= hi && v.y >= lo && v.y <= hi && v.z >= lo && v.z <= hi
 }

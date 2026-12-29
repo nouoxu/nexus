@@ -1,0 +1,671 @@
+@main
+
+fm #"github.com/xulang-org/nexus/foundation/math"
+cam #"github.com/xulang-org/nexus/resources/camera"
+img_data #"github.com/xulang-org/nexus/resources/image"
+light_data #"github.com/xulang-org/nexus/resources/lighting"
+meshes #"github.com/xulang-org/nexus/resources/mesh"
+rm #"github.com/xulang-org/nexus/resources/modeling"
+modeling #"github.com/xulang-org/nexus/modeling"
+scene #"github.com/xulang-org/nexus/scene"
+ren #"github.com/xulang-org/nexus/rendering/three_d"
+ren_int #"github.com/xulang-org/nexus/integration/rendering/three_d"
+webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
+s3w #"github.com/xulang-org/nexus/integration/rendering/scene3d_webgl"
+#errors
+#math
+
+fn assert_true(cond bool, msg string) int {
+    if !cond {
+        >> errors.new("ASSERT FAILED: " + msg)
+    }
+    << 0
+}
+
+fn assert_near(a f64, b f64, eps f64, msg string) int {
+    if math.abs(a - b) > eps {
+        >> errors.new("ASSERT NEAR FAILED: " + msg)
+    }
+    << 0
+}
+
+fn make_nxh1_single_triangle(arch_id int) string {
+    $buf := []u8{}
+    buf.push(u8(webgl.NXH1_MAGIC_0))
+    buf.push(u8(webgl.NXH1_MAGIC_1))
+    buf.push(u8(webgl.NXH1_MAGIC_2))
+    buf.push(u8(webgl.NXH1_MAGIC_3))
+    webgl.push_u32_le($&buf, 1)
+    webgl.push_u32_le($&buf, arch_id)
+    webgl.push_u32_le($&buf, 3)
+    webgl.push_u32_le($&buf, 3)
+    pts := [
+        fm.vec3(-0.5, -0.5, 0.0),
+        fm.vec3(0.5, -0.5, 0.0),
+        fm.vec3(0.0, 0.5, 0.0)
+    ]
+    for i in 0:3 {
+        p := pts[i]
+        webgl.push_u16_le($&buf, int(math.round(p.x * 2048.0)) & 65535)
+        webgl.push_u16_le($&buf, int(math.round(p.y * 2048.0)) & 65535)
+        webgl.push_u16_le($&buf, int(math.round(p.z * 2048.0)) & 65535)
+        webgl.push_u16_le($&buf, 0)
+        webgl.push_u16_le($&buf, 0)
+        webgl.push_u16_le($&buf, 32767)
+        webgl.push_u16_le($&buf, int(i) * 32767)
+        webgl.push_u16_le($&buf, 0)
+        buf.push(u8(240))
+        buf.push(u8(120))
+        buf.push(u8(60))
+        buf.push(u8(255))
+    }
+    webgl.push_u16_le($&buf, 0)
+    webgl.push_u16_le($&buf, 1)
+    webgl.push_u16_le($&buf, 2)
+    webgl.push_u16_le($&buf, 0)
+    << webgl.bytes_to_string(&buf)
+}
+
+fn test_projection_roundtrip() int {
+    eye := fm.vec3(1.5, 2.0, 7.0)
+    view := scene.look_at_3d(eye, fm.vec3(0.0, 0.5, 0.0), fm.vec3(0.0, 1.0, 0.0)) >>>
+    proj := scene.perspective_3d(0.9, 16.0 / 9.0, 0.25, 40.0) >>>
+    vp := proj.multiply(view)
+    gl_vp := webgl.reverse_z_vp_to_gl(vp)
+    back_vp := webgl.gl_vp_to_reverse_z(gl_vp)
+
+    assert_near(back_vp.c0.z, vp.c0.z, 1e-6, "persp roundtrip c0.z") >>>
+    assert_near(back_vp.c1.z, vp.c1.z, 1e-6, "persp roundtrip c1.z") >>>
+    assert_near(back_vp.c2.z, vp.c2.z, 1e-6, "persp roundtrip c2.z") >>>
+    assert_near(back_vp.c3.z, vp.c3.z, 1e-6, "persp roundtrip c3.z") >>>
+
+    // Perspective near/far depth checks in eye space
+    p_near := gl_vp.transform(fm.vec4(1.5, 2.0, 7.0 - 0.25, 1.0))
+    // Use camera-space projection directly for exact near/far verification
+    gl_p := webgl.reverse_z_vp_to_gl(proj)
+    cn := gl_p.transform(fm.vec4(0.0, 0.0, -0.25, 1.0))
+    cf := gl_p.transform(fm.vec4(0.0, 0.0, -40.0, 1.0))
+    assert_near(cn.z / cn.w, -1.0, 1e-6, "persp near maps to OpenGL -1") >>>
+    assert_near(cf.z / cf.w, 1.0, 1e-6, "persp far maps to OpenGL +1") >>>
+    _ := p_near
+
+    // Orthographic projection roundtrip & near/far depth checks
+    ortho := cam.orthographic(8.0, 0.5, 20.0)
+    op := ortho.projection(1.5) >>>
+    gl_op := webgl.reverse_z_vp_to_gl(op)
+    back_op := webgl.gl_vp_to_reverse_z(gl_op)
+    assert_near(back_op.c2.z, op.c2.z, 1e-6, "ortho roundtrip c2.z") >>>
+    assert_near(back_op.c3.z, op.c3.z, 1e-6, "ortho roundtrip c3.z") >>>
+    on := gl_op.transform(fm.vec4(0.0, 0.0, -0.5, 1.0))
+    of := gl_op.transform(fm.vec4(0.0, 0.0, -20.0, 1.0))
+    assert_near(on.z / on.w, -1.0, 1e-6, "ortho near maps to OpenGL -1") >>>
+    assert_near(of.z / of.w, 1.0, 1e-6, "ortho far maps to OpenGL +1") >>>
+    << 0
+}
+
+fn check_decode_fails(pkt &string) bool {
+    _ := webgl.decode_scene3d_frame(pkt) >>> (err) {
+        _ := err
+        << true
+    }
+    << false
+}
+
+fn test_nx3d_and_nxh1_decode_roundtrip() int {
+    orb := cam.build_orbit_camera_gl(fm.vec3(0.0, 0.0, 0.0), 0.3, 0.25, 6.0, 0.8, 1.25, 0.1, 50.0)
+    $fr := webgl.new_scene3d_frame(orb.view_proj, orb.eye)
+    fr.set_time(4.25)
+    fr.set_fx_pulse(0.6)
+    fr.set_ambient(0.75)
+    fr.set_clear_color(0x223344ff)
+    fr.set_point_light(fm.vec3(2.0, 3.0, 4.0), 0xff6633, 2.5)
+    fr.set_key_light_rgb(fm.vec3(-0.3, 0.8, 0.5), 1.0, 0.9, 0.7, 1.8)
+    fr.push_custom_f32(0.375) >>>
+    fr.push_custom_f32(-1.5) >>>
+
+    box := meshes.box_mesh_3d(fm.vec3(1.0, 1.0, 1.0), 0x80c0ffff) >>>
+    sph := meshes.sphere_mesh_3d(0.4, 8, 6, 0xffaa66ff) >>>
+    fr.add_mesh_quantized(0, &box, false, 2048.0) >>>
+    fr.add_mesh_quantized(1, &sph, true, 2048.0) >>>
+
+    $j4 := []int{}
+    $w4 := []f64{}
+    for i in 0:box.vertices.len {
+        _ := i
+        j4.push(0)
+        j4.push(1)
+        j4.push(0)
+        j4.push(0)
+        w4.push(0.75)
+        w4.push(0.25)
+        w4.push(0.0)
+        w4.push(0.0)
+    }
+    fr.add_mesh_skinned_quantized(2, &box, &j4, &w4, 2048.0) >>>
+    b0 := fr.push_bone_pivot_trs(fm.vec3(0.0, 0.0, 0.0), fm.vec3(0.1, 0.2, 0.0), fm.quat_identity(), fm.vec3(1.0, 1.0, 1.0)) >>>
+    _ := fr.push_bone_pivot_trs(fm.vec3(0.0, 0.5, 0.0), fm.vec3(0.0, 0.1, 0.0), fm.quat_identity(), fm.vec3(1.0, 1.0, 1.0)) >>>
+
+    fr.add_opaque(webgl.scene_instance_3d(0, webgl.MAT_METAL, fm.vec3(-1.0, 0.0, 0.0), fm.quat_identity(), fm.vec3(1.0, 1.2, 0.8), 0xff4444ff))
+    sk_base := webgl.scene_instance_3d(2, webgl.MAT_VELVET, fm.vec3(1.0, 0.0, 0.0), fm.quat_identity(), fm.vec3(1.0, 1.0, 1.0), 0xcc88ffff)
+    sk_inst := sk_base.with_skin(b0).with_texture(3)
+    sk_alt := sk_base.with_texture(3).with_skin(b0)
+    assert_true(sk_inst.extra_flags == sk_alt.extra_flags, "with_skin and with_texture commute") >>>
+    assert_true((sk_inst.extra_flags & 1) != 0 && ((sk_inst.extra_flags >> 1) & 0x1f) == b0 && ((sk_inst.extra_flags >> 6) & 7) == 3, "skin and texture bits stay independent") >>>
+    fr.add_opaque(sk_inst)
+    fr.add_transparent(webgl.scene_instance_3d(1, webgl.MAT_GLASS, fm.vec3(0.0, 0.0, 2.0), fm.quat_identity(), fm.vec3(1.0, 1.0, 1.0), 0x88ccff88))
+    $tex2x2 := []u8{}
+    for pi in 0:4 {
+        _ := pi
+        tex2x2.push(u8(200))
+        tex2x2.push(u8(100))
+        tex2x2.push(u8(50))
+        tex2x2.push(u8(255))
+    }
+    tflags := webgl.NX3D_TEX_FLAG_LINEAR | webgl.NX3D_TEX_FLAG_SRGB | webgl.NX3D_TEX_FLAG_MIPMAP
+    fr.add_texture_rgba(1, 2, 2, &tex2x2, tflags) >>>
+
+    pkt := webgl.encode_scene3d_frame($&fr) >>>
+    dec := webgl.decode_scene3d_frame(&pkt) >>>
+    assert_true(dec.version == 1 && dec.header_bytes == 152, "header version/size") >>>
+    assert_true((dec.flags & webgl.NX3D_FLAG_KEY_LIGHT) != 0 && dec.has_key_light, "key light flag decoded") >>>
+    assert_true((dec.flags & webgl.NX3D_FLAG_TEXTURES) != 0 && dec.textures.len == 1, "textures flag decoded") >>>
+    assert_true(dec.textures[0].slot == 1 && dec.textures[0].width == 2 && dec.textures[0].height == 2 && dec.textures[0].flags == tflags, "texture header decoded") >>>
+    assert_true(dec.textures[0].rgba.len == 16 && int(dec.textures[0].rgba[0]) == 200 && int(dec.textures[0].rgba[2]) == 50, "texture pixels decoded") >>>
+    assert_near(dec.key_light_intensity, 1.8, 1e-4, "key light intensity") >>>
+    assert_near(dec.key_light_r, 1.0, 1e-4, "key light r") >>>
+    assert_near(dec.key_light_g, 0.9, 1e-4, "key light g") >>>
+    assert_near(dec.scene_time, 4.25, 1e-4, "scene time") >>>
+    assert_near(dec.custom_floats[0], 0.375, 1e-4, "custom float 0") >>>
+    assert_near(dec.custom_floats[1], -1.5, 1e-4, "custom float 1") >>>
+    assert_true(dec.meshes.len == 3, "decoded 3 meshes (vfmt 0/1/2)") >>>
+    assert_true(dec.meshes[0].vfmt == 0 && dec.meshes[1].vfmt == 1 && dec.meshes[2].vfmt == 2, "mesh vfmts") >>>
+    dec.meshes[0].mesh.validate() >>>
+    dec.meshes[1].mesh.validate() >>>
+    dec.meshes[2].mesh.validate() >>>
+    assert_true(dec.bone_count == 2 && dec.bone_floats.len == 24, "bone matrices decoded") >>>
+    assert_true(dec.opaque.len == 2 && dec.trans.len == 1, "opaque/trans instance counts") >>>
+    assert_true((dec.opaque[1].extra_flags & 1) != 0 && ((dec.opaque[1].extra_flags >> 6) & 7) == 3, "skinned+textured instance flags preserved") >>>
+
+    // Texture truncation & out-of-range slot rejection
+    $tf := webgl.new_scene3d_frame(orb.view_proj, orb.eye)
+    tf.add_texture_rgba(1, 2, 2, &tex2x2, webgl.NX3D_TEX_FLAG_SRGB) >>>
+    tpkt := webgl.encode_scene3d_frame($&tf) >>>
+    $tpkt_trunc := make_string(webgl.NX3D_BASE_HEADER_BYTES + 24)
+    for i in 0:tpkt_trunc.len { tpkt_trunc[i] = tpkt[i] }
+    assert_true(check_decode_fails(&tpkt_trunc), "truncated texture payload rejected") >>>
+    $tpkt_s0 := make_string(tpkt.len)
+    for i in 0:tpkt.len { tpkt_s0[i] = tpkt[i] }
+    tpkt_s0[webgl.NX3D_BASE_HEADER_BYTES + 4] = 0
+    assert_true(check_decode_fails(&tpkt_s0), "texture slot 0 rejected") >>>
+    $tpkt_s8 := make_string(tpkt.len)
+    for i in 0:tpkt.len { tpkt_s8[i] = tpkt[i] }
+    tpkt_s8[webgl.NX3D_BASE_HEADER_BYTES + 4] = 8
+    assert_true(check_decode_fails(&tpkt_s8), "texture slot 8 rejected") >>>
+
+    // Rejection checks: truncated, bad magic, truncated key light
+    trunc := make_string(40)
+    assert_true(check_decode_fails(&trunc), "truncated frame rejected") >>>
+    $bad := make_string(pkt.len)
+    for i in 0:pkt.len { bad[i] = pkt[i] }
+    bad[0] = 0x00
+    assert_true(check_decode_fails(&bad), "bad magic rejected") >>>
+    $short_kl := make_string(pkt.len - 2)
+    for i in 0:short_kl.len { short_kl[i] = pkt[i] }
+    assert_true(check_decode_fails(&short_kl), "truncated payload rejected") >>>
+
+    // NXH1 decode roundtrip
+    nxh1 := make_nxh1_single_triangle(7)
+    hero := webgl.decode_nxh1_pack(&nxh1) >>>
+    assert_true(hero.len == 1 && hero[0].mesh_id == 7 && hero[0].vfmt == 1, "NXH1 decoded") >>>
+    hero[0].mesh.validate() >>>
+    << 0
+}
+
+fn test_material_mapping_roundtrip() int {
+    $m_std := rm.default_material_asset("std")
+    m_std.base_color = fm.vec3(0.6, 0.5, 0.4)
+    m_std.roughness = 0.72
+    p_std := s3w.material_asset_to_nx3d(&m_std) >>>
+    assert_true(p_std.mat_kind == webgl.MAT_STANDARD && !p_std.transparent, "standard kind") >>>
+    r_std := s3w.nx3d_to_material_asset(p_std.mat_kind, p_std.color_rgba, p_std.param, p_std.transparent) >>>
+    r_std.validate() >>>
+
+    $m_metal := rm.default_material_asset("metal")
+    m_metal.base_color = fm.vec3(0.9, 0.7, 0.3)
+    m_metal.metallic = 0.9
+    m_metal.roughness = 0.2
+    p_metal := s3w.material_asset_to_nx3d(&m_metal) >>>
+    assert_true(p_metal.mat_kind == webgl.MAT_METAL, "metal kind") >>>
+    r_metal := s3w.nx3d_to_material_asset(p_metal.mat_kind, p_metal.color_rgba, p_metal.param, p_metal.transparent) >>>
+    assert_true(r_metal.metallic >= 0.5, "metal roundtrip metallic") >>>
+
+    $m_plastic := rm.default_material_asset("plastic")
+    m_plastic.base_color = fm.vec3(0.2, 0.5, 0.9)
+    m_plastic.roughness = 0.22
+    p_plastic := s3w.material_asset_to_nx3d(&m_plastic) >>>
+    assert_true(p_plastic.mat_kind == webgl.MAT_PLASTIC, "plastic kind") >>>
+    r_plastic := s3w.nx3d_to_material_asset(p_plastic.mat_kind, p_plastic.color_rgba, p_plastic.param, p_plastic.transparent) >>>
+    assert_true(r_plastic.roughness < 0.35, "plastic roundtrip roughness") >>>
+
+    $m_em := rm.default_material_asset("emissive")
+    m_em.emission = fm.vec3(2.0, 0.5, 0.2)
+    p_em := s3w.material_asset_to_nx3d(&m_em) >>>
+    assert_true(p_em.mat_kind == webgl.MAT_EMISSIVE, "emissive kind") >>>
+    r_em := s3w.nx3d_to_material_asset(p_em.mat_kind, p_em.color_rgba, p_em.param, p_em.transparent) >>>
+    assert_true(r_em.emission.x > 0.5, "emissive roundtrip emission") >>>
+
+    $m_glass := rm.default_material_asset("glass")
+    m_glass.base_color = fm.vec3(0.7, 0.9, 1.0)
+    m_glass.alpha = 0.45
+    m_glass.alpha_mode = rm.ALPHA_BLEND
+    p_glass := s3w.material_asset_to_nx3d(&m_glass) >>>
+    assert_true(p_glass.mat_kind == webgl.MAT_GLASS && p_glass.transparent, "glass kind") >>>
+    r_glass := s3w.nx3d_to_material_asset(p_glass.mat_kind, p_glass.color_rgba, p_glass.param, p_glass.transparent) >>>
+    assert_true(r_glass.alpha_mode == rm.ALPHA_BLEND, "glass roundtrip alpha_blend") >>>
+
+    $m_vel := rm.default_material_asset("velvet")
+    m_vel.base_color = fm.vec3(0.5, 0.1, 0.2)
+    m_vel.sheen_color = fm.vec3(0.9, 0.8, 0.85)
+    m_vel.sheen_roughness = 0.48
+    p_vel := s3w.material_asset_to_nx3d(&m_vel) >>>
+    assert_true(p_vel.mat_kind == webgl.MAT_VELVET, "velvet kind") >>>
+    r_vel := s3w.nx3d_to_material_asset(p_vel.mat_kind, p_vel.color_rgba, p_vel.param, p_vel.transparent) >>>
+    assert_true(r_vel.sheen_color.x > 0.1, "velvet roundtrip sheen") >>>
+    << 0
+}
+
+fn test_scene_tree_to_nx3d_bridge() int {
+    // Negative scale TRS roundtrip check
+    orig_rot := fm.quat_from_axis_angle(fm.vec3(0.0, 1.0, 0.0), 0.65) >>>
+    neg_mat := fm.from_trs(fm.vec3(1.5, -2.0, 3.0), orig_rot, fm.vec3(-2.0, 1.5, 0.5)) >>>
+    dec_trs := s3w.decompose_trs_3d(neg_mat)
+    rebuilt := fm.from_trs(dec_trs.pos, dec_trs.rot, dec_trs.scale) >>>
+    pt := fm.vec3(0.4, 0.7, -0.3)
+    w0 := neg_mat.transform_point(pt)
+    w1 := rebuilt.transform_point(pt)
+    assert_near(w0.x, w1.x, 1e-5, "neg-scale trs x") >>>
+    assert_near(w0.y, w1.y, 1e-5, "neg-scale trs y") >>>
+    assert_near(w0.z, w1.z, 1e-5, "neg-scale trs z") >>>
+
+    $tree := scene.new_scene_tree_3d("BridgeTest", 32) >>>
+    root := tree.root()
+    parent := tree.add_child_3d(root, "Parent") >>>
+    tree.set_position_3d(parent, fm.vec3(1.0, 0.0, 0.0)) >>>
+    child := tree.add_child_3d(parent, "Child") >>>
+    tree.set_position_3d(child, fm.vec3(0.5, 0.25, -0.5)) >>>
+    hidden := tree.add_child_3d(root, "Hidden") >>>
+    tree.set_visible(hidden, false) >>>
+    doomed := tree.add_child_3d(root, "Doomed") >>>
+    offscreen := tree.add_child_3d(root, "Offscreen") >>>
+    tree.set_position_3d(offscreen, fm.vec3(0.0, 0.0, 20.0)) >>>
+
+    cam_node := tree.add_child_3d(root, "Cam") >>>
+    cam_world := scene.look_at_3d(fm.vec3(0.0, 0.0, 6.0), fm.vec3(0.0, 0.0, 0.0), fm.vec3(0.0, 1.0, 0.0)) >>>
+    tree.set_transform_3d(cam_node, cam_world.affine_inverse() >>>) >>>
+    tree.set_camera_3d(cam_node, cam.perspective(0.85, 0.1, 40.0) >>>) >>>
+
+    $bridge := s3w.new_webgl_scene_3d()
+    box := meshes.box_mesh_3d(fm.vec3(1.0, 1.0, 1.0), 0xffffffff) >>>
+    bridge.register_mesh(0, box, true, 2048.0) >>>
+    $tex8 := []u8{}
+    for pi in 0:64 {
+        _ := pi
+        tex8.push(u8(220))
+        tex8.push(u8(180))
+        tex8.push(u8(120))
+        tex8.push(u8(255))
+    }
+    bridge.register_texture_rgba(1, 8, 8, tex8, webgl.NX3D_TEX_FLAG_LINEAR | webgl.NX3D_TEX_FLAG_SRGB) >>>
+    bridge.attach_mesh(&tree, child, 0) >>>
+    bridge.set_node_texture(&tree, child, 1) >>>
+    bridge.attach_mesh(&tree, hidden, 0) >>>
+    bridge.attach_mesh(&tree, doomed, 0) >>>
+    bridge.attach_mesh(&tree, offscreen, 0) >>>
+
+    sun := light_data.directional(fm.vec3(0.3, 0.8, 0.5), fm.vec3(1.5, 1.4, 1.2)) >>>
+    pt_light := light_data.point(fm.vec3(0.0, 2.0, 2.0), fm.vec3(1.0, 0.8, 0.6), 16.0) >>>
+    env := light_data.environment(fm.vec3(0.28, 0.28, 0.28), fm.vec3(0.0, 0.0, 6.0), 1.0, [sun, pt_light]) >>>
+
+    pkt1 := bridge.encode_camera_node_frame(&tree, cam_node, 1.0, &env) >>>
+    st1 := bridge.last_stats()
+    d1 := webgl.decode_scene3d_frame(&pkt1) >>>
+    assert_true((d1.flags & webgl.NX3D_FLAG_MESHES) != 0, "frame1 has meshes") >>>
+    assert_true((d1.flags & webgl.NX3D_FLAG_TEXTURES) != 0 && d1.textures.len == 1, "frame1 has 1 texture") >>>
+    assert_true((d1.flags & webgl.NX3D_FLAG_KEY_LIGHT) != 0, "frame1 has key light") >>>
+    assert_true((d1.flags & webgl.NX3D_FLAG_POINT_LIGHT) != 0, "frame1 has point light") >>>
+    assert_true(d1.meshes.len == 1, "frame1 uploaded 1 mesh") >>>
+    assert_true(st1.uploaded_meshes == 1 && st1.uploaded_textures == 1, "frame1 upload stats") >>>
+    assert_true(st1.culled_instances == 1 && st1.instances == 2, "offscreen node culled") >>>
+    assert_true(d1.opaque.len == 2, "hidden and offscreen excluded, child+doomed visible") >>>
+    assert_true(((d1.opaque[0].extra_flags >> 6) & 7) == 1, "child carries texture slot 1") >>>
+    assert_near(d1.opaque[0].pos.x, 1.5, 1e-4, "child world pos x") >>>
+    assert_near(d1.opaque[0].pos.y, 0.25, 1e-4, "child world pos y") >>>
+    assert_near(d1.opaque[0].pos.z, -0.5, 1e-4, "child world pos z") >>>
+
+    bridge.set_frustum_culling(false)
+    _ := bridge.record_camera_node_frame(&tree, cam_node, 1.0, &env) >>>
+    st_nc := bridge.last_stats()
+    assert_true(st_nc.culled_instances == 0 && st_nc.instances == 3, "disabling culling includes offscreen node") >>>
+    bridge.set_frustum_culling(true)
+
+    tree.queue_free(doomed) >>>
+    _ := tree.flush_free()
+    pruned := bridge.prune(&tree) >>>
+    assert_true(pruned == 1 && bridge.binding_count() == 3, "pruned freed node") >>>
+
+    pkt2 := bridge.encode_camera_node_frame(&tree, cam_node, 1.0, &env) >>>
+    st2 := bridge.last_stats()
+    d2 := webgl.decode_scene3d_frame(&pkt2) >>>
+    assert_true(d2.meshes.len == 0 && d2.textures.len == 0 && d2.opaque.len == 1, "frame2 omits meshes/textures and doomed/offscreen nodes") >>>
+    assert_true(st2.uploaded_meshes == 0 && st2.uploaded_textures == 0 && st2.culled_instances == 1, "frame2 stats") >>>
+    assert_true(pkt2.len < pkt1.len, "frame2 smaller than frame1") >>>
+
+    bridge.mark_all_dirty()
+    pkt3 := bridge.encode_camera_node_frame(&tree, cam_node, 1.0, &env) >>>
+    d3 := webgl.decode_scene3d_frame(&pkt3) >>>
+    assert_true(d3.meshes.len == 1 && d3.textures.len == 1, "mark_all_dirty triggers mesh and texture re-upload") >>>
+    << 0
+}
+
+fn test_native_nx3d_player_headless() int {
+    w := 96
+    h := 96
+    $dev := ren.open_3d_headless(w, h) >>>
+    $player := ren_int.new_nx3d_player_3d(&dev) >>>
+
+    $tree := scene.new_scene_tree_3d("PlayerTest", 16) >>>
+    root := tree.root()
+    left_node := tree.add_child_3d(root, "RedMetal") >>>
+    left_pos := fm.vec3(-1.35, 0.0, 0.0)
+    tree.set_position_3d(left_node, left_pos) >>>
+
+    right_node := tree.add_child_3d(root, "BluePlastic") >>>
+    right_pos := fm.vec3(1.35, 0.0, 0.0)
+    tree.set_position_3d(right_node, right_pos) >>>
+
+    glass_node := tree.add_child_3d(root, "CenterGlass") >>>
+    tree.set_position_3d(glass_node, fm.vec3(0.0, 0.0, 1.1)) >>>
+
+    $bridge := s3w.new_webgl_scene_3d()
+    bridge.set_clear_color(0x10141dff)
+    box := meshes.box_mesh_3d(fm.vec3(1.1, 1.1, 1.1), 0xffffffff) >>>
+    sph := meshes.sphere_mesh_3d(0.45, 10, 8, 0xffffffff) >>>
+    bridge.register_mesh(0, box, false, 2048.0) >>>
+    bridge.register_mesh(1, sph, false, 2048.0) >>>
+    bridge.attach_mesh(&tree, left_node, 0) >>>
+    bridge.attach_mesh(&tree, right_node, 0) >>>
+    bridge.attach_mesh(&tree, glass_node, 1) >>>
+
+    $m_red := rm.default_material_asset("red_metal")
+    m_red.base_color = fm.vec3(0.95, 0.12, 0.10)
+    m_red.metallic = 0.85
+    m_red.roughness = 0.22
+    bridge.set_material(&tree, left_node, m_red) >>>
+
+    $m_blue := rm.default_material_asset("blue_plastic")
+    m_blue.base_color = fm.vec3(0.10, 0.25, 0.95)
+    m_blue.metallic = 0.0
+    m_blue.roughness = 0.25
+    bridge.set_material(&tree, right_node, m_blue) >>>
+
+    $m_glass := rm.default_material_asset("glass")
+    m_glass.base_color = fm.vec3(0.75, 0.9, 1.0)
+    m_glass.alpha = 0.45
+    m_glass.alpha_mode = rm.ALPHA_BLEND
+    bridge.set_material(&tree, glass_node, m_glass) >>>
+
+    cam_3d := scene.Camera3D{
+        position: fm.vec3(0.0, 0.35, 5.2),
+        target: fm.vec3(0.0, 0.0, 0.0),
+        up: fm.vec3(0.0, 1.0, 0.0),
+        vertical_fov: 0.9,
+        near: 0.1,
+        far: 40.0
+    }
+    sun := light_data.directional(fm.vec3(0.3, 0.65, 0.7), fm.vec3(1.8, 1.75, 1.7)) >>>
+    env := light_data.environment(fm.vec3(0.35, 0.35, 0.35), cam_3d.position, 1.0, [sun]) >>>
+
+    pkt1 := bridge.encode_camera_frame(&tree, cam_3d, 1.0, &env) >>>
+    d1 := webgl.decode_scene3d_frame(&pkt1) >>>
+    player.prepare_frame(&dev, &d1) >>>
+    dev.begin(ren_int.nx3d_frame_clear_color(&d1)) >>>
+    st1 := player.draw_decoded($&dev, &d1) >>>
+    px := dev.read_pixels_rgba() >>>
+    dev.finish_offscreen() >>>
+    assert_true(st1.uploaded_meshes == 2 && st1.opaque_instances == 2 && st1.trans_instances == 1, "frame1 draw stats") >>>
+
+    sp_left := cam_3d.world_to_screen(left_pos, fm.vec2(f64(w), f64(h)))
+    sp_right := cam_3d.world_to_screen(right_pos, fm.vec2(f64(w), f64(h)))
+    lx := int(math.round(sp_left.x))
+    ly := int(math.round(sp_left.y))
+    rx := int(math.round(sp_right.x))
+    ry := int(math.round(sp_right.y))
+    loff := (ly * w + lx) * 4
+    roff := (ry * w + rx) * 4
+    assert_true(int(px[loff]) > int(px[loff + 2]) + 20, "left red metal pixel R dominates B") >>>
+    assert_true(int(px[roff + 2]) > int(px[roff]) + 20, "right blue plastic pixel B dominates R") >>>
+    bg_off := (2 * w + 2) * 4
+    assert_true(int(px[loff]) != int(px[bg_off]) || int(px[roff + 2]) != int(px[bg_off + 2]), "objects distinct from background") >>>
+
+    // Second frame: instance-only, no mesh re-upload
+    pkt2 := bridge.encode_camera_frame(&tree, cam_3d, 1.0, &env) >>>
+    st2 := player.render_packet($&dev, &pkt2) >>>
+    dev.finish_offscreen() >>>
+    assert_true(st2.uploaded_meshes == 0 && st2.opaque_instances == 2, "frame2 reuses GPU meshes") >>>
+
+    // Hero mesh pack protection across inline mesh refreshes
+    nxh1 := make_nxh1_single_triangle(7)
+    loaded_h := player.load_hero_pack(&dev, &nxh1) >>>
+    assert_true(loaded_h == 1 && player.is_hero_mesh(7), "hero pack loaded") >>>
+    bridge.mark_all_meshes_dirty()
+    pkt3 := bridge.encode_camera_frame(&tree, cam_3d, 1.0, &env) >>>
+    _ := player.render_packet($&dev, &pkt3) >>>
+    dev.finish_offscreen() >>>
+    assert_true(player.is_hero_mesh(7), "hero slot preserved after inline refresh") >>>
+
+    // Skinned mesh + rotating bone draw test
+    $grid := modeling.new_sdf_grid(fm.vec3(-0.6, -0.6, -0.6), fm.vec3(0.6, 0.6, 0.6), 6, 8, 6) >>>
+    for iz in 0:(grid.nz + 1) {
+        for iy in 0:(grid.ny + 1) {
+            for ix in 0:(grid.nx + 1) {
+                p := grid.point(ix, iy, iz)
+                grid.values[grid.index(ix, iy, iz)] = modeling.sdf_capsule(p, fm.vec3(0.0, -0.25, 0.0), fm.vec3(0.0, 0.25, 0.0), 0.22)
+            }
+        }
+    }
+    iso := modeling.surface_nets_isosurface(&grid, 1, 1, 0.2)
+    bones := [
+        modeling.SdfBoneCapsule{joint_id: 0, a: fm.vec3(0.0, -0.25, 0.0), b: fm.vec3(0.0, 0.0, 0.0), radius: 0.14, falloff: 0.2},
+        modeling.SdfBoneCapsule{joint_id: 1, a: fm.vec3(0.0, 0.0, 0.0), b: fm.vec3(0.0, 0.25, 0.0), radius: 0.14, falloff: 0.2}
+    ]
+    sk := modeling.skin_mesh_by_capsules(&iso, &bones)
+    $sk_fr := webgl.new_scene3d_frame(webgl.reverse_z_vp_to_gl(cam_3d.view_projection(1.0) >>>), cam_3d.position)
+    sk_fr.add_mesh_skinned_quantized(9, &sk.mesh, &sk.joints4, &sk.weights4, 4096.0) >>>
+    b0 := sk_fr.push_bone_pivot_trs(fm.vec3(0.0, 0.0, 0.0), fm.vec3(0.0, 0.0, 0.0), fm.quat_identity(), fm.vec3(1.0, 1.0, 1.0)) >>>
+    rot_b := fm.quat_from_axis_angle(fm.vec3(0.0, 0.0, 1.0), 0.35) >>>
+    _ := sk_fr.push_bone_pivot_trs(fm.vec3(0.0, 0.05, 0.0), fm.vec3(0.0, 0.05, 0.0), rot_b, fm.vec3(1.0, 1.0, 1.0)) >>>
+    sk_fr.add_opaque(webgl.scene_instance_3d(9, webgl.MAT_VELVET, fm.vec3(0.0, 0.0, 0.0), fm.quat_identity(), fm.vec3(1.0, 1.0, 1.0), 0xe080b0ff).with_skin(b0))
+    sk_pkt := webgl.encode_scene3d_frame($&sk_fr) >>>
+    sk_st := player.render_packet($&dev, &sk_pkt) >>>
+    dev.finish_offscreen() >>>
+    assert_true(sk_st.skinned_instances == 1 && sk_st.triangles > 0, "skinned mesh drawn in Nx3dPlayer3D") >>>
+
+    // Textured quad playback test: left half red, right half green
+    quad := meshes.quad_mesh_3d(2.0, 2.0, fm.vec2(0.5, 0.5), 0xffffffff) >>>
+    $lr_rgba := []u8{}
+    for y in 0:8 {
+        _ := y
+        for x in 0:8 {
+            if x < 4 {
+                lr_rgba.push(u8(255))
+                lr_rgba.push(u8(20))
+                lr_rgba.push(u8(20))
+                lr_rgba.push(u8(255))
+            } else {
+                lr_rgba.push(u8(20))
+                lr_rgba.push(u8(255))
+                lr_rgba.push(u8(20))
+                lr_rgba.push(u8(255))
+            }
+        }
+    }
+    tx_cam := scene.Camera3D{
+        position: fm.vec3(0.0, 0.0, 3.5),
+        target: fm.vec3(0.0, 0.0, 0.0),
+        up: fm.vec3(0.0, 1.0, 0.0),
+        vertical_fov: 0.9,
+        near: 0.1,
+        far: 20.0
+    }
+    $tx_fr := webgl.new_scene3d_frame(webgl.reverse_z_vp_to_gl(tx_cam.view_projection(1.0) >>>), tx_cam.position)
+    tx_fr.set_key_light_rgb(fm.vec3(0.0, 0.1, 1.0), 1.0, 1.0, 1.0, 2.0)
+    tx_fr.add_mesh_quantized(11, &quad, true, 2048.0) >>>
+    tx_fr.add_texture_rgba(1, 8, 8, &lr_rgba, webgl.NX3D_TEX_FLAG_SRGB) >>>
+    tx_fr.add_opaque(webgl.scene_instance_3d(11, webgl.MAT_STANDARD, fm.vec3(0.0, 0.0, 0.0), fm.quat_identity(), fm.vec3(1.0, 1.0, 1.0), 0xffffffff).with_texture(1))
+    tx_pkt := webgl.encode_scene3d_frame($&tx_fr) >>>
+    tx_st := player.render_packet($&dev, &tx_pkt) >>>
+    tx_px := dev.read_pixels_rgba() >>>
+    dev.finish_offscreen() >>>
+    assert_true(tx_st.uploaded_textures == 1 && tx_st.opaque_instances == 1, "textured quad stats") >>>
+    qp_l := tx_cam.world_to_screen(fm.vec3(-0.5, 0.0, 0.0), fm.vec2(f64(w), f64(h)))
+    qp_r := tx_cam.world_to_screen(fm.vec3(0.5, 0.0, 0.0), fm.vec2(f64(w), f64(h)))
+    ql_off := (int(math.round(qp_l.y)) * w + int(math.round(qp_l.x))) * 4
+    qr_off := (int(math.round(qp_r.y)) * w + int(math.round(qp_r.x))) * 4
+    assert_true(int(tx_px[ql_off]) > int(tx_px[ql_off + 1]) + 25, "textured quad left pixel R dominates G") >>>
+    assert_true(int(tx_px[qr_off + 1]) > int(tx_px[qr_off]) + 25, "textured quad right pixel G dominates R") >>>
+    assert_true(player.has_texture(1), "player reports texture slot 1 alive") >>>
+
+    player.close() >>>
+    assert_true(!player.has_texture(1), "player reports texture slot 1 cleared after close") >>>
+    player.close() >>>
+    dev.close() >>>
+    dev.close() >>>
+    << 0
+}
+
+fn check_set_tex_fails(bridge $&s3w.WebGLScene3D, tree &scene.SceneTree, node int, slot int) bool {
+    _ := bridge.set_node_texture(tree, node, slot) >>> (err) {
+        _ := err
+        << true
+    }
+    << false
+}
+
+fn check_attach_fails(bridge $&s3w.WebGLScene3D, tree &scene.SceneTree, node int, mesh_id int) bool {
+    _ := bridge.attach_mesh(tree, node, mesh_id) >>> (err) {
+        _ := err
+        << true
+    }
+    << false
+}
+
+fn test_ergonomics_and_safety() int {
+    // 1. camera_pose_3d and set_camera_look_at_3d match look_at_3d(...).affine_inverse()
+    eye := fm.vec3(2.0, 1.5, 6.0)
+    tgt := fm.vec3(-0.5, 0.25, 0.0)
+    up := fm.vec3(0.0, 1.0, 0.0)
+    pose_direct := scene.camera_pose_3d(eye, tgt, up) >>>
+    pose_inv := (scene.look_at_3d(eye, tgt, up) >>>).affine_inverse() >>>
+    assert_near(pose_direct.c0.x, pose_inv.c0.x, 1e-6, "camera_pose_3d c0.x") >>>
+    assert_near(pose_direct.c2.z, pose_inv.c2.z, 1e-6, "camera_pose_3d c2.z") >>>
+    assert_near(pose_direct.c3.x, pose_inv.c3.x, 1e-6, "camera_pose_3d c3.x") >>>
+    assert_near(pose_direct.c3.y, pose_inv.c3.y, 1e-6, "camera_pose_3d c3.y") >>>
+    assert_near(pose_direct.c3.z, pose_inv.c3.z, 1e-6, "camera_pose_3d c3.z") >>>
+
+    // 2. has_complete_uvs()
+    box_uv := meshes.box_mesh_3d(fm.vec3(1.0, 1.0, 1.0), 0xffffffff) >>>
+    quad_uv := meshes.quad_mesh_3d(1.0, 1.0, fm.vec2(0.5, 0.5), 0xffffffff) >>>
+    assert_true(box_uv.has_complete_uvs(), "box_mesh_3d has complete UVs") >>>
+    assert_true(quad_uv.has_complete_uvs(), "quad_mesh_3d has complete UVs") >>>
+    $plain := meshes.new_mesh_data_3d()
+    nrm := fm.vec3(0.0, 0.0, 1.0)
+    plain.vertex_lit(fm.vec3(-0.5, -0.5, 0.0), 0xffffffff, nrm) >>>
+    plain.vertex_lit(fm.vec3(0.5, -0.5, 0.0), 0xffffffff, nrm) >>>
+    plain.vertex_lit(fm.vec3(0.0, 0.5, 0.0), 0xffffffff, nrm) >>>
+    plain.triangle(0, 1, 2) >>>
+    assert_true(!plain.has_complete_uvs(), "plain vertex_lit triangle lacks UVs") >>>
+
+    // 3. All 6 MaterialAsset presets map to their exact NX3D MAT_* constants
+    p_mat := s3w.material_asset_to_nx3d(&(rm.matte_material("m", fm.vec3(0.5, 0.4, 0.3)) >>>)) >>>
+    p_met := s3w.material_asset_to_nx3d(&(rm.metal_material("mt", fm.vec3(0.9, 0.7, 0.2), 0.2) >>>)) >>>
+    p_pls := s3w.material_asset_to_nx3d(&(rm.plastic_material("p", fm.vec3(0.2, 0.5, 0.9), 0.25) >>>)) >>>
+    p_emi := s3w.material_asset_to_nx3d(&(rm.emissive_material("e", fm.vec3(1.0, 0.6, 0.2), 2.0) >>>)) >>>
+    p_gls := s3w.material_asset_to_nx3d(&(rm.glass_material("g", fm.vec3(0.7, 0.9, 1.0), 0.4) >>>)) >>>
+    p_vel := s3w.material_asset_to_nx3d(&(rm.velvet_material("v", fm.vec3(0.6, 0.1, 0.2), 0.45) >>>)) >>>
+    assert_true(p_mat.mat_kind == webgl.MAT_STANDARD, "matte_material -> MAT_STANDARD") >>>
+    assert_true(p_met.mat_kind == webgl.MAT_METAL, "metal_material -> MAT_METAL") >>>
+    assert_true(p_pls.mat_kind == webgl.MAT_PLASTIC, "plastic_material -> MAT_PLASTIC") >>>
+    assert_true(p_emi.mat_kind == webgl.MAT_EMISSIVE, "emissive_material -> MAT_EMISSIVE") >>>
+    assert_true(p_gls.mat_kind == webgl.MAT_GLASS && p_gls.transparent, "glass_material -> MAT_GLASS") >>>
+    assert_true(p_vel.mat_kind == webgl.MAT_VELVET, "velvet_material -> MAT_VELVET") >>>
+
+    // 4. Auto-ID, auto-UV, auto-fit pos_scale (>16 units), add_image, spawn_mesh_node, UV fail-fast
+    $tree := scene.new_scene_tree_3d("ErgoTest", 32) >>>
+    root := tree.root()
+    cam_node := tree.add_child_3d(root, "Cam") >>>
+    tree.set_camera_look_at_3d(cam_node, eye, tgt, up) >>>
+    tree.set_camera_3d(cam_node, cam.perspective(0.85, 0.1, 200.0) >>>) >>>
+    cam_xform := tree.global_transform_3d(cam_node) >>>
+    assert_near(cam_xform.c3.x, pose_inv.c3.x, 1e-6, "set_camera_look_at_3d pos x") >>>
+    assert_near(cam_xform.c2.z, pose_inv.c2.z, 1e-6, "set_camera_look_at_3d basis c2.z") >>>
+
+    $bridge := s3w.new_webgl_scene_3d()
+    big_id := bridge.add_mesh(meshes.box_mesh_3d(fm.vec3(40.0, 40.0, 40.0), 0xffffffff) >>>) >>>
+    plain_id := bridge.add_mesh(plain) >>>
+    assert_true(big_id != plain_id, "add_mesh allocates distinct IDs") >>>
+
+    $pixels := []int{}
+    for pi in 0:16 {
+        _ := pi
+        pixels.push(0x4080c0ff)
+    }
+    cpu_img := img_data.ImageRGBA8{width: 4, height: 4, pixels: pixels}
+    t1 := bridge.add_image(&cpu_img) >>>
+    img_bytes := img_data.from_image_rgba8(&cpu_img) >>>
+    t2 := bridge.add_image_bytes(&img_bytes) >>>
+    $raw4 := []u8{}
+    for ri in 0:64 {
+        _ := ri
+        raw4.push(u8(255))
+    }
+    t3 := bridge.add_texture_rgba(4, 4, raw4) >>>
+    assert_true(t1 == 1 && t2 == 2 && t3 == 3, "auto texture slot allocation 1,2,3") >>>
+
+    big_node := bridge.spawn_mesh_node($&tree, root, "BigBox", fm.vec3(0.0, 0.0, 0.0), big_id, rm.matte_material("big", fm.vec3(0.8, 0.8, 0.8)) >>>) >>>
+    bridge.set_node_texture(&tree, big_node, t1) >>>
+    plain_node := bridge.spawn_mesh_node($&tree, root, "PlainTri", fm.vec3(0.0, 0.0, 0.0), plain_id, rm.matte_material("tri", fm.vec3(0.8, 0.8, 0.8)) >>>) >>>
+
+    // Fail-fast UV consistency checks
+    assert_true(check_set_tex_fails($&bridge, &tree, plain_node, t1), "set_node_texture rejects UV-less mesh") >>>
+    assert_true(check_attach_fails($&bridge, &tree, big_node, plain_id), "attach_mesh rejects replacing textured node mesh with UV-less mesh") >>>
+
+    env := s3w.default_environment_3d(eye) >>>
+    pkt := bridge.encode_camera_node_frame(&tree, cam_node, 1.0, &env) >>>
+    dec := webgl.decode_scene3d_frame(&pkt) >>>
+    assert_true(dec.meshes.len == 2 && dec.textures.len == 3, "decoded auto-registered meshes and textures") >>>
+    $max_x := 0.0
+    for v in dec.meshes[0].mesh.vertices {
+        ax := math.abs(v.position.x)
+        if ax > max_x { max_x = ax }
+    }
+    assert_near(max_x, 20.0, 0.1, "40-unit box auto pos_scale avoids +/-16 clipping") >>>
+    << 0
+}
+
+fn run_all() int {
+    test_projection_roundtrip() >>>
+    test_nx3d_and_nxh1_decode_roundtrip() >>>
+    test_material_mapping_roundtrip() >>>
+    test_scene_tree_to_nx3d_bridge() >>>
+    test_native_nx3d_player_headless() >>>
+    test_ergonomics_and_safety() >>>
+    println("PASS: webgl_3d_unification_checks (reverse-Z/GL, NX3D/NXH1 decode, MaterialAsset map, SceneTree bridge, Nx3dPlayer3D headless, ergonomics)")
+    << 0
+}
+
+fn main() int {
+    << run_all() >>> (err) {
+        eprintln(err.msg())
+        << 1
+    }
+}

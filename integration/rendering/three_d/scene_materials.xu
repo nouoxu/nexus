@@ -6,6 +6,29 @@ fm #"github.com/xulang-org/nexus/foundation/math"
 nexus #"github.com/xulang-org/nexus/scene"
 #errors
 ren #"github.com/xulang-org/nexus/rendering/three_d"
+rm #"github.com/xulang-org/nexus/resources/modeling"
+
+// Single-source conversion from pure-CPU MaterialAsset to Device3D Material3D.
+pub fn material_asset_to_3d(asset &rm.MaterialAsset) ren.Material3D {
+    asset.validate() >>>
+    $mat := ren.material_3d(asset.base_color, asset.metallic, asset.roughness, asset.emission) >>>
+    mat = mat.with_double_sided(asset.double_sided)
+    mat = mat.with_alpha(asset.alpha) >>>
+    if asset.alpha_mode == rm.ALPHA_MASK {
+        mat = mat.with_alpha_cutoff(asset.alpha_cutoff) >>>
+    } else if asset.alpha_mode == rm.ALPHA_BLEND {
+        mat = mat.with_alpha_blend(true) >>>
+    }
+    if asset.clearcoat > 0.0 {
+        mat = mat.with_clearcoat(asset.clearcoat, asset.clearcoat_roughness) >>>
+    }
+    if asset.sheen_color.x > 0.0 || asset.sheen_color.y > 0.0 || asset.sheen_color.z > 0.0 {
+        mat = mat.with_sheen(asset.sheen_color, asset.sheen_roughness) >>>
+    }
+    mat = mat.with_ior(asset.ior) >>>
+    mat = mat.with_uv_flip(asset.flip_u, asset.flip_v) >>>
+    << mat
+}
 
 pub fn (scene $&Scene3D) set_material(tree &nexus.SceneTree, node int, material ren.Material3D) int {
     info := tree.node_info(node) >>>

@@ -1,0 +1,404 @@
+@"github.com/xulang-org/nexus/integration/rendering/webgl"
+
+fm #"github.com/xulang-org/nexus/foundation/math"
+meshes #"github.com/xulang-org/nexus/resources/mesh"
+#errors
+#math
+
+// Official pure-CPU NX3D v1 and NXH1 wire protocol decoders backed by BinReader.
+// Mirrors platform/webgl/renderer3d.js bounds and layout checks so native
+// renderers and parity gates consume the exact binary stream produced for WebGL.
+
+pub const NXH1_MAGIC_0 = 0x4e // 'N'
+pub const NXH1_MAGIC_1 = 0x58 // 'X'
+pub const NXH1_MAGIC_2 = 0x48 // 'H'
+pub const NXH1_MAGIC_3 = 0x31 // '1'
+pub const NX3D_KEY_LIGHT_BYTES = 32
+
+pub struct DecodedMesh3D {
+    pub mesh_id int
+    pub vfmt int
+    pub pos_scale f64
+    pub mesh meshes.MeshData3D
+    pub joints4 []int
+    pub weights4 []f64
+}
+
+pub struct DecodedTexture3D {
+    pub slot int
+    pub width int
+    pub height int
+    pub flags int
+    pub rgba []u8
+}
+
+pub struct DecodedFrame3D {
+    pub version int
+    pub header_bytes int
+    pub flags int
+    pub view_proj fm.Mat4
+    pub eye fm.Vec3
+    pub scene_time f64
+    pub fx_pulse f64
+    pub light_pos fm.Vec3
+    pub light_r f64
+    pub light_g f64
+    pub light_b f64
+    pub light_intensity f64
+    pub has_key_light bool
+    pub key_light_dir fm.Vec3
+    pub key_light_r f64
+    pub key_light_g f64
+    pub key_light_b f64
+    pub key_light_intensity f64
+    pub clear_rgba int
+    pub ambient_intensity f64
+    pub custom_floats []f64
+    pub meshes []DecodedMesh3D
+    pub textures []DecodedTexture3D
+    pub bone_count int
+    pub bone_floats []f64
+    pub opaque []SceneInstance3D
+    pub trans []SceneInstance3D
+}
+
+fn decode_quantized_mesh_payload(
+    r $&BinReader,
+    pkt &string,
+    mesh_id int,
+    vfmt int,
+    vc int,
+    ic int,
+    pos_scale_in f64
+) DecodedMesh3D {
+    if mesh_id < 0 || mesh_id > NX3D_MAX_MESH_ID {
+        >> errors.new("nexus nx3d: mesh_id out of range")
+    }
+    if vfmt != NX3D_VFMT_POS_NRM_COL && vfmt != NX3D_VFMT_POS_NRM_UV_COL && vfmt != NX3D_VFMT_POS_NRM_COL_SKIN {
+        >> errors.new("nexus nx3d: unsupported vertex format")
+    }
+    if vc < 3 || vc > 65535 || ic < 3 || (ic % 3) != 0 {
+        >> errors.new("nexus nx3d: invalid mesh vertex/index count")
+    }
+    $pos_scale := pos_scale_in
+    if !fm.finite(pos_scale) || pos_scale <= 0.0 {
+        pos_scale = 2048.0
+    }
+    $stride := 16
+    if vfmt == NX3D_VFMT_POS_NRM_UV_COL { stride = 20 }
+    if vfmt == NX3D_VFMT_POS_NRM_COL_SKIN { stride = 24 }
+    $pad_len := 0
+    if (ic & 1) != 0 { pad_len = 2 }
+    if r.remaining() < vc * stride + ic * 2 + pad_len {
+        >> errors.new("nexus nx3d: truncated mesh payload")
+    }
+
+    inv_pos := 1.0 / pos_scale
+    inv_nrm := 1.0 / 32767.0
+    inv_uv := 1.0 / 65535.0
+    $mesh := meshes.new_mesh_data_3d()
+    $joints4 := []int{}
+    $weights4 := []f64{}
+    if vfmt == NX3D_VFMT_POS_NRM_COL_SKIN {
+        joints4.reserve(vc * 4)
+        weights4.reserve(vc * 4)
+    }
+
+    for i in 0:vc {
+        _ := i
+        px := f64(r.read_i16(pkt) >>>) * inv_pos
+        py := f64(r.read_i16(pkt) >>>) * inv_pos
+        pz := f64(r.read_i16(pkt) >>>) * inv_pos
+        nx := f64(r.read_i16(pkt) >>>) * inv_nrm
+        ny := f64(r.read_i16(pkt) >>>) * inv_nrm
+        nz := f64(r.read_i16(pkt) >>>) * inv_nrm
+        $nrm := fm.vec3(nx, ny, nz)
+        if nrm.length_sq() < 1e-12 {
+            nrm = fm.vec3(0.0, 1.0, 0.0)
+        } else {
+            nrm = nrm.normalized() >>>
+        }
+        pos := fm.vec3(px, py, pz)
+        if vfmt == NX3D_VFMT_POS_NRM_UV_COL {
+            u := f64(r.read_u16(pkt) >>>) * inv_uv
+            v := f64(r.read_u16(pkt) >>>) * inv_uv
+            rgba := r.read_rgba_be(pkt) >>>
+            mesh.vertex_lit_uv(pos, (rgba & 0xffffff00) | 255, nrm, fm.vec2(u, v)) >>>
+        } else {
+            rgba := r.read_rgba_be(pkt) >>>
+            mesh.vertex_lit(pos, (rgba & 0xffffff00) | 255, nrm) >>>
+            if vfmt == NX3D_VFMT_POS_NRM_COL_SKIN {
+                for k in 0:4 {
+                    _ := k
+                    $jid := r.read_u8(pkt) >>>
+                    if jid >= NX3D_MAX_BONES { jid = NX3D_MAX_BONES - 1 }
+                    joints4.push(jid)
+                }
+                for k in 0:4 {
+                    _ := k
+                    wb := r.read_u8(pkt) >>>
+                    weights4.push(f64(wb) / 255.0)
+                }
+            }
+        }
+    }
+
+    nt := ic / 3
+    for t in 0:nt {
+        _ := t
+        i0 := r.read_u16(pkt) >>>
+        i1 := r.read_u16(pkt) >>>
+        i2 := r.read_u16(pkt) >>>
+        mesh.triangle(i0, i1, i2) >>>
+    }
+    if pad_len > 0 {
+        r.skip(pkt, pad_len) >>>
+    }
+    << DecodedMesh3D{
+        mesh_id: mesh_id,
+        vfmt: vfmt,
+        pos_scale: pos_scale,
+        mesh: mesh,
+        joints4: joints4,
+        weights4: weights4
+    }
+}
+
+fn decode_instance_slice(r $&BinReader, pkt &string, count int) []SceneInstance3D {
+    $out := []SceneInstance3D{}
+    out.reserve(count)
+    for i in 0:count {
+        _ := i
+        meta := r.read_u32(pkt) >>>
+        pos := r.read_vec3(pkt) >>>
+        rot := r.read_quat(pkt) >>>
+        scale := r.read_vec3(pkt) >>>
+        col := r.read_rgba_be(pkt) >>>
+        depth_sq := r.read_f32_finite(pkt) >>>
+        param := r.read_f32_finite(pkt) >>>
+        if !pos.is_finite() || !scale.is_finite() || !fm.finite(rot.x) || !fm.finite(rot.y) || !fm.finite(rot.z) || !fm.finite(rot.w) {
+            >> errors.new("nexus nx3d: non-finite instance transform")
+        }
+        out.push(SceneInstance3D{
+            arch_id: meta & 0xfff,
+            mat_kind: (meta >> 12) & 0xff,
+            extra_flags: (meta >> 20) & 0xfff,
+            pos: pos,
+            rot: rot,
+            scale: scale,
+            color: col,
+            depth_sq: depth_sq,
+            param: param
+        })
+    }
+    << out
+}
+
+pub fn decode_scene3d_frame(pkt &string) DecodedFrame3D {
+    if pkt.len < NX3D_BASE_HEADER_BYTES {
+        >> errors.new("nexus nx3d: frame shorter than base header")
+    }
+    $r := new_bin_reader(pkt)
+    r.expect_magic(pkt, NX3D_MAGIC_0, NX3D_MAGIC_1, NX3D_MAGIC_2, NX3D_MAGIC_3) >>>
+    version := r.read_u16(pkt) >>>
+    if version != NX3D_VERSION {
+        >> errors.new("nexus nx3d: unsupported protocol version")
+    }
+    header_bytes := r.read_u16(pkt) >>>
+    flags := r.read_u32(pkt) >>>
+    opaque_count := r.read_u32(pkt) >>>
+    trans_count := r.read_u32(pkt) >>>
+    if opaque_count < 0 || trans_count < 0 ||
+        opaque_count > NX3D_MAX_INSTANCES || trans_count > NX3D_MAX_INSTANCES ||
+        opaque_count + trans_count > NX3D_MAX_INSTANCES {
+        >> errors.new("nexus nx3d: instance count exceeds budget")
+    }
+
+    vp := r.read_mat4(pkt) >>>
+    eye := r.read_vec3(pkt) >>>
+    scene_time := r.read_f32_finite(pkt) >>>
+    fx_pulse := r.read_f32_finite(pkt) >>>
+    light_pos := r.read_vec3(pkt) >>>
+    light_r := r.read_f32_finite(pkt) >>>
+    light_g := r.read_f32_finite(pkt) >>>
+    light_b := r.read_f32_finite(pkt) >>>
+    light_intensity := r.read_f32_finite(pkt) >>>
+    clear_rgba := r.read_rgba_be(pkt) >>>
+    custom_count := r.read_u16(pkt) >>>
+    _ := r.read_u16(pkt) >>>
+    ambient_intensity := r.read_f32_finite(pkt) >>>
+    if custom_count < 0 || custom_count > NX3D_MAX_CUSTOM_FLOATS {
+        >> errors.new("nexus nx3d: custom float count exceeds budget")
+    }
+    if header_bytes < NX3D_BASE_HEADER_BYTES + custom_count * 4 || header_bytes > pkt.len {
+        >> errors.new("nexus nx3d: invalid header size")
+    }
+    $custom_floats := []f64{}
+    custom_floats.reserve(custom_count)
+    for ci in 0:custom_count {
+        _ := ci
+        cf := r.read_f32_finite(pkt) >>>
+        custom_floats.push(cf)
+    }
+    if r.offset() < header_bytes {
+        r.skip(pkt, header_bytes - r.offset()) >>>
+    }
+
+    $decoded_meshes := []DecodedMesh3D{}
+    if (flags & NX3D_FLAG_MESHES) != 0 {
+        mesh_count := r.read_u32(pkt) >>>
+        if mesh_count < 0 || mesh_count > NX3D_MAX_MESH_ID + 1 {
+            >> errors.new("nexus nx3d: mesh count exceeds budget")
+        }
+        for mi in 0:mesh_count {
+            _ := mi
+            mesh_id := r.read_u32(pkt) >>>
+            vfmt := r.read_u32(pkt) >>>
+            vc := r.read_u32(pkt) >>>
+            ic := r.read_u32(pkt) >>>
+            pos_scale := r.read_f32_finite(pkt) >>>
+            decoded_meshes.push(decode_quantized_mesh_payload($&r, pkt, mesh_id, vfmt, vc, ic, pos_scale) >>>)
+        }
+    }
+
+    $bone_count := 0
+    $bone_floats := []f64{}
+    if (flags & NX3D_FLAG_BONES) != 0 {
+        bone_count = r.read_u32(pkt) >>>
+        if bone_count < 0 || bone_count > NX3D_MAX_BONES {
+            >> errors.new("nexus nx3d: bone count exceeds budget")
+        }
+        if r.remaining() < bone_count * 48 {
+            >> errors.new("nexus nx3d: truncated bone matrices")
+        }
+        nf := bone_count * 12
+        bone_floats.reserve(nf)
+        for bi in 0:nf {
+            _ := bi
+            bf := r.read_f32_finite(pkt) >>>
+            bone_floats.push(bf)
+        }
+    }
+
+    $has_key_light := false
+    $key_light_dir := fm.vec3(0.4209, 0.7296, 0.5391)
+    $key_light_r := 1.0
+    $key_light_g := 1.0
+    $key_light_b := 1.0
+    $key_light_intensity := 0.0
+    if (flags & NX3D_FLAG_KEY_LIGHT) != 0 {
+        if r.remaining() < NX3D_KEY_LIGHT_BYTES {
+            >> errors.new("nexus nx3d: truncated key light")
+        }
+        has_key_light = true
+        kraw := r.read_vec3(pkt) >>>
+        kdir := kraw.normalized_or_zero()
+        if kdir.length_sq() > 0.25 {
+            key_light_dir = kdir
+        }
+        key_light_intensity = r.read_f32_finite(pkt) >>>
+        key_light_r = r.read_f32_finite(pkt) >>>
+        key_light_g = r.read_f32_finite(pkt) >>>
+        key_light_b = r.read_f32_finite(pkt) >>>
+        r.skip(pkt, 4) >>>
+    }
+
+    $textures := []DecodedTexture3D{}
+    if (flags & NX3D_FLAG_TEXTURES) != 0 {
+        if r.remaining() < 4 {
+            >> errors.new("nexus nx3d: truncated texture count")
+        }
+        tex_count := r.read_u32(pkt) >>>
+        if tex_count < 0 || tex_count > NX3D_MAX_TEXTURE_SLOT {
+            >> errors.new("nexus nx3d: texture count exceeds budget")
+        }
+        for ti in 0:tex_count {
+            _ := ti
+            if r.remaining() < 16 {
+                >> errors.new("nexus nx3d: truncated texture header")
+            }
+            slot := r.read_u32(pkt) >>>
+            tw := r.read_u32(pkt) >>>
+            th := r.read_u32(pkt) >>>
+            tflags := r.read_u32(pkt) >>>
+            if slot < 1 || slot > NX3D_MAX_TEXTURE_SLOT {
+                >> errors.new("nexus nx3d: texture slot out of range")
+            }
+            if tw < 1 || tw > NX3D_MAX_TEXTURE_DIM || th < 1 || th > NX3D_MAX_TEXTURE_DIM {
+                >> errors.new("nexus nx3d: texture dimensions exceed budget")
+            }
+            pix_len := tw * th * 4
+            if r.remaining() < pix_len {
+                >> errors.new("nexus nx3d: truncated texture pixels")
+            }
+            $rgba := []u8{}
+            rgba.reserve(pix_len)
+            for pi in 0:pix_len {
+                _ := pi
+                b := r.read_u8(pkt) >>>
+                rgba.push(u8(b))
+            }
+            textures.push(DecodedTexture3D{
+                slot: slot,
+                width: tw,
+                height: th,
+                flags: tflags,
+                rgba: rgba
+            })
+        }
+    }
+
+    if r.remaining() < (opaque_count + trans_count) * NX3D_INSTANCE_BYTES {
+        >> errors.new("nexus nx3d: truncated instance payload")
+    }
+    opaque := decode_instance_slice($&r, pkt, opaque_count) >>>
+    trans := decode_instance_slice($&r, pkt, trans_count) >>>
+
+    << DecodedFrame3D{
+        version: version,
+        header_bytes: header_bytes,
+        flags: flags,
+        view_proj: vp,
+        eye: eye,
+        scene_time: scene_time,
+        fx_pulse: fx_pulse,
+        light_pos: light_pos,
+        light_r: light_r,
+        light_g: light_g,
+        light_b: light_b,
+        light_intensity: light_intensity,
+        has_key_light: has_key_light,
+        key_light_dir: key_light_dir,
+        key_light_r: key_light_r,
+        key_light_g: key_light_g,
+        key_light_b: key_light_b,
+        key_light_intensity: key_light_intensity,
+        clear_rgba: clear_rgba,
+        ambient_intensity: ambient_intensity,
+        custom_floats: custom_floats,
+        meshes: decoded_meshes,
+        textures: textures,
+        bone_count: bone_count,
+        bone_floats: bone_floats,
+        opaque: opaque,
+        trans: trans
+    }
+}
+
+pub fn decode_nxh1_pack(pkt &string) []DecodedMesh3D {
+    $r := new_bin_reader(pkt)
+    r.expect_magic(pkt, NXH1_MAGIC_0, NXH1_MAGIC_1, NXH1_MAGIC_2, NXH1_MAGIC_3) >>>
+    mesh_count := r.read_u32(pkt) >>>
+    if mesh_count < 0 || mesh_count > NX3D_MAX_MESH_ID + 1 {
+        >> errors.new("nexus nxh1: mesh count exceeds budget")
+    }
+    $out := []DecodedMesh3D{}
+    for i in 0:mesh_count {
+        _ := i
+        arch_id := r.read_u32(pkt) >>>
+        vc := r.read_u32(pkt) >>>
+        ic := r.read_u32(pkt) >>>
+        out.push(decode_quantized_mesh_payload($&r, pkt, arch_id, NX3D_VFMT_POS_NRM_UV_COL, vc, ic, 2048.0) >>>)
+    }
+    << out
+}

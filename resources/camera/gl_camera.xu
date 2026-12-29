@@ -40,6 +40,28 @@ pub fn mat4_perspective_gl_shifted(fov_y_rad f64, aspect f64, z_near f64, z_far 
     << result
 }
 
+// Converts Nexus finite reverse-Z [0, 1] (near=1, far=0) projection or view-projection
+// matrix to standard OpenGL [-1, 1] (near=-1, far=+1) clip convention.
+pub fn reverse_z_to_gl(vp fm.Mat4) fm.Mat4 {
+    << fm.Mat4{
+        c0: fm.vec4(vp.c0.x, vp.c0.y, vp.c0.w - 2.0 * vp.c0.z, vp.c0.w),
+        c1: fm.vec4(vp.c1.x, vp.c1.y, vp.c1.w - 2.0 * vp.c1.z, vp.c1.w),
+        c2: fm.vec4(vp.c2.x, vp.c2.y, vp.c2.w - 2.0 * vp.c2.z, vp.c2.w),
+        c3: fm.vec4(vp.c3.x, vp.c3.y, vp.c3.w - 2.0 * vp.c3.z, vp.c3.w)
+    }
+}
+
+// Inverse of reverse_z_to_gl: converts standard OpenGL [-1, 1] (near=-1, far=+1)
+// clip convention back to Nexus finite reverse-Z [0, 1] (near=1, far=0).
+pub fn gl_to_reverse_z(vp fm.Mat4) fm.Mat4 {
+    << fm.Mat4{
+        c0: fm.vec4(vp.c0.x, vp.c0.y, 0.5 * (vp.c0.w - vp.c0.z), vp.c0.w),
+        c1: fm.vec4(vp.c1.x, vp.c1.y, 0.5 * (vp.c1.w - vp.c1.z), vp.c1.w),
+        c2: fm.vec4(vp.c2.x, vp.c2.y, 0.5 * (vp.c2.w - vp.c2.z), vp.c2.w),
+        c3: fm.vec4(vp.c3.x, vp.c3.y, 0.5 * (vp.c3.w - vp.c3.z), vp.c3.w)
+    }
+}
+
 pub fn mat4_perspective_gl(fov_y_rad f64, aspect f64, z_near f64, z_far f64) fm.Mat4 {
     << mat4_perspective_gl_shifted(fov_y_rad, aspect, z_near, z_far, 0.0) >>>
 }

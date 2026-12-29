@@ -1,0 +1,705 @@
+@"github.com/xulang-org/nexus/integration/rendering/scene3d_webgl"
+
+cam #"github.com/xulang-org/nexus/resources/camera"
+fm #"github.com/xulang-org/nexus/foundation/math"
+webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
+img_data #"github.com/xulang-org/nexus/resources/image"
+light_data #"github.com/xulang-org/nexus/resources/lighting"
+meshes #"github.com/xulang-org/nexus/resources/mesh"
+rm #"github.com/xulang-org/nexus/resources/modeling"
+nexus #"github.com/xulang-org/nexus/scene"
+#errors
+#math
+
+// Pure-CPU, WASM-safe bridge recording Nexus SceneTree, Camera3D/CameraNode3D,
+// Environment3D, and MaterialAsset state into official NX3D v1 WebGL frames.
+
+pub const DEFAULT_POS_SCALE = 2048.0
+pub const DEFAULT_CLEAR_RGBA = 0x10141dff
+
+pub struct DecomposedTrs3D {
+    pub pos fm.Vec3
+    pub rot fm.Quaternion
+    pub scale fm.Vec3
+}
+
+pub struct WebGLSceneStats3D {
+    pub instances int
+    pub triangles int
+    pub culled_instances int
+    pub culled_triangles int
+    pub uploaded_meshes int
+    pub uploaded_textures int
+}
+
+struct RegisteredMesh3D {
+    mesh_id int
+    mesh meshes.MeshData3D
+    bounds fm.Aabb3
+    tri_count int
+    with_uv bool
+    skinned bool
+    joints4 []int
+    weights4 []f64
+    pos_scale f64
+    dirty bool
+}
+
+struct RegisteredTexture3D {
+    slot int
+    width int
+    height int
+    flags int
+    rgba []u8
+    dirty bool
+}
+
+struct NodeBinding3D {
+    mesh_id int
+    has_material bool
+    material rm.MaterialAsset
+    bone_base int // -1 when unskinned
+    tex_slot int  // 0 when untextured
+}
+
+pub struct WebGLScene3D {
+    mesh_slots map[int]int
+    meshes []RegisteredMesh3D
+    next_mesh_id int
+    tex_slots map[int]int
+    textures []RegisteredTexture3D
+    bindings map[int]NodeBinding3D
+    bound_nodes []int
+    count int
+    last_free_epoch int
+    clear_rgba int
+    shadows_enabled bool
+    frustum_culling bool
+    scene_time f64
+    fx_pulse f64
+    bone_count int
+    bone_floats []f64
+    last_stats WebGLSceneStats3D
+}
+
+pub fn decompose_trs_3d(m fm.Mat4) DecomposedTrs3D {
+    pos := m.translation()
+    scale := m.extract_scale()
+    $rx := fm.vec3(1.0, 0.0, 0.0)
+    $ry := fm.vec3(0.0, 1.0, 0.0)
+    $rz := fm.vec3(0.0, 0.0, 1.0)
+    if math.abs(scale.x) > 1e-9 { rx = m.c0.xyz().scaled(1.0 / scale.x) }
+    if math.abs(scale.y) > 1e-9 { ry = m.c1.xyz().scaled(1.0 / scale.y) }
+    if math.abs(scale.z) > 1e-9 { rz = m.c2.xyz().scaled(1.0 / scale.z) }
+    << DecomposedTrs3D{pos: pos, rot: fm.quat_from_basis_or_identity(rx, ry, rz), scale: scale}
+}
+
+pub fn new_webgl_scene_3d() WebGLScene3D {
+    << WebGLScene3D{
+        mesh_slots: map[int]int{},
+        meshes: []RegisteredMesh3D{},
+        next_mesh_id: 0,
+        tex_slots: map[int]int{},
+        textures: []RegisteredTexture3D{},
+        bindings: map[int]NodeBinding3D{},
+        bound_nodes: []int{},
+        count: 0,
+        last_free_epoch: -1,
+        clear_rgba: DEFAULT_CLEAR_RGBA,
+        shadows_enabled: true,
+        frustum_culling: true,
+        scene_time: 0.0,
+        fx_pulse: 0.0,
+        bone_count: 0,
+        bone_floats: []f64{},
+        last_stats: WebGLSceneStats3D{
+            instances: 0,
+            triangles: 0,
+            culled_instances: 0,
+            culled_triangles: 0,
+            uploaded_meshes: 0,
+            uploaded_textures: 0
+        }
+    }
+}
+
+pub fn default_texture_flags() int {
+    << webgl.NX3D_TEX_FLAG_LINEAR | webgl.NX3D_TEX_FLAG_REPEAT | webgl.NX3D_TEX_FLAG_SRGB | webgl.NX3D_TEX_FLAG_MIPMAP
+}
+
+fn auto_pos_scale(bounds fm.Aabb3) f64 {
+    mx := math.max(math.abs(bounds.minimum.x), math.abs(bounds.maximum.x))
+    my := math.max(math.abs(bounds.minimum.y), math.abs(bounds.maximum.y))
+    mz := math.max(math.abs(bounds.minimum.z), math.abs(bounds.maximum.z))
+    max_abs := math.max(mx, math.max(my, mz))
+    if max_abs <= 15.5 { << DEFAULT_POS_SCALE }
+    << math.max(1.0, math.floor(32000.0 / max_abs))
+}
+
+fn (s $&WebGLScene3D) next_free_mesh_id() int {
+    total := webgl.NX3D_MAX_MESH_ID + 1
+    for step in 0:total {
+        $cand := s.next_mesh_id + step
+        if cand >= total { cand -= total }
+        if !s.mesh_slots.has(cand) {
+            $next := cand + 1
+            if next >= total { next = 0 }
+            s.next_mesh_id = next
+            << cand
+        }
+    }
+    >> errors.new("nexus scene3d_webgl: all mesh IDs (0..4095) are in use")
+}
+
+fn (s &WebGLScene3D) next_free_tex_slot() int {
+    for slot in 1:(webgl.NX3D_MAX_TEXTURE_SLOT + 1) {
+        if !s.tex_slots.has(slot) { << slot }
+    }
+    >> errors.new("nexus scene3d_webgl: all texture slots (1..7) are in use")
+}
+
+fn (s $&WebGLScene3D) validate_mesh_slot(mesh_id int, m &meshes.MeshData3D, pos_scale f64, bounds fm.Aabb3) f64 {
+    if mesh_id < 0 || mesh_id > webgl.NX3D_MAX_MESH_ID {
+        >> errors.new("nexus scene3d_webgl: mesh_id out of range")
+    }
+    m.validate() >>>
+    if m.vertices.len > 65535 {
+        >> errors.new("nexus scene3d_webgl: mesh vertex count exceeds NX3D u16 index limit")
+    }
+    if !fm.finite(pos_scale) || pos_scale <= 0.0 { << auto_pos_scale(bounds) }
+    << pos_scale
+}
+
+fn (s $&WebGLScene3D) put_registered_mesh(entry RegisteredMesh3D) int {
+    id := entry.mesh_id
+    if s.mesh_slots.has(id) {
+        slot := s.mesh_slots[id]
+        s.meshes[slot] = entry
+        << slot
+    }
+    slot := s.meshes.len
+    s.meshes.push(entry)
+    s.mesh_slots[id] = slot
+    << slot
+}
+
+pub fn (s $&WebGLScene3D) register_mesh(mesh_id int, m meshes.MeshData3D, with_uv bool, pos_scale f64) int {
+    bounds := m.bounds() >>>
+    ps := s.validate_mesh_slot(mesh_id, &m, pos_scale, bounds) >>>
+    tri_count := m.indices.len / 3
+    << s.put_registered_mesh(RegisteredMesh3D{
+        mesh_id: mesh_id,
+        mesh: m,
+        bounds: bounds,
+        tri_count: tri_count,
+        with_uv: with_uv,
+        skinned: false,
+        joints4: []int{},
+        weights4: []f64{},
+        pos_scale: ps,
+        dirty: true
+    })
+}
+
+pub fn (s $&WebGLScene3D) add_mesh(m meshes.MeshData3D) int {
+    id := s.next_free_mesh_id() >>>
+    has_uv := m.has_complete_uvs()
+    s.register_mesh(id, m, has_uv, 0.0) >>>
+    << id
+}
+
+pub fn (s $&WebGLScene3D) register_skinned_mesh(
+    mesh_id int,
+    m meshes.MeshData3D,
+    joints4 []int,
+    weights4 []f64,
+    pos_scale f64
+) int {
+    bounds := m.bounds() >>>
+    ps := s.validate_mesh_slot(mesh_id, &m, pos_scale, bounds) >>>
+    if joints4.len != m.vertices.len * 4 || weights4.len != m.vertices.len * 4 {
+        >> errors.new("nexus scene3d_webgl: skin joint/weight arrays must have len == vertex_count * 4")
+    }
+    tri_count := m.indices.len / 3
+    << s.put_registered_mesh(RegisteredMesh3D{
+        mesh_id: mesh_id,
+        mesh: m,
+        bounds: bounds,
+        tri_count: tri_count,
+        with_uv: false,
+        skinned: true,
+        joints4: joints4,
+        weights4: weights4,
+        pos_scale: ps,
+        dirty: true
+    })
+}
+
+pub fn (s $&WebGLScene3D) add_skinned_mesh(m meshes.MeshData3D, joints4 []int, weights4 []f64) int {
+    id := s.next_free_mesh_id() >>>
+    s.register_skinned_mesh(id, m, joints4, weights4, 0.0) >>>
+    << id
+}
+
+pub fn (s $&WebGLScene3D) register_texture_rgba(slot int, width int, height int, rgba []u8, tex_flags int) int {
+    if slot < 1 || slot > webgl.NX3D_MAX_TEXTURE_SLOT {
+        >> errors.new("nexus scene3d_webgl: texture slot out of range")
+    }
+    if width < 1 || width > webgl.NX3D_MAX_TEXTURE_DIM || height < 1 || height > webgl.NX3D_MAX_TEXTURE_DIM {
+        >> errors.new("nexus scene3d_webgl: texture dimensions exceed budget")
+    }
+    if rgba.len != width * height * 4 {
+        >> errors.new("nexus scene3d_webgl: texture RGBA byte length mismatch")
+    }
+    entry := RegisteredTexture3D{
+        slot: slot,
+        width: width,
+        height: height,
+        flags: tex_flags,
+        rgba: rgba,
+        dirty: true
+    }
+    if s.tex_slots.has(slot) {
+        idx := s.tex_slots[slot]
+        s.textures[idx] = entry
+        << idx
+    }
+    idx := s.textures.len
+    s.textures.push(entry)
+    s.tex_slots[slot] = idx
+    << idx
+}
+
+pub fn (s $&WebGLScene3D) add_texture_rgba_flags(width int, height int, rgba []u8, tex_flags int) int {
+    slot := s.next_free_tex_slot() >>>
+    s.register_texture_rgba(slot, width, height, rgba, tex_flags) >>>
+    << slot
+}
+
+pub fn (s $&WebGLScene3D) add_texture_rgba(width int, height int, rgba []u8) int {
+    << s.add_texture_rgba_flags(width, height, rgba, default_texture_flags()) >>>
+}
+
+pub fn (s $&WebGLScene3D) add_image_bytes(img &img_data.ImageBytesRGBA8) int {
+    img.validate() >>>
+    << s.add_texture_rgba(img.width, img.height, ~img.data) >>>
+}
+
+pub fn (s $&WebGLScene3D) add_image(img &img_data.ImageRGBA8) int {
+    bytes := img_data.from_image_rgba8(img) >>>
+    << s.add_image_bytes(&bytes) >>>
+}
+
+pub fn (s $&WebGLScene3D) mark_all_meshes_dirty() {
+    for i in 0:s.meshes.len {
+        s.meshes[i].dirty = true
+    }
+}
+
+pub fn (s $&WebGLScene3D) mark_all_textures_dirty() {
+    for i in 0:s.textures.len {
+        s.textures[i].dirty = true
+    }
+}
+
+pub fn (s $&WebGLScene3D) mark_all_dirty() {
+    s.mark_all_meshes_dirty()
+    s.mark_all_textures_dirty()
+}
+
+fn require_editable_node3d(tree &nexus.SceneTree, node int) int {
+    info := tree.node_info(node) >>>
+    if info.kind != nexus.NODE_3D || info.queued_free {
+        >> errors.new("nexus scene3d_webgl: operation requires an editable Node3D")
+    }
+    << 0
+}
+
+pub fn (s $&WebGLScene3D) attach_mesh(tree &nexus.SceneTree, node int, mesh_id int) int {
+    require_editable_node3d(tree, node) >>>
+    if !s.mesh_slots.has(mesh_id) {
+        >> errors.new("nexus scene3d_webgl: mesh_id is not registered")
+    }
+    if s.bindings.has(node) {
+        new_slot := s.mesh_slots[mesh_id]
+        b := $&s.bindings[node]
+        if b.tex_slot > 0 && !s.meshes[new_slot].with_uv {
+            >> errors.new("nexus scene3d_webgl: cannot replace mesh on textured node with a UV-less mesh")
+        }
+        b.mesh_id = mesh_id
+        << 0
+    }
+    if s.count >= nexus.MAX_NODES {
+        >> errors.new("nexus scene3d_webgl: scene binding limit reached; prune retired nodes")
+    }
+    s.bound_nodes.push(node)
+    s.bindings[node] = NodeBinding3D{
+        mesh_id: mesh_id,
+        has_material: false,
+        material: rm.default_material_asset("default"),
+        bone_base: -1,
+        tex_slot: 0
+    }
+    s.count += 1
+    << 0
+}
+
+fn (s $&WebGLScene3D) compact_bound_nodes() {
+    $kept := []int{}
+    for i in 0:s.bound_nodes.len {
+        node := s.bound_nodes[i]
+        if s.bindings.has(node) { kept.push(node) }
+    }
+    s.bound_nodes = kept
+}
+
+fn (s $&WebGLScene3D) remove_node_binding(node int) {
+    bm := $&s.bindings
+    bm.delete(node)
+    s.count -= 1
+}
+
+pub fn (s $&WebGLScene3D) detach_mesh(node int) int {
+    if node <= 0 { >> errors.new("nexus scene3d_webgl: invalid mesh node") }
+    if !s.bindings.has(node) { << 0 }
+    s.remove_node_binding(node)
+    s.compact_bound_nodes()
+    << 1
+}
+
+pub fn (s $&WebGLScene3D) set_material(tree &nexus.SceneTree, node int, asset rm.MaterialAsset) int {
+    require_editable_node3d(tree, node) >>>
+    if !s.bindings.has(node) {
+        >> errors.new("nexus scene3d_webgl: attach a mesh before its material")
+    }
+    asset.validate() >>>
+    b := $&s.bindings[node]
+    b.has_material = true
+    b.material = asset
+    << 0
+}
+
+pub fn (s $&WebGLScene3D) clear_material(node int) int {
+    if !s.bindings.has(node) { << 0 }
+    b := $&s.bindings[node]
+    if !b.has_material { << 0 }
+    b.has_material = false
+    << 1
+}
+
+pub fn (s $&WebGLScene3D) set_node_skin(tree &nexus.SceneTree, node int, bone_base int) int {
+    require_editable_node3d(tree, node) >>>
+    if !s.bindings.has(node) {
+        >> errors.new("nexus scene3d_webgl: attach a mesh before its skin")
+    }
+    if bone_base < 0 || bone_base >= webgl.NX3D_MAX_BONES {
+        >> errors.new("nexus scene3d_webgl: bone_base out of range")
+    }
+    b := $&s.bindings[node]
+    b.bone_base = bone_base
+    << 0
+}
+
+pub fn (s $&WebGLScene3D) clear_node_skin(node int) int {
+    if !s.bindings.has(node) { << 0 }
+    b := $&s.bindings[node]
+    if b.bone_base < 0 { << 0 }
+    b.bone_base = -1
+    << 1
+}
+
+pub fn (s $&WebGLScene3D) set_node_texture(tree &nexus.SceneTree, node int, tex_slot int) int {
+    require_editable_node3d(tree, node) >>>
+    if !s.bindings.has(node) {
+        >> errors.new("nexus scene3d_webgl: attach a mesh before its texture")
+    }
+    if tex_slot < 0 || tex_slot > webgl.NX3D_MAX_TEXTURE_SLOT {
+        >> errors.new("nexus scene3d_webgl: texture slot out of range")
+    }
+    if tex_slot > 0 {
+        if !s.tex_slots.has(tex_slot) {
+            >> errors.new("nexus scene3d_webgl: texture slot is not registered")
+        }
+        b_cur := &s.bindings[node]
+        bound_mesh_id := b_cur.mesh_id
+        m_slot := s.mesh_slots[bound_mesh_id]
+        if !s.meshes[m_slot].with_uv {
+            >> errors.new("nexus scene3d_webgl: textured node requires a mesh with UVs")
+        }
+    }
+    b := $&s.bindings[node]
+    b.tex_slot = tex_slot
+    << 0
+}
+
+pub fn (s $&WebGLScene3D) spawn_mesh_node(
+    tree $&nexus.SceneTree,
+    parent int,
+    name string,
+    pos fm.Vec3,
+    mesh_id int,
+    mat rm.MaterialAsset
+) int {
+    node := tree.add_child_3d(parent, name) >>>
+    tree.set_position_3d(node, pos) >>>
+    s.attach_mesh(tree, node, mesh_id) >>>
+    s.set_material(tree, node, mat) >>>
+    << node
+}
+
+pub fn default_environment_3d(eye fm.Vec3) light_data.Environment3D {
+    sun := light_data.directional(fm.vec3(0.45, 0.78, 0.42), fm.vec3(1.2, 1.15, 1.05)) >>>
+    fill := light_data.point(fm.vec3(0.0, 1.5, 1.8), fm.vec3(0.8, 0.9, 1.0), 18.0) >>>
+    << light_data.environment(fm.vec3(0.28, 0.30, 0.34), eye, 1.0, [sun, fill]) >>>
+}
+
+pub fn (s $&WebGLScene3D) clear_node_texture(node int) int {
+    if !s.bindings.has(node) { << 0 }
+    b := $&s.bindings[node]
+    if b.tex_slot == 0 { << 0 }
+    b.tex_slot = 0
+    << 1
+}
+
+pub fn (s $&WebGLScene3D) prune(tree &nexus.SceneTree) int {
+    epoch := tree.free_epoch()
+    if s.last_free_epoch == epoch { << 0 }
+    $drop := []int{}
+    for i in 0:s.bound_nodes.len {
+        node := s.bound_nodes[i]
+        if !tree.is_alive(node) {
+            drop.push(node)
+            ->
+        }
+        info := tree.node_info(node) >>>
+        if info.queued_free { drop.push(node) }
+    }
+    s.last_free_epoch = epoch
+    if drop.len == 0 { << 0 }
+    for i in 0:drop.len { s.remove_node_binding(drop[i]) }
+    s.compact_bound_nodes()
+    << drop.len
+}
+
+pub fn (s &WebGLScene3D) binding_count() int { << s.count }
+pub fn (s $&WebGLScene3D) set_clear_color(rgba int) { s.clear_rgba = rgba }
+pub fn (s $&WebGLScene3D) set_shadows(enabled bool) { s.shadows_enabled = enabled }
+pub fn (s $&WebGLScene3D) set_frustum_culling(enabled bool) { s.frustum_culling = enabled }
+pub fn (s &WebGLScene3D) last_stats() WebGLSceneStats3D { << s.last_stats }
+pub fn (s $&WebGLScene3D) set_time(t f64) { s.scene_time = t }
+pub fn (s $&WebGLScene3D) set_fx_pulse(p f64) { s.fx_pulse = p }
+
+pub fn (s $&WebGLScene3D) clear_bones() {
+    s.bone_count = 0
+    s.bone_floats = []f64{}
+}
+
+pub fn (s $&WebGLScene3D) push_bone_pivot_trs(
+    pivot fm.Vec3,
+    pos_delta fm.Vec3,
+    rot fm.Quaternion,
+    scale fm.Vec3
+) int {
+    idx := webgl.push_bone_pivot_trs_into($&s.bone_floats, s.bone_count, pivot, pos_delta, rot, scale) >>>
+    s.bone_count += 1
+    << idx
+}
+
+fn clamp_u8_byte(v f64) int {
+    $c := v
+    if !fm.finite(c) || c < 0.0 { c = 0.0 }
+    if c > 1.0 { c = 1.0 }
+    << int(math.round(c * 255.0))
+}
+
+fn transform_aabb_3d(box fm.Aabb3, world fm.Mat4) fm.Aabb3 {
+    lc := box.minimum.add(box.maximum).scaled(0.5)
+    half := box.maximum.sub(box.minimum).scaled(0.5)
+    wc := world.translation().add(world.c0.xyz().scaled(lc.x)).add(world.c1.xyz().scaled(lc.y)).add(world.c2.xyz().scaled(lc.z))
+    wx := math.abs(world.c0.x) * half.x + math.abs(world.c1.x) * half.y + math.abs(world.c2.x) * half.z
+    wy := math.abs(world.c0.y) * half.x + math.abs(world.c1.y) * half.y + math.abs(world.c2.y) * half.z
+    wz := math.abs(world.c0.z) * half.x + math.abs(world.c1.z) * half.y + math.abs(world.c2.z) * half.z
+    ext := fm.vec3(wx, wy, wz)
+    << fm.aabb3(wc.sub(ext), wc.add(ext)) >>>
+}
+
+pub fn (s $&WebGLScene3D) record_frame(
+    tree &nexus.SceneTree,
+    reverse_z_vp fm.Mat4,
+    eye fm.Vec3,
+    env &light_data.Environment3D
+) webgl.Scene3DFrame {
+    if !reverse_z_vp.is_finite() {
+        >> errors.new("nexus scene3d_webgl: invalid reverse-Z view-projection")
+    }
+    env.validate() >>>
+    $frame := webgl.new_scene3d_frame(cam.reverse_z_to_gl(reverse_z_vp), eye)
+    frame.set_clear_color(s.clear_rgba)
+    frame.set_shadows(s.shadows_enabled)
+    frame.set_time(s.scene_time)
+    frame.set_fx_pulse(s.fx_pulse)
+
+    amb := env.ambient()
+    amb_lum := (amb.x + amb.y + amb.z) / 3.0
+    if amb_lum <= 0.0 {
+        frame.set_ambient(0.0)
+    } else {
+        $amb_scale := amb_lum / 0.28
+        if amb_scale > 4.0 { amb_scale = 4.0 }
+        frame.set_ambient(amb_scale)
+    }
+
+    $saw_dir := false
+    $saw_point := false
+    sc := env.source_count()
+    for i in 0:sc {
+        src := env.source(i) >>>
+        kind := src.kind()
+        if !saw_dir && kind == light_data.DIRECTIONAL {
+            dr := src.radiance()
+            d_peak := math.max(dr.x, math.max(dr.y, dr.z))
+            if d_peak > 0.0 {
+                frame.set_key_light_rgb(src.direction(), dr.x / d_peak, dr.y / d_peak, dr.z / d_peak, d_peak)
+            }
+            saw_dir = true
+        } else if !saw_point && kind == light_data.POINT {
+            pr := src.radiance()
+            p_peak := math.max(pr.x, math.max(pr.y, pr.z))
+            if p_peak > 0.0 {
+                ri := clamp_u8_byte(pr.x / p_peak)
+                gi := clamp_u8_byte(pr.y / p_peak)
+                bi := clamp_u8_byte(pr.z / p_peak)
+                frame.set_point_light(src.position(), (ri << 16) | (gi << 8) | bi, p_peak)
+            }
+            saw_point = true
+        }
+    }
+
+    $uploaded_meshes := 0
+    for i in 0:s.meshes.len {
+        entry := $&s.meshes[i]
+        if entry.dirty {
+            if entry.skinned {
+                frame.add_mesh_skinned_quantized(
+                    entry.mesh_id, &entry.mesh, &entry.joints4, &entry.weights4, entry.pos_scale
+                ) >>>
+            } else {
+                frame.add_mesh_quantized(entry.mesh_id, &entry.mesh, entry.with_uv, entry.pos_scale) >>>
+            }
+            entry.dirty = false
+            uploaded_meshes += 1
+        }
+    }
+
+    $uploaded_textures := 0
+    for i in 0:s.textures.len {
+        tex := $&s.textures[i]
+        if tex.dirty {
+            frame.add_texture_rgba(tex.slot, tex.width, tex.height, &tex.rgba, tex.flags) >>>
+            tex.dirty = false
+            uploaded_textures += 1
+        }
+    }
+
+    if s.bone_count > 0 && s.bone_floats.len == s.bone_count * 12 {
+        frame.bone_count = s.bone_count
+        frame.bone_floats = ~s.bone_floats
+        frame.flags = frame.flags | webgl.NX3D_FLAG_BONES
+    }
+
+    frustum := fm.extract_frustum_from_vp(reverse_z_vp) >>>
+    $instances := 0
+    $triangles := 0
+    $culled_instances := 0
+    $culled_triangles := 0
+    default_mat := rm.default_material_asset("default")
+    default_mp := material_asset_to_nx3d(&default_mat) >>>
+    order := tree.subtree(tree.root()) >>>
+    for node in order {
+        if !s.bindings.has(node) { -> }
+        if !(tree.is_visible(node) >>>) { -> }
+        b := &s.bindings[node]
+        world := tree.global_transform_3d(node) >>>
+        m_slot := s.mesh_slots[b.mesh_id]
+        reg_mesh := &s.meshes[m_slot]
+        tri_count := reg_mesh.tri_count
+        if s.frustum_culling && b.bone_base < 0 {
+            world_box := transform_aabb_3d(reg_mesh.bounds, world) >>>
+            if !frustum.intersects_aabb(world_box) {
+                culled_instances += 1
+                culled_triangles += tri_count
+                ->
+            }
+        }
+        trs := decompose_trs_3d(world)
+        $mp := default_mp
+        if b.has_material {
+            mp = material_asset_to_nx3d(&b.material) >>>
+        }
+        $inst := webgl.scene_instance_3d(b.mesh_id, mp.mat_kind, trs.pos, trs.rot, trs.scale, mp.color_rgba)
+        inst.param = mp.param
+        if b.bone_base >= 0 {
+            inst = inst.with_skin(b.bone_base)
+        }
+        if b.tex_slot > 0 {
+            inst = inst.with_texture(b.tex_slot)
+        }
+        if mp.transparent {
+            frame.add_transparent(inst)
+        } else {
+            frame.add_opaque(inst)
+        }
+        instances += 1
+        triangles += tri_count
+    }
+    s.last_stats = WebGLSceneStats3D{
+        instances: instances,
+        triangles: triangles,
+        culled_instances: culled_instances,
+        culled_triangles: culled_triangles,
+        uploaded_meshes: uploaded_meshes,
+        uploaded_textures: uploaded_textures
+    }
+    << frame
+}
+
+pub fn (s $&WebGLScene3D) record_camera_frame(
+    tree &nexus.SceneTree,
+    cam_3d nexus.Camera3D,
+    aspect f64,
+    env &light_data.Environment3D
+) webgl.Scene3DFrame {
+    vp := cam_3d.view_projection(aspect) >>>
+    << s.record_frame(tree, vp, cam_3d.position, env) >>>
+}
+
+pub fn (s $&WebGLScene3D) record_camera_node_frame(
+    tree &nexus.SceneTree,
+    camera_node int,
+    aspect f64,
+    env &light_data.Environment3D
+) webgl.Scene3DFrame {
+    vp := tree.camera_view_projection_3d(camera_node, aspect) >>>
+    eye := tree.global_position_3d(camera_node) >>>
+    << s.record_frame(tree, vp, eye, env) >>>
+}
+
+pub fn (s $&WebGLScene3D) encode_camera_frame(
+    tree &nexus.SceneTree,
+    cam_3d nexus.Camera3D,
+    aspect f64,
+    env &light_data.Environment3D
+) string {
+    $frame := s.record_camera_frame(tree, cam_3d, aspect, env) >>>
+    << webgl.encode_scene3d_frame($&frame) >>>
+}
+
+pub fn (s $&WebGLScene3D) encode_camera_node_frame(
+    tree &nexus.SceneTree,
+    camera_node int,
+    aspect f64,
+    env &light_data.Environment3D
+) string {
+    $frame := s.record_camera_node_frame(tree, camera_node, aspect, env) >>>
+    << webgl.encode_scene3d_frame($&frame) >>>
+}

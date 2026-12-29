@@ -1,0 +1,280 @@
+@main
+
+fm #"github.com/xulang-org/nexus/foundation/math"
+cam #"github.com/xulang-org/nexus/resources/camera"
+meshes #"github.com/xulang-org/nexus/resources/mesh"
+rm #"github.com/xulang-org/nexus/resources/modeling"
+scene #"github.com/xulang-org/nexus/scene"
+webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
+s3w #"github.com/xulang-org/nexus/integration/rendering/scene3d_webgl"
+#errors
+#math
+#os
+
+const STATE_MAGIC_0 = 0x57 // 'W'
+const STATE_MAGIC_1 = 0x53 // 'S'
+const STATE_MAGIC_2 = 0x33 // '3'
+const STATE_MAGIC_3 = 0x44 // 'D'
+const STATE_VERSION = 1
+
+struct DemoSessionState {
+    tick int
+    width int
+    height int
+    uploaded bool
+}
+
+fn encode_demo_state(st &DemoSessionState) string {
+    $w := webgl.new_bin_writer(24)
+    w.write_version_header(STATE_MAGIC_0, STATE_MAGIC_1, STATE_MAGIC_2, STATE_MAGIC_3, STATE_VERSION, 0)
+    w.write_i32(st.tick)
+    w.write_i32(st.width)
+    w.write_i32(st.height)
+    w.write_bool(st.uploaded)
+    << w.finish()
+}
+
+fn decode_demo_state(raw &string) DemoSessionState {
+    $r := webgl.new_bin_reader(raw)
+    _ := r.read_version_header(raw, STATE_MAGIC_0, STATE_MAGIC_1, STATE_MAGIC_2, STATE_MAGIC_3, STATE_VERSION, STATE_VERSION) >>>
+    tick := r.read_i32(raw) >>>
+    width := r.read_i32(raw) >>>
+    height := r.read_i32(raw) >>>
+    uploaded := r.read_bool(raw) >>>
+    << DemoSessionState{
+        tick: tick,
+        width: clamp_dim(width, 360),
+        height: clamp_dim(height, 640),
+        uploaded: uploaded
+    }
+}
+
+fn clamp_dim(v int, fallback int) int {
+    if v <= 0 { << fallback }
+    if v > 4096 { << 4096 }
+    << v
+}
+
+fn make_checker_rgba(size int) []u8 {
+    $px := []u8{}
+    px.reserve(size * size * 4)
+    for y in 0:size {
+        for x in 0:size {
+            cell := ((x / 4) + (y / 4)) & 1
+            if cell == 0 {
+                px.push(u8(235))
+                px.push(u8(225))
+                px.push(u8(200))
+                px.push(u8(255))
+            } else {
+                px.push(u8(65))
+                px.push(u8(115))
+                px.push(u8(145))
+                px.push(u8(255))
+            }
+        }
+    }
+    << px
+}
+
+fn build_demo_scene(tree $&scene.SceneTree, bridge $&s3w.WebGLScene3D, tick int) int {
+    root := tree.root()
+    pivot := tree.add_child_3d(root, "Pivot") >>>
+    angle := f64(tick) * 0.12
+    pivot_rot := fm.quat_from_axis_angle(fm.vec3(0.0, 1.0, 0.0), angle) >>>
+    tree.set_transform_3d(pivot, fm.from_trs(fm.vec3(0.0, 0.0, 0.0), pivot_rot, fm.vec3(1.0, 1.0, 1.0)) >>>) >>>
+
+    cam_node := tree.add_child_3d(root, "MainCamera") >>>
+    tree.set_camera_look_at_3d(cam_node, fm.vec3(0.0, 1.4, 5.8), fm.vec3(0.0, 0.2, 0.0), fm.vec3(0.0, 1.0, 0.0)) >>>
+    tree.set_camera_3d(cam_node, cam.perspective(0.85, 0.1, 60.0) >>>) >>>
+
+    box_id := bridge.add_mesh(meshes.box_mesh_3d(fm.vec3(1.0, 1.0, 1.0), 0xffffffff) >>>) >>>
+    sph_id := bridge.add_mesh(meshes.sphere_mesh_3d(0.55, 12, 8, 0xffffffff) >>>) >>>
+    checker_slot := bridge.add_texture_rgba(16, 16, make_checker_rgba(16)) >>>
+
+    metal_node := bridge.spawn_mesh_node(
+        tree, pivot, "MetalBox", fm.vec3(-1.3, 0.0, 0.0), box_id,
+        rm.metal_material("gold_metal", fm.vec3(0.92, 0.68, 0.22), 0.22) >>>
+    ) >>>
+    bridge.set_node_texture(tree, metal_node, checker_slot) >>>
+    _ := bridge.spawn_mesh_node(
+        tree, pivot, "PlasticSphere", fm.vec3(1.3, 0.1, 0.0), sph_id,
+        rm.plastic_material("blue_plastic", fm.vec3(0.15, 0.45, 0.92), 0.25) >>>
+    ) >>>
+    _ := bridge.spawn_mesh_node(
+        tree, root, "EmissiveBeacon", fm.vec3(0.0, 1.25, -0.4), sph_id,
+        rm.emissive_material("beacon_glow", fm.vec3(1.0, 0.72, 0.30), 2.4) >>>
+    ) >>>
+    _ := bridge.spawn_mesh_node(
+        tree, root, "GlassOrb", fm.vec3(0.0, 0.0, 1.2), sph_id,
+        rm.glass_material("glass_orb", fm.vec3(0.70, 0.90, 1.0), 0.42) >>>
+    ) >>>
+    _ := bridge.spawn_mesh_node(
+        tree, root, "OffscreenNode", fm.vec3(0.0, 0.0, 25.0), box_id,
+        rm.matte_material("hidden_prop", fm.vec3(0.5, 0.5, 0.5)) >>>
+    ) >>>
+
+    << cam_node
+}
+
+fn build_envelope(st &DemoSessionState) string {
+    $tree := scene.new_scene_tree_3d("WebGLScene3D", 64) >>>
+    $bridge := s3w.new_webgl_scene_3d()
+    bridge.set_clear_color(0x101828ff)
+    bridge.set_time(f64(st.tick) * 0.016)
+    cam_node := build_demo_scene($&tree, $&bridge, st.tick) >>>
+    env := s3w.default_environment_3d(fm.vec3(0.0, 1.4, 5.8)) >>>
+    aspect := f64(st.width) / f64(st.height)
+    if st.uploaded {
+        _ := bridge.record_camera_node_frame(&tree, cam_node, aspect, &env) >>>
+    }
+    frame_pkt := bridge.encode_camera_node_frame(&tree, cam_node, aspect, &env) >>>
+    stats := bridge.last_stats()
+
+    next_st := DemoSessionState{tick: st.tick, width: st.width, height: st.height, uploaded: true}
+    state_out := encode_demo_state(&next_st)
+    $jw := webgl.new_host_json(64)
+    jw.begin_obj()
+    jw.field_int("tick", next_st.tick)
+    jw.field_int("instances", stats.instances)
+    jw.field_int("culled", stats.culled_instances)
+    jw.end_obj()
+    host_json := jw.finish()
+    << webgl.encode_envelope(&state_out, &frame_pkt, &host_json) >>>
+}
+
+fn write_packet(pkt string) int {
+    expected := pkt.len
+    written := os.fd_write(1, pkt) >>>
+    if written != expected {
+        >> errors.new("webgl_scene3d: short packet write")
+    }
+    << written
+}
+
+pub fn nexus_session_init(seed int, width int, height int) int {
+    _ := seed
+    st := DemoSessionState{
+        tick: 0,
+        width: clamp_dim(width, 360),
+        height: clamp_dim(height, 640),
+        uploaded: false
+    }
+    pkt := build_envelope(&st) >>> (err) {
+        eprintln(err.msg())
+        << -1
+    }
+    << write_packet(pkt) >>> (err) {
+        eprintln(err.msg())
+        << -1
+    }
+}
+
+fn run_step(state_len int, ev_kind int) int {
+    if state_len <= 0 {
+        >> errors.new("webgl_scene3d: missing session state")
+    }
+    raw := os.fd_read(0, state_len) >>>
+    if raw.len != state_len {
+        >> errors.new("webgl_scene3d: short session state read")
+    }
+    $st := decode_demo_state(&raw) >>>
+    if ev_kind == 1 {
+        st.tick = 0
+    } else {
+        st.tick += 1
+    }
+    pkt := build_envelope(&st) >>>
+    << write_packet(pkt) >>>
+}
+
+pub fn nexus_session_step(state_len int, ev_kind int, p0 int, p1 int, p2 int, delta_us int) int {
+    _ := p0
+    _ := p1
+    _ := p2
+    _ := delta_us
+    << run_step(state_len, ev_kind) >>> (err) {
+        eprintln(err.msg())
+        << -1
+    }
+}
+
+fn run_load(state_len int, save_len int) int {
+    $st := DemoSessionState{tick: 0, width: 360, height: 640, uploaded: false}
+    if state_len > 0 {
+        raw := os.fd_read(0, state_len) >>>
+        if raw.len != state_len {
+            >> errors.new("webgl_scene3d: short state read on load")
+        }
+        st = decode_demo_state(&raw) >>>
+    }
+    if save_len > 0 {
+        save_raw := os.fd_read(0, save_len) >>>
+        if save_raw.len != save_len {
+            >> errors.new("webgl_scene3d: short save read on load")
+        }
+        if save_raw == "reset" {
+            st.tick = 0
+        }
+    }
+    st.uploaded = false
+    pkt := build_envelope(&st) >>>
+    << write_packet(pkt) >>>
+}
+
+pub fn nexus_session_load(state_len int, save_len int) int {
+    << run_load(state_len, save_len) >>> (err) {
+        eprintln(err.msg())
+        << -1
+    }
+}
+
+fn run_headless_demo() int {
+    $tree := scene.new_scene_tree_3d("WebGLScene3D", 64) >>>
+    $bridge := s3w.new_webgl_scene_3d()
+    bridge.set_clear_color(0x101828ff)
+    cam_node := build_demo_scene($&tree, $&bridge, 0) >>>
+    env := s3w.default_environment_3d(fm.vec3(0.0, 1.4, 5.8)) >>>
+
+    pkt0 := bridge.encode_camera_node_frame(&tree, cam_node, 16.0 / 9.0, &env) >>>
+    st0 := bridge.last_stats()
+    d0 := webgl.decode_scene3d_frame(&pkt0) >>>
+    if d0.meshes.len != 2 || d0.textures.len != 1 || d0.opaque.len != 3 || d0.trans.len != 1 || !d0.has_key_light {
+        >> errors.new("webgl_scene3d: unexpected initial NX3D frame contents")
+    }
+    if st0.uploaded_meshes != 2 || st0.uploaded_textures != 1 || st0.culled_instances != 1 {
+        >> errors.new("webgl_scene3d: unexpected initial WebGLSceneStats3D")
+    }
+
+    bridge.set_time(0.016)
+    pkt1 := bridge.encode_camera_node_frame(&tree, cam_node, 16.0 / 9.0, &env) >>>
+    st1 := bridge.last_stats()
+    d1 := webgl.decode_scene3d_frame(&pkt1) >>>
+    if d1.meshes.len != 0 || d1.textures.len != 0 || pkt1.len >= 1024 {
+        >> errors.new("webgl_scene3d: steady-state frame should omit meshes/textures and stay under 1 KB")
+    }
+    if st1.uploaded_meshes != 0 || st1.uploaded_textures != 0 || st1.culled_instances != 1 {
+        >> errors.new("webgl_scene3d: unexpected steady-state WebGLSceneStats3D")
+    }
+
+    init_st := DemoSessionState{tick: 0, width: 1280, height: 720, uploaded: false}
+    env0 := build_envelope(&init_st) >>>
+    if env0.len < 16 || (env0[0] & 255) != 0x4e || (env0[1] & 255) != 0x58 || (env0[2] & 255) != 0x45 || (env0[3] & 255) != 0x31 {
+        >> errors.new("webgl_scene3d: invalid NXE1 envelope magic")
+    }
+    s_len := webgl.get_u32_le(&env0, 4)
+    f_len := webgl.get_u32_le(&env0, 8)
+    h_len := webgl.get_u32_le(&env0, 12)
+    if 16 + s_len + f_len + h_len != env0.len || s_len <= 0 || f_len <= 0 || h_len <= 0 {
+        >> errors.new("webgl_scene3d: invalid NXE1 envelope section sizes")
+    }
+    println("PASS: webgl_scene3d (NXE1 session ABI + ergonomic WebGLScene3D; frame0 uploaded 2 meshes + 1 texture + key light, culled 1; frame1 < 1KB)")
+    << 0
+}
+
+fn main() int {
+    << run_headless_demo() >>> (err) {
+        eprintln(err.msg())
+        << 1
+    }
+}

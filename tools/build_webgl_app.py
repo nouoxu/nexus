@@ -150,7 +150,7 @@ def build_webgl_app(config: dict) -> dict:
     sdk_modules = tuple(
         config.get(
             "sdk_modules",
-            webgl_sdk.DEFAULT_XIAOZHAN_MODULES if target == "xiaozhan" else ("canvas", "wasm", "orbit", "minigame_host", "audio"),
+            webgl_sdk.DEFAULT_XIAOZHAN_MODULES if target == "xiaozhan" else webgl_sdk.DEFAULT_MINIGAME_3D_MODULES,
         )
     )
     sdk_subdir = str(config.get("sdk_subdir", "engine" if target == "xiaozhan" else "runtime"))

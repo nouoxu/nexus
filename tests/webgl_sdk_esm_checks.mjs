@@ -33,6 +33,8 @@ async function main() {
         assert.equal(typeof barrel.loadSession, "function");
         assert.equal(typeof barrel.parseNx3dFrame, "function");
         assert.equal(typeof barrel.NexusRenderer3D, "function");
+        assert.equal(typeof barrel.mountWebGL3DApp, "function");
+        assert.equal(barrel.NX3D_FLAG_TEXTURES, 64);
         assert.equal(typeof barrel.createAudioBank, "function");
         assert.equal(typeof barrel.createTwoFingerTracker, "function");
         assert.equal(typeof barrel.OrbitController, "function");

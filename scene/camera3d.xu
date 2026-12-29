@@ -17,6 +17,21 @@ pub fn look_at_3d(eye fm.Vec3, target fm.Vec3, up fm.Vec3) fm.Mat4 {
     if !result.is_finite() { >> errors.new("nexus: camera basis overflow") }
     << result
 }
+// Builds a camera-to-world pose matrix directly (avoids look_at_3d(...).affine_inverse()).
+pub fn camera_pose_3d(eye fm.Vec3, target fm.Vec3, up fm.Vec3) fm.Mat4 {
+    if !eye.is_finite() || !target.is_finite() || !up.is_finite() { >> errors.new("nexus: invalid camera basis") }
+    back := eye.sub(target).normalized() >>>
+    right := up.cross(back).normalized() >>>
+    vertical := back.cross(right)
+    result := fm.Mat4{
+        c0: fm.vec4(right.x, right.y, right.z, 0.0),
+        c1: fm.vec4(vertical.x, vertical.y, vertical.z, 0.0),
+        c2: fm.vec4(back.x, back.y, back.z, 0.0),
+        c3: fm.vec4(eye.x, eye.y, eye.z, 1.0)
+    }
+    if !result.is_finite() { >> errors.new("nexus: camera basis overflow") }
+    << result
+}
 // Finite reverse-Z perspective: NDC depth near=1, far=0, clear=0, compare GREATER.
 pub fn perspective_3d(vertical_fov f64, aspect f64, near f64, far f64) fm.Mat4 {
     << camera_data.projection(vertical_fov, aspect, near, far) >>>
@@ -67,6 +82,10 @@ pub fn (tree $&SceneTree) set_camera_3d(node int, lens camera_data.Perspective) 
     tree.spatial_3d[component].camera = lens
     tree.spatial_3d[component].orthographic = camera_data.Orthographic{}
     << 0
+}
+pub fn (tree $&SceneTree) set_camera_look_at_3d(node int, eye fm.Vec3, target fm.Vec3, up fm.Vec3) int {
+    pose := camera_pose_3d(eye, target, up) >>>
+    << tree.set_transform_3d(node, pose) >>>
 }
 pub fn (tree $&SceneTree) set_orthographic_camera_3d(node int, lens camera_data.Orthographic) int {
     index := tree.editable(node) >>>

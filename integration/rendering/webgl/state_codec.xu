@@ -97,6 +97,21 @@ pub fn (w $&BinWriter) write_quat(q fm.Quaternion) int {
     << 0
 }
 
+pub fn (w $&BinWriter) write_rgba_be(col int) {
+    push_rgba_be($&w.buf, col)
+}
+
+pub fn (w $&BinWriter) write_mat4(m fm.Mat4) int {
+    cols := [m.c0, m.c1, m.c2, m.c3]
+    for c in cols {
+        push_f32_le($&w.buf, c.x) >>>
+        push_f32_le($&w.buf, c.y) >>>
+        push_f32_le($&w.buf, c.z) >>>
+        push_f32_le($&w.buf, c.w) >>>
+    }
+    << 0
+}
+
 pub fn (w $&BinWriter) write_str(s string) int {
     n := s.len
     if n < 0 || n > CODEC_MAX_STR_BYTES {
@@ -228,6 +243,55 @@ pub fn (r $&BinReader) read_vec3(raw &string) fm.Vec3 {
     y := r.read_f32(raw) >>>
     z := r.read_f32(raw) >>>
     << fm.vec3(x, y, z)
+}
+
+pub fn (r $&BinReader) skip(raw &string, n int) int {
+    r.require(raw, n) >>>
+    r.off += n
+    << 0
+}
+
+pub fn (r $&BinReader) read_rgba_be(raw &string) int {
+    r.require(raw, 4) >>>
+    o := r.off
+    r.off = o + 4
+    << ((raw[o] & 255) << 24) |
+        ((raw[o + 1] & 255) << 16) |
+        ((raw[o + 2] & 255) << 8) |
+        (raw[o + 3] & 255)
+}
+
+pub fn (r $&BinReader) read_f32_finite(raw &string) f64 {
+    v := r.read_f32(raw) >>>
+    if !fm.finite(v) {
+        >> errors.new("nexus codec: non-finite float32")
+    }
+    << v
+}
+
+pub fn (r $&BinReader) read_mat4(raw &string) fm.Mat4 {
+    m00 := r.read_f32_finite(raw) >>>
+    m01 := r.read_f32_finite(raw) >>>
+    m02 := r.read_f32_finite(raw) >>>
+    m03 := r.read_f32_finite(raw) >>>
+    m10 := r.read_f32_finite(raw) >>>
+    m11 := r.read_f32_finite(raw) >>>
+    m12 := r.read_f32_finite(raw) >>>
+    m13 := r.read_f32_finite(raw) >>>
+    m20 := r.read_f32_finite(raw) >>>
+    m21 := r.read_f32_finite(raw) >>>
+    m22 := r.read_f32_finite(raw) >>>
+    m23 := r.read_f32_finite(raw) >>>
+    m30 := r.read_f32_finite(raw) >>>
+    m31 := r.read_f32_finite(raw) >>>
+    m32 := r.read_f32_finite(raw) >>>
+    m33 := r.read_f32_finite(raw) >>>
+    << fm.Mat4{
+        c0: fm.vec4(m00, m01, m02, m03),
+        c1: fm.vec4(m10, m11, m12, m13),
+        c2: fm.vec4(m20, m21, m22, m23),
+        c3: fm.vec4(m30, m31, m32, m33)
+    }
 }
 
 pub fn (r $&BinReader) read_quat(raw &string) fm.Quaternion {

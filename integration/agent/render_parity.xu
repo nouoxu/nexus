@@ -6,6 +6,8 @@ rlight #"github.com/xulang-org/nexus/resources/lighting"
 rmesh #"github.com/xulang-org/nexus/resources/mesh"
 scene #"github.com/xulang-org/nexus/scene"
 shd #"github.com/xulang-org/nexus/assets/shaders/three_d"
+rm #"github.com/xulang-org/nexus/resources/modeling"
+s3w #"github.com/xulang-org/nexus/integration/rendering/scene3d_webgl"
 webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
 #encoding/json
 #errors
@@ -67,20 +69,6 @@ fn parity_clamp01(v f64) f64 {
 fn parity_pow(base f64, exp f64) f64 {
     if base <= 0.0 { << 0.0 }
     << math.pow_f64(base, exp)
-}
-
-fn parity_linear_to_srgb(v f64) f64 {
-    c := parity_clamp01(v)
-    if c <= 0.0031308 { << c * 12.92 }
-    << 1.055 * parity_pow(c, 1.0 / 2.4) - 0.055
-}
-
-fn parity_pack_rgba8(rgb fm.Vec3, alpha f64) int {
-    r := int(math.round(parity_linear_to_srgb(rgb.x) * 255.0))
-    g := int(math.round(parity_linear_to_srgb(rgb.y) * 255.0))
-    b := int(math.round(parity_linear_to_srgb(rgb.z) * 255.0))
-    a := int(math.round(parity_clamp01(alpha) * 255.0))
-    << (r << 24) | (g << 16) | (b << 8) | a
 }
 
 fn parity_aces_film(x f64) f64 {
@@ -261,7 +249,7 @@ fn eval_pathtrace_swatch(
 }
 
 // Mirrors platform/webgl/renderer3d.js DEFAULT_OBJ_FS_BODY shading & acesFilm equation
-// over a quantized NX3D v1 frame encoded via integration/rendering/webgl/scene3d_wire.xu.
+// over a quantized NX3D v1 frame round-tripped through encode_scene3d_frame & decode_scene3d_frame.
 fn eval_webgl_nx3d_swatch(
     sphere_cpu &rmesh.MeshData3D,
     base fm.Vec3,
@@ -276,42 +264,38 @@ fn eval_webgl_nx3d_swatch(
     view := scene.look_at_3d(eye, fm.vec3(0.0, 0.0, 0.0), fm.vec3(0.0, 1.0, 0.0)) >>>
     proj := scene.perspective_3d(PARITY_FOV_RAD, 1.0, 0.25, 20.0) >>>
     vp := proj.multiply(view)
+    gl_vp := webgl.reverse_z_vp_to_gl(vp)
 
-    $frame := webgl.new_scene3d_frame(vp, eye)
+    $frame := webgl.new_scene3d_frame(gl_vp, eye)
     frame.set_shadows(false)
     frame.set_ambient(1.0)
+    frame.set_key_light_rgb(sun_dir, 1.0, 1.0, 1.0, 1.0)
     _ := frame.add_mesh_quantized(0, sphere_cpu, false, 2048.0) >>>
 
-    $mat_kind := webgl.MAT_STANDARD
-    $packed_col := parity_pack_rgba8(base, 1.0)
-    $param := 0.0
-    em_peak := math.max(emission.x, math.max(emission.y, emission.z))
-    if em_peak > 0.25 {
-        mat_kind = webgl.MAT_EMISSIVE
-        em_col := fm.vec3(
-            parity_clamp01(emission.x / math.max(1.0, em_peak)),
-            parity_clamp01(emission.y / math.max(1.0, em_peak)),
-            parity_clamp01(emission.z / math.max(1.0, em_peak))
-        )
-        packed_col = parity_pack_rgba8(em_col, 1.0)
-        param = math.max(0.0, em_peak * 0.5)
-    } else if metallic >= 0.5 {
-        mat_kind = webgl.MAT_METAL
-    } else if roughness < 0.35 {
-        mat_kind = webgl.MAT_PLASTIC
-    }
+    $mat_asset := rm.default_material_asset("parity_swatch")
+    mat_asset.base_color = base
+    mat_asset.metallic = metallic
+    mat_asset.roughness = math.max(0.045, roughness)
+    mat_asset.emission = emission
+    mp := s3w.material_asset_to_nx3d(&mat_asset) >>>
 
-    $inst := webgl.scene_instance_3d(0, mat_kind, fm.vec3(0.0, 0.0, 0.0), fm.quat_identity(), fm.vec3(1.0, 1.0, 1.0), packed_col)
-    inst.param = param
+    $inst := webgl.scene_instance_3d(0, mp.mat_kind, fm.vec3(0.0, 0.0, 0.0), fm.quat_identity(), fm.vec3(1.0, 1.0, 1.0), mp.color_rgba)
+    inst.param = mp.param
     frame.add_opaque(inst)
     pkt := webgl.encode_scene3d_frame($&frame) >>>
-    if pkt.len <= webgl.NX3D_BASE_HEADER_BYTES ||
-        (pkt[0] & 255) != webgl.NX3D_MAGIC_0 ||
-        (pkt[1] & 255) != webgl.NX3D_MAGIC_1 ||
-        (pkt[2] & 255) != webgl.NX3D_MAGIC_2 ||
-        (pkt[3] & 255) != webgl.NX3D_MAGIC_3 {
-        >> errors.new("render_parity: invalid NX3D wire packet")
+    decoded := webgl.decode_scene3d_frame(&pkt) >>>
+    if decoded.meshes.len != 1 || decoded.opaque.len != 1 || !decoded.has_key_light {
+        >> errors.new("render_parity: NX3D roundtrip decode mismatch")
     }
+    d_inst := &decoded.opaque[0]
+    mat_kind := d_inst.mat_kind
+    packed_col := d_inst.color
+    param := d_inst.param
+    key_dir := decoded.key_light_dir
+    amb_intensity := decoded.ambient_intensity
+    key_r := decoded.key_light_r * decoded.key_light_intensity
+    key_g := decoded.key_light_g * decoded.key_light_intensity
+    key_b := decoded.key_light_b * decoded.key_light_intensity
 
     // Decode linear color back from quantized RGBA8 instance color to match WebGL shader input.
     sr := f64((packed_col >> 24) & 255) / 255.0
@@ -372,15 +356,15 @@ fn eval_webgl_nx3d_swatch(
                 out_b = parity_aces_film(sb * gain)
             } else {
                 v := eye.sub(pos).normalized() >>>
-                hv := sun_dir.add(v).normalized() >>>
-                ndl := math.max(0.0, n.dot(sun_dir))
+                hv := key_dir.add(v).normalized() >>>
+                ndl := math.max(0.0, n.dot(key_dir))
                 ndv := math.max(0.0, n.dot(v))
                 ndh := math.max(0.0, n.dot(hv))
                 spec := parity_pow(ndh, shininess) * spec_scale * ndl
                 rim := parity_pow(1.0 - ndv, 3.0)
-                lit_r := albedo.x * (0.28 + 0.85 * ndl + rim * 0.24) + spec_col.x * spec
-                lit_g := albedo.y * (0.28 + 0.85 * ndl + rim * 0.24) + spec_col.y * spec
-                lit_b := albedo.z * (0.28 + 0.85 * ndl + rim * 0.24) + spec_col.z * spec
+                lit_r := albedo.x * (0.28 * amb_intensity + 0.85 * ndl * key_r + rim * 0.24) + spec_col.x * key_r * spec
+                lit_g := albedo.y * (0.28 * amb_intensity + 0.85 * ndl * key_g + rim * 0.24) + spec_col.y * key_g * spec
+                lit_b := albedo.z * (0.28 * amb_intensity + 0.85 * ndl * key_b + rim * 0.24) + spec_col.z * key_b * spec
                 out_r = parity_pow(parity_aces_film(lit_r), 1.0 / 2.2)
                 out_g = parity_pow(parity_aces_film(lit_g), 1.0 / 2.2)
                 out_b = parity_pow(parity_aces_film(lit_b), 1.0 / 2.2)

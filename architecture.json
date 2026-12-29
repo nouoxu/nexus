@@ -1168,6 +1168,24 @@
         "strconv"
       ]
     },
+    "integration/rendering/scene3d_webgl": {
+      "layer": "integration",
+      "local": [
+        "foundation/math",
+        "integration/rendering/webgl",
+        "resources/camera",
+        "resources/image",
+        "resources/lighting",
+        "resources/mesh",
+        "resources/modeling",
+        "scene"
+      ],
+      "external": [
+        "errors",
+        "math"
+      ],
+      "note": "Pure-CPU WASM-safe bridge from Nexus SceneTree, Camera3D, Environment3D, and MaterialAsset to NX3D v1 WebGL frames."
+    },
     "integration/rendering/nx2d": {
       "layer": "integration",
       "local": [
@@ -1219,6 +1237,7 @@
         "assets/image",
         "foundation/math",
         "integration/image_render/three_d",
+        "integration/rendering/three_d",
         "modeling",
         "physics3d",
         "rendering/three_d",
@@ -1255,11 +1274,14 @@
       "local": [
         "foundation/color",
         "foundation/math",
+        "integration/rendering/scene3d_webgl",
+        "integration/rendering/webgl",
         "rendering/three_d",
         "scene",
         "resources/lighting",
         "resources/lod",
         "resources/mesh",
+        "resources/modeling",
         "resources/shadow",
         "resources/sprite3d"
       ],
@@ -1476,6 +1498,7 @@
         "foundation/math",
         "input",
         "integration/project",
+        "integration/rendering/scene3d_webgl",
         "integration/rendering/webgl",
         "integration/world",
         "internal/file_snapshot",
@@ -2131,6 +2154,23 @@
       "external": [
         "errors",
         "image/png",
+        "math",
+        "os"
+      ]
+    },
+    "examples/webgl_scene3d": {
+      "local": [
+        "foundation/math",
+        "resources/camera",
+        "resources/lighting",
+        "resources/mesh",
+        "resources/modeling",
+        "scene",
+        "integration/rendering/webgl",
+        "integration/rendering/scene3d_webgl"
+      ],
+      "external": [
+        "errors",
         "math",
         "os"
       ]

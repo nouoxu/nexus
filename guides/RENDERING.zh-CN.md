@@ -1198,3 +1198,14 @@ macOS 端到端 OS 交互已补验：W/Space 触发引擎动作并提交绿色 G
 标准 `DeviceRef/BufferRef/TextureRef/SamplerRef` 不延长所有者生命周期，不暴露原生整数或指针；关闭/跨设备检查在预检和实际绑定时均执行。
 
 本机 Metal 失败注入可运行 `make gpu-failure-test`：验证已消费的命令提交失败及缩放时深度目标分配失败，保留首个错误并恢复下一帧。必要时用 `XU_TEST_SYSROOT` 为该测试的 Clang 指定兼容 macOS SDK。
+
+## 统一 3D 场景与 WebGL `NX3D v1` 双端管线
+
+同一套纯 CPU 3D 数据模型（`SceneTree`、`Camera3D` / `CameraNode3D`、`MeshData3D`、`resources/modeling.MaterialAsset` 与 `resources/lighting.Environment3D`）现可同时驱动原生与 WebGL 1：
+
+- **原生 GPU / 无头软渲染**：通过 `integration/rendering/three_d.Scene3D` 直接提交至 `Device3D`（有限 Reverse-Z `[0, 1]`）。
+- **WebGL / Wasm（`NX3D v1`）**：通过 `integration/rendering/scene3d_webgl.WebGLScene3D`（零 GPU 依赖，WASM 安全）自动完成 Reverse-Z → OpenGL `[-1, 1]` 投影转换、`MaterialAsset` 映射、动态主方向光（`NX3D_FLAG_KEY_LIGHT`）、内联 RGBA8 纹理（`NX3D_FLAG_TEXTURES`，槽位 `1..7`、`extra_flags` 位 `6..8`）、基于缓存包围盒的视锥剔除（`set_frustum_culling` / `WebGLSceneStats3D`）与网格/纹理按需上传；`renderer3d.js` 默认着色器支持 `v_uv` 贴图采样并自动处理 WebGL 1 POT/NPOT mipmap 与寻址回退，同时支持上下文丢失后自动恢复内联/hero 网格与纹理。
+- **最小心智快速上手**：使用 `bridge.add_mesh`（自动分配 ID、检测 UV 与自适应量化比例）、`bridge.add_texture_rgba` / `add_image` / `add_image_bytes`、`bridge.spawn_mesh_node`、`rm.*_material` 预设（`matte`/`metal`/`plastic`/`emissive`/`glass`/`velvet`）、`tree.set_camera_look_at_3d` 与 `s3w.default_environment_3d` 搭建场景；前端可直接调用 `mountWebGL3DApp(canvas, session, options)` 挂载符合 `NXE1` 会话 ABI 的 `examples/webgl_scene3d`。
+- **原生 `NX3D v1` 回放**：通过 `integration/rendering/three_d.Nx3dPlayer3D` 可在任意 `Device3D`（硬件 GPU 或 `open_3d_headless`）上直接解码并绘制 `NX3D v1` 帧与 `NXH1` 高模包（支持 hero 槽位保护、内联纹理上传与 UV 网格绑定、`has_texture`，以及 CPU 蒙皮回退）。
+- **遗留边界**：`integration/rendering/webgl/frame.xu` 中的 `NXM1` / `NXC1` 为早期静态 Demo 协议（仅保留给 `examples/webgl_3d`），新 3D 项目统一使用 `NX3D v1` 与 `WebGLScene3D`。
+- **回归验证**：运行 `make webgl-3d-pipeline-test`、`make webgl-sdk-test` 与 `make render-parity-test`。

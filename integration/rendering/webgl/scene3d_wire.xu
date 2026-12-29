@@ -1,5 +1,6 @@
 @"github.com/xulang-org/nexus/integration/rendering/webgl"
 
+cam #"github.com/xulang-org/nexus/resources/camera"
 fm #"github.com/xulang-org/nexus/foundation/math"
 meshes #"github.com/xulang-org/nexus/resources/mesh"
 #errors
@@ -7,8 +8,8 @@ meshes #"github.com/xulang-org/nexus/resources/mesh"
 
 // Official unified NX3D v1 WebGL 3D frame wire protocol encoder.
 // Single versioned, self-describing, extensible wire format supporting quantized
-// 16B & 20B meshes, sorted opaque/transparent instance lists, dynamic point light,
-// and custom floats.
+// 16B/20B/24B meshes, sorted opaque/transparent instance lists, dynamic key &
+// point lights, skeletal bones, and custom floats.
 
 pub const NX3D_MAGIC_0 = 0x4e // 'N'
 pub const NX3D_MAGIC_1 = 0x58 // 'X'
@@ -21,8 +22,8 @@ pub const NX3D_MAX_CUSTOM_FLOATS = 32
 pub const NX3D_MAX_MESH_ID = 4095
 pub const NX3D_MAX_INSTANCES = 16384
 
-pub const NX3D_VFMT_POS_NRM_COL = 0    // 16B: pos(3*i16) + nrm(3*i16) + rgba(4*u8)
-pub const NX3D_VFMT_POS_NRM_UV_COL = 1 // 20B: pos(3*i16) + nrm(3*i16) + uv(2*u16) + rgba(4*u8)
+pub const NX3D_VFMT_POS_NRM_COL = 0      // 16B: pos(3*i16) + nrm(3*i16) + rgba(4*u8)
+pub const NX3D_VFMT_POS_NRM_UV_COL = 1   // 20B: pos(3*i16) + nrm(3*i16) + uv(2*u16) + rgba(4*u8)
 pub const NX3D_VFMT_POS_NRM_COL_SKIN = 2 // 24B: pos(3*i16) + nrm(3*i16) + rgba(4*u8) + joints(4*u8) + weights(4*u8)
 
 pub const NX3D_FLAG_MESHES = 1
@@ -30,7 +31,15 @@ pub const NX3D_FLAG_POINT_LIGHT = 2
 pub const NX3D_FLAG_SHADOWS = 4
 pub const NX3D_FLAG_CLEAR_COLOR = 8
 pub const NX3D_FLAG_BONES = 16
+pub const NX3D_FLAG_KEY_LIGHT = 32
+pub const NX3D_FLAG_TEXTURES = 64
 pub const NX3D_MAX_BONES = 24
+pub const NX3D_MAX_TEXTURE_SLOT = 7
+pub const NX3D_MAX_TEXTURE_DIM = 512
+pub const NX3D_TEX_FLAG_LINEAR = 1
+pub const NX3D_TEX_FLAG_REPEAT = 2
+pub const NX3D_TEX_FLAG_SRGB = 4
+pub const NX3D_TEX_FLAG_MIPMAP = 8
 
 pub const MAT_STANDARD = 0
 pub const MAT_METAL = 1
@@ -71,7 +80,24 @@ pub fn (inst &SceneInstance3D) with_skin(bone_base int) SceneInstance3D {
     << SceneInstance3D{
         arch_id: inst.arch_id,
         mat_kind: inst.mat_kind,
-        extra_flags: 1 | ((bone_base & 0x3ff) << 1),
+        extra_flags: (inst.extra_flags & 0xfc0) | 1 | ((bone_base & 0x1f) << 1),
+        pos: inst.pos,
+        rot: inst.rot,
+        scale: inst.scale,
+        color: inst.color,
+        depth_sq: inst.depth_sq,
+        param: inst.param
+    }
+}
+
+pub fn (inst &SceneInstance3D) with_texture(tex_slot int) SceneInstance3D {
+    $slot := tex_slot
+    if slot < 0 { slot = 0 }
+    if slot > NX3D_MAX_TEXTURE_SLOT { slot = NX3D_MAX_TEXTURE_SLOT }
+    << SceneInstance3D{
+        arch_id: inst.arch_id,
+        mat_kind: inst.mat_kind,
+        extra_flags: (inst.extra_flags & 0xe3f) | ((slot & 7) << 6),
         pos: inst.pos,
         rot: inst.rot,
         scale: inst.scale,
@@ -92,11 +118,18 @@ pub struct Scene3DFrame {
     pub light_g f64
     pub light_b f64
     pub light_intensity f64
+    pub key_light_dir fm.Vec3
+    pub key_light_r f64
+    pub key_light_g f64
+    pub key_light_b f64
+    pub key_light_intensity f64
     pub clear_rgba int
     pub ambient_intensity f64
     pub custom_floats []f64
     pub mesh_count int
     pub mesh_bytes []u8
+    pub tex_count int
+    pub tex_bytes []u8
     pub bone_count int
     pub bone_floats []f64
     pub opaque []SceneInstance3D
@@ -115,16 +148,28 @@ pub fn new_scene3d_frame(view_proj fm.Mat4, eye fm.Vec3) Scene3DFrame {
         light_g: 1.0,
         light_b: 1.0,
         light_intensity: 0.0,
+        key_light_dir: fm.vec3(0.4209, 0.7296, 0.5391),
+        key_light_r: 1.0,
+        key_light_g: 1.0,
+        key_light_b: 1.0,
+        key_light_intensity: 0.0,
         clear_rgba: 0x10141dff,
         ambient_intensity: 1.0,
         custom_floats: []f64{},
         mesh_count: 0,
         mesh_bytes: []u8{},
+        tex_count: 0,
+        tex_bytes: []u8{},
         bone_count: 0,
         bone_floats: []f64{},
         opaque: []SceneInstance3D{},
         trans: []SceneInstance3D{}
     }
+}
+
+fn set_flag_bit(flags int, bit int, enabled bool) int {
+    if enabled { << flags | bit }
+    << flags & (0xffffffff ^ bit)
 }
 
 pub fn (f $&Scene3DFrame) set_time(t f64) {
@@ -140,11 +185,7 @@ pub fn (f $&Scene3DFrame) set_ambient(intensity f64) {
 }
 
 pub fn (f $&Scene3DFrame) set_shadows(enabled bool) {
-    if enabled {
-        f.flags = f.flags | NX3D_FLAG_SHADOWS
-    } else {
-        f.flags = f.flags & (0xffffffff ^ NX3D_FLAG_SHADOWS)
-    }
+    f.flags = set_flag_bit(f.flags, NX3D_FLAG_SHADOWS, enabled)
 }
 
 pub fn (f $&Scene3DFrame) set_clear_color(rgba int) {
@@ -158,11 +199,38 @@ pub fn (f $&Scene3DFrame) set_point_light(pos fm.Vec3, rgb_hex int, intensity f6
     f.light_g = f64((rgb_hex >> 8) & 255) / 255.0
     f.light_b = f64(rgb_hex & 255) / 255.0
     f.light_intensity = intensity
-    if intensity > 0.0 {
-        f.flags = f.flags | NX3D_FLAG_POINT_LIGHT
-    } else {
-        f.flags = f.flags & (0xffffffff ^ NX3D_FLAG_POINT_LIGHT)
+    f.flags = set_flag_bit(f.flags, NX3D_FLAG_POINT_LIGHT, intensity > 0.0)
+}
+
+pub fn (f $&Scene3DFrame) set_key_light(toward_light fm.Vec3, rgb_hex int, intensity f64) {
+    f.set_key_light_rgb(
+        toward_light,
+        f64((rgb_hex >> 16) & 255) / 255.0,
+        f64((rgb_hex >> 8) & 255) / 255.0,
+        f64(rgb_hex & 255) / 255.0,
+        intensity
+    )
+}
+
+pub fn (f $&Scene3DFrame) set_key_light_rgb(toward_light fm.Vec3, r f64, g f64, b f64, intensity f64) {
+    n := toward_light.normalized_or_zero()
+    if n.length_sq() > 0.25 {
+        f.key_light_dir = n
     }
+    f.key_light_r = r
+    f.key_light_g = g
+    f.key_light_b = b
+    f.key_light_intensity = intensity
+    f.flags = set_flag_bit(f.flags, NX3D_FLAG_KEY_LIGHT, intensity > 0.0)
+}
+
+// Thin aliases delegating to resources/camera projection helpers.
+pub fn reverse_z_vp_to_gl(vp fm.Mat4) fm.Mat4 {
+    << cam.reverse_z_to_gl(vp)
+}
+
+pub fn gl_vp_to_reverse_z(vp fm.Mat4) fm.Mat4 {
+    << cam.gl_to_reverse_z(vp)
 }
 
 pub fn (f $&Scene3DFrame) push_custom_f32(v f64) int {
@@ -192,14 +260,7 @@ fn nx3d_quantize_u16(val f64) int {
     << q
 }
 
-fn nx3d_push_rgba(buf $&[]u8, col int) {
-    buf.push(u8((col >> 24) & 255))
-    buf.push(u8((col >> 16) & 255))
-    buf.push(u8((col >> 8) & 255))
-    buf.push(u8(col & 255))
-}
-
-pub fn (f $&Scene3DFrame) add_mesh_quantized(mesh_id int, m &meshes.MeshData3D, with_uv bool, pos_scale f64) int {
+fn nx3d_write_mesh_header(buf $&[]u8, mesh_id int, vfmt int, m &meshes.MeshData3D, pos_scale f64) f64 {
     if mesh_id < 0 || mesh_id > NX3D_MAX_MESH_ID {
         >> errors.new("nexus nx3d: mesh_id out of range")
     }
@@ -210,39 +271,53 @@ pub fn (f $&Scene3DFrame) add_mesh_quantized(mesh_id int, m &meshes.MeshData3D, 
     }
     $ps := pos_scale
     if !fm.finite(ps) || ps <= 0.0 { ps = 2048.0 }
+    push_u32_le(buf, mesh_id)
+    push_u32_le(buf, vfmt)
+    push_u32_le(buf, vc)
+    push_u32_le(buf, ic)
+    push_f32_le(buf, ps) >>>
+    << ps
+}
+
+fn nx3d_push_pos_nrm(buf $&[]u8, v &meshes.Vertex3D, ps f64) {
+    push_u16_le(buf, nx3d_quantize_i16(v.position.x, ps) & 65535)
+    push_u16_le(buf, nx3d_quantize_i16(v.position.y, ps) & 65535)
+    push_u16_le(buf, nx3d_quantize_i16(v.position.z, ps) & 65535)
+    push_u16_le(buf, nx3d_quantize_i16(v.normal.x, 32767.0) & 65535)
+    push_u16_le(buf, nx3d_quantize_i16(v.normal.y, 32767.0) & 65535)
+    push_u16_le(buf, nx3d_quantize_i16(v.normal.z, 32767.0) & 65535)
+}
+
+fn nx3d_push_indices(buf $&[]u8, indices &[]int, vc int) int {
+    ic := indices.len
+    for j in 0:ic {
+        idx := indices[j]
+        if idx < 0 || idx >= vc {
+            >> errors.new("nexus nx3d: mesh index out of bounds")
+        }
+        push_u16_le(buf, idx)
+    }
+    if (ic & 1) != 0 {
+        push_u16_le(buf, 0)
+    }
+    << 0
+}
+
+pub fn (f $&Scene3DFrame) add_mesh_quantized(mesh_id int, m &meshes.MeshData3D, with_uv bool, pos_scale f64) int {
     $vfmt := NX3D_VFMT_POS_NRM_COL
     if with_uv { vfmt = NX3D_VFMT_POS_NRM_UV_COL }
-
-    push_u32_le($&f.mesh_bytes, mesh_id)
-    push_u32_le($&f.mesh_bytes, vfmt)
-    push_u32_le($&f.mesh_bytes, vc)
-    push_u32_le($&f.mesh_bytes, ic)
-    push_f32_le($&f.mesh_bytes, ps) >>>
-
+    ps := nx3d_write_mesh_header($&f.mesh_bytes, mesh_id, vfmt, m, pos_scale) >>>
+    vc := m.vertices.len
     for i in 0:vc {
         v := &m.vertices[i]
-        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.position.x, ps) & 65535)
-        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.position.y, ps) & 65535)
-        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.position.z, ps) & 65535)
-        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.normal.x, 32767.0) & 65535)
-        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.normal.y, 32767.0) & 65535)
-        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.normal.z, 32767.0) & 65535)
+        nx3d_push_pos_nrm($&f.mesh_bytes, v, ps)
         if with_uv {
             push_u16_le($&f.mesh_bytes, nx3d_quantize_u16(v.uv.x))
             push_u16_le($&f.mesh_bytes, nx3d_quantize_u16(v.uv.y))
         }
-        nx3d_push_rgba($&f.mesh_bytes, v.color)
+        push_rgba_be($&f.mesh_bytes, v.color)
     }
-    for j in 0:ic {
-        idx := m.indices[j]
-        if idx < 0 || idx >= vc {
-            >> errors.new("nexus nx3d: mesh index out of bounds")
-        }
-        push_u16_le($&f.mesh_bytes, idx)
-    }
-    if (ic & 1) != 0 {
-        push_u16_le($&f.mesh_bytes, 0)
-    }
+    nx3d_push_indices($&f.mesh_bytes, &m.indices, vc) >>>
     f.mesh_count += 1
     f.flags = f.flags | NX3D_FLAG_MESHES
     << 0
@@ -255,35 +330,15 @@ pub fn (f $&Scene3DFrame) add_mesh_skinned_quantized(
     weights4 &[]f64,
     pos_scale f64
 ) int {
-    if mesh_id < 0 || mesh_id > NX3D_MAX_MESH_ID {
-        >> errors.new("nexus nx3d: mesh_id out of range")
-    }
     vc := m.vertices.len
-    ic := m.indices.len
-    if vc < 3 || vc > 65535 || ic < 3 || (ic % 3) != 0 {
-        >> errors.new("nexus nx3d: invalid skinned mesh vertex/index count")
-    }
     if joints4.len != vc * 4 || weights4.len != vc * 4 {
         >> errors.new("nexus nx3d: skin joint/weight arrays must have len == vertex_count * 4")
     }
-    $ps := pos_scale
-    if !fm.finite(ps) || ps <= 0.0 { ps = 2048.0 }
-
-    push_u32_le($&f.mesh_bytes, mesh_id)
-    push_u32_le($&f.mesh_bytes, NX3D_VFMT_POS_NRM_COL_SKIN)
-    push_u32_le($&f.mesh_bytes, vc)
-    push_u32_le($&f.mesh_bytes, ic)
-    push_f32_le($&f.mesh_bytes, ps) >>>
-
+    ps := nx3d_write_mesh_header($&f.mesh_bytes, mesh_id, NX3D_VFMT_POS_NRM_COL_SKIN, m, pos_scale) >>>
     for i in 0:vc {
         v := &m.vertices[i]
-        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.position.x, ps) & 65535)
-        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.position.y, ps) & 65535)
-        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.position.z, ps) & 65535)
-        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.normal.x, 32767.0) & 65535)
-        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.normal.y, 32767.0) & 65535)
-        push_u16_le($&f.mesh_bytes, nx3d_quantize_i16(v.normal.z, 32767.0) & 65535)
-        nx3d_push_rgba($&f.mesh_bytes, v.color)
+        nx3d_push_pos_nrm($&f.mesh_bytes, v, ps)
+        push_rgba_be($&f.mesh_bytes, v.color)
         base := i * 4
         for k in 0:4 {
             $jid := joints4[base + k]
@@ -305,8 +360,7 @@ pub fn (f $&Scene3DFrame) add_mesh_skinned_quantized(
             qsum += qi
             if qi > qw[max_k] { max_k = k }
         }
-        diff := 255 - qsum
-        $adj := qw[max_k] + diff
+        $adj := qw[max_k] + (255 - qsum)
         if adj < 0 { adj = 0 }
         if adj > 255 { adj = 255 }
         qw[max_k] = adj
@@ -314,45 +368,73 @@ pub fn (f $&Scene3DFrame) add_mesh_skinned_quantized(
             f.mesh_bytes.push(u8(qw[k]))
         }
     }
-    for j in 0:ic {
-        idx := m.indices[j]
-        if idx < 0 || idx >= vc {
-            >> errors.new("nexus nx3d: skinned mesh index out of bounds")
-        }
-        push_u16_le($&f.mesh_bytes, idx)
-    }
-    if (ic & 1) != 0 {
-        push_u16_le($&f.mesh_bytes, 0)
-    }
+    nx3d_push_indices($&f.mesh_bytes, &m.indices, vc) >>>
     f.mesh_count += 1
     f.flags = f.flags | NX3D_FLAG_MESHES
     << 0
 }
 
-pub fn (f $&Scene3DFrame) push_bone_pivot_trs(pivot fm.Vec3, pos_delta fm.Vec3, rot fm.Quaternion, scale fm.Vec3) int {
-    if f.bone_count >= NX3D_MAX_BONES {
+pub fn (f $&Scene3DFrame) add_texture_rgba(slot int, width int, height int, rgba &[]u8, tex_flags int) int {
+    if slot < 1 || slot > NX3D_MAX_TEXTURE_SLOT {
+        >> errors.new("nexus nx3d: texture slot out of range")
+    }
+    if width < 1 || width > NX3D_MAX_TEXTURE_DIM || height < 1 || height > NX3D_MAX_TEXTURE_DIM {
+        >> errors.new("nexus nx3d: texture dimensions exceed budget")
+    }
+    if rgba.len != width * height * 4 {
+        >> errors.new("nexus nx3d: texture RGBA byte length mismatch")
+    }
+    if f.tex_count >= NX3D_MAX_TEXTURE_SLOT {
+        >> errors.new("nexus nx3d: texture count exceeds budget")
+    }
+    push_u32_le($&f.tex_bytes, slot)
+    push_u32_le($&f.tex_bytes, width)
+    push_u32_le($&f.tex_bytes, height)
+    push_u32_le($&f.tex_bytes, tex_flags)
+    for i in 0:rgba.len {
+        f.tex_bytes.push(rgba[i])
+    }
+    f.tex_count += 1
+    f.flags = f.flags | NX3D_FLAG_TEXTURES
+    << 0
+}
+
+// Appends one 3x4 row-major pivot-TRS bone transform into bone_floats and returns its index.
+pub fn push_bone_pivot_trs_into(
+    bone_floats $&[]f64,
+    bone_count int,
+    pivot fm.Vec3,
+    pos_delta fm.Vec3,
+    rot fm.Quaternion,
+    scale fm.Vec3
+) int {
+    if bone_count >= NX3D_MAX_BONES {
         >> errors.new("nexus nx3d: bone count exceeds NX3D_MAX_BONES")
     }
     c0 := rot.rotate_vec3(fm.vec3(scale.x, 0.0, 0.0))
     c1 := rot.rotate_vec3(fm.vec3(0.0, scale.y, 0.0))
     c2 := rot.rotate_vec3(fm.vec3(0.0, 0.0, scale.z))
     t := pivot.add(pos_delta).sub(c0.scaled(pivot.x).add(c1.scaled(pivot.y)).add(c2.scaled(pivot.z)))
-    // 3 row vec4s (12 floats): [c0.x, c1.x, c2.x, t.x,  c0.y, c1.y, c2.y, t.y,  c0.z, c1.z, c2.z, t.z]
-    f.bone_floats.push(c0.x)
-    f.bone_floats.push(c1.x)
-    f.bone_floats.push(c2.x)
-    f.bone_floats.push(t.x)
-    f.bone_floats.push(c0.y)
-    f.bone_floats.push(c1.y)
-    f.bone_floats.push(c2.y)
-    f.bone_floats.push(t.y)
-    f.bone_floats.push(c0.z)
-    f.bone_floats.push(c1.z)
-    f.bone_floats.push(c2.z)
-    f.bone_floats.push(t.z)
+    bone_floats.push(c0.x)
+    bone_floats.push(c1.x)
+    bone_floats.push(c2.x)
+    bone_floats.push(t.x)
+    bone_floats.push(c0.y)
+    bone_floats.push(c1.y)
+    bone_floats.push(c2.y)
+    bone_floats.push(t.y)
+    bone_floats.push(c0.z)
+    bone_floats.push(c1.z)
+    bone_floats.push(c2.z)
+    bone_floats.push(t.z)
+    << bone_count
+}
+
+pub fn (f $&Scene3DFrame) push_bone_pivot_trs(pivot fm.Vec3, pos_delta fm.Vec3, rot fm.Quaternion, scale fm.Vec3) int {
+    idx := push_bone_pivot_trs_into($&f.bone_floats, f.bone_count, pivot, pos_delta, rot, scale) >>>
     f.bone_count += 1
     f.flags = f.flags | NX3D_FLAG_BONES
-    << f.bone_count - 1
+    << idx
 }
 
 pub fn (f $&Scene3DFrame) add_opaque(inst SceneInstance3D) {
@@ -393,35 +475,17 @@ fn nx3d_sort_trans(list $&[]SceneInstance3D) {
     }
 }
 
-fn nx3d_push_mat4(buf $&[]u8, m fm.Mat4) int {
-    cols := [m.c0, m.c1, m.c2, m.c3]
-    for c in cols {
-        push_f32_le(buf, c.x) >>>
-        push_f32_le(buf, c.y) >>>
-        push_f32_le(buf, c.z) >>>
-        push_f32_le(buf, c.w) >>>
-    }
-    << 0
-}
-
-fn nx3d_encode_instances(buf $&[]u8, list &[]SceneInstance3D) int {
+fn nx3d_encode_instances(w $&BinWriter, list &[]SceneInstance3D) int {
     for i in 0:list.len {
         inst := &list[i]
         meta := (inst.arch_id & 0xfff) | ((inst.mat_kind & 0xff) << 12) | ((inst.extra_flags & 0xfff) << 20)
-        push_u32_le(buf, meta)
-        push_f32_le(buf, inst.pos.x) >>>
-        push_f32_le(buf, inst.pos.y) >>>
-        push_f32_le(buf, inst.pos.z) >>>
-        push_f32_le(buf, inst.rot.x) >>>
-        push_f32_le(buf, inst.rot.y) >>>
-        push_f32_le(buf, inst.rot.z) >>>
-        push_f32_le(buf, inst.rot.w) >>>
-        push_f32_le(buf, inst.scale.x) >>>
-        push_f32_le(buf, inst.scale.y) >>>
-        push_f32_le(buf, inst.scale.z) >>>
-        nx3d_push_rgba(buf, inst.color)
-        push_f32_le(buf, inst.depth_sq) >>>
-        push_f32_le(buf, inst.param) >>>
+        w.write_u32(meta)
+        w.write_vec3(inst.pos) >>>
+        w.write_quat(inst.rot) >>>
+        w.write_vec3(inst.scale) >>>
+        w.write_rgba_be(inst.color)
+        w.write_f32(inst.depth_sq) >>>
+        w.write_f32(inst.param) >>>
     }
     << 0
 }
@@ -436,19 +500,14 @@ pub fn encode_scene3d_frame(f $&Scene3DFrame) string {
         >> errors.new("nexus nx3d: custom float count exceeds budget")
     }
     header_bytes := NX3D_BASE_HEADER_BYTES + cf_n * 4
-    $has_meshes := f.mesh_count > 0 && f.mesh_bytes.len > 0
-    $has_bones := f.bone_count > 0 && f.bone_floats.len == f.bone_count * 12
-    $flags := f.flags
-    if has_meshes {
-        flags = flags | NX3D_FLAG_MESHES
-    } else {
-        flags = flags & (0xffffffff ^ NX3D_FLAG_MESHES)
-    }
-    if has_bones {
-        flags = flags | NX3D_FLAG_BONES
-    } else {
-        flags = flags & (0xffffffff ^ NX3D_FLAG_BONES)
-    }
+    has_meshes := f.mesh_count > 0 && f.mesh_bytes.len > 0
+    has_bones := f.bone_count > 0 && f.bone_floats.len == f.bone_count * 12
+    has_key_light := (f.flags & NX3D_FLAG_KEY_LIGHT) != 0 && f.key_light_intensity > 0.0
+    has_textures := f.tex_count > 0 && f.tex_bytes.len > 0
+    $flags := set_flag_bit(f.flags, NX3D_FLAG_MESHES, has_meshes)
+    flags = set_flag_bit(flags, NX3D_FLAG_BONES, has_bones)
+    flags = set_flag_bit(flags, NX3D_FLAG_KEY_LIGHT, has_key_light)
+    flags = set_flag_bit(flags, NX3D_FLAG_TEXTURES, has_textures)
 
     nx3d_sort_opaque($&f.opaque)
     nx3d_sort_trans($&f.trans)
@@ -457,57 +516,67 @@ pub fn encode_scene3d_frame(f $&Scene3DFrame) string {
     if has_meshes { extra_mesh = 4 + f.mesh_bytes.len }
     $extra_bones := 0
     if has_bones { extra_bones = 4 + f.bone_count * 48 }
-    total_bytes := header_bytes + extra_mesh + extra_bones + total_inst * NX3D_INSTANCE_BYTES
+    $extra_key_light := 0
+    if has_key_light { extra_key_light = 32 }
+    $extra_textures := 0
+    if has_textures { extra_textures = 4 + f.tex_bytes.len }
+    total_bytes := header_bytes + extra_mesh + extra_bones + extra_key_light + extra_textures + total_inst * NX3D_INSTANCE_BYTES
     if total_bytes > MAX_FRAME_BYTES {
         >> errors.new("nexus nx3d: encoded frame exceeds MAX_FRAME_BYTES")
     }
 
-    $buf := []u8{}
-    buf.reserve(total_bytes)
-    buf.push(u8(NX3D_MAGIC_0))
-    buf.push(u8(NX3D_MAGIC_1))
-    buf.push(u8(NX3D_MAGIC_2))
-    buf.push(u8(NX3D_MAGIC_3))
-    push_u16_le($&buf, NX3D_VERSION)
-    push_u16_le($&buf, header_bytes)
-    push_u32_le($&buf, flags)
-    push_u32_le($&buf, f.opaque.len)
-    push_u32_le($&buf, f.trans.len)
-    nx3d_push_mat4($&buf, f.view_proj) >>>
-    push_f32_le($&buf, f.eye.x) >>>
-    push_f32_le($&buf, f.eye.y) >>>
-    push_f32_le($&buf, f.eye.z) >>>
-    push_f32_le($&buf, f.scene_time) >>>
-    push_f32_le($&buf, f.fx_pulse) >>>
-    push_f32_le($&buf, f.light_pos.x) >>>
-    push_f32_le($&buf, f.light_pos.y) >>>
-    push_f32_le($&buf, f.light_pos.z) >>>
-    push_f32_le($&buf, f.light_r) >>>
-    push_f32_le($&buf, f.light_g) >>>
-    push_f32_le($&buf, f.light_b) >>>
-    push_f32_le($&buf, f.light_intensity) >>>
-    nx3d_push_rgba($&buf, f.clear_rgba)
-    push_u16_le($&buf, cf_n)
-    push_u16_le($&buf, 0)
-    push_f32_le($&buf, f.ambient_intensity) >>>
+    $w := new_bin_writer(total_bytes)
+    w.write_magic(NX3D_MAGIC_0, NX3D_MAGIC_1, NX3D_MAGIC_2, NX3D_MAGIC_3)
+    w.write_u16(NX3D_VERSION)
+    w.write_u16(header_bytes)
+    w.write_u32(flags)
+    w.write_u32(f.opaque.len)
+    w.write_u32(f.trans.len)
+    w.write_mat4(f.view_proj) >>>
+    w.write_vec3(f.eye) >>>
+    w.write_f32(f.scene_time) >>>
+    w.write_f32(f.fx_pulse) >>>
+    w.write_vec3(f.light_pos) >>>
+    w.write_f32(f.light_r) >>>
+    w.write_f32(f.light_g) >>>
+    w.write_f32(f.light_b) >>>
+    w.write_f32(f.light_intensity) >>>
+    w.write_rgba_be(f.clear_rgba)
+    w.write_u16(cf_n)
+    w.write_u16(0)
+    w.write_f32(f.ambient_intensity) >>>
     for i in 0:cf_n {
-        push_f32_le($&buf, f.custom_floats[i]) >>>
+        w.write_f32(f.custom_floats[i]) >>>
     }
 
     if has_meshes {
-        push_u32_le($&buf, f.mesh_count)
+        w.write_u32(f.mesh_count)
         for i in 0:f.mesh_bytes.len {
-            buf.push(f.mesh_bytes[i])
+            w.buf.push(f.mesh_bytes[i])
         }
     }
     if has_bones {
-        push_u32_le($&buf, f.bone_count)
+        w.write_u32(f.bone_count)
         for i in 0:f.bone_floats.len {
-            push_f32_le($&buf, f.bone_floats[i]) >>>
+            w.write_f32(f.bone_floats[i]) >>>
+        }
+    }
+    if has_key_light {
+        w.write_vec3(f.key_light_dir) >>>
+        w.write_f32(f.key_light_intensity) >>>
+        w.write_f32(f.key_light_r) >>>
+        w.write_f32(f.key_light_g) >>>
+        w.write_f32(f.key_light_b) >>>
+        w.write_f32(0.0) >>>
+    }
+    if has_textures {
+        w.write_u32(f.tex_count)
+        for i in 0:f.tex_bytes.len {
+            w.buf.push(f.tex_bytes[i])
         }
     }
 
-    nx3d_encode_instances($&buf, &f.opaque) >>>
-    nx3d_encode_instances($&buf, &f.trans) >>>
-    << bytes_to_string(&buf)
+    nx3d_encode_instances($&w, &f.opaque) >>>
+    nx3d_encode_instances($&w, &f.trans) >>>
+    << w.finish()
 }

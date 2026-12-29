@@ -1,0 +1,491 @@
+@"github.com/xulang-org/nexus/integration/rendering/three_d"
+
+fm #"github.com/xulang-org/nexus/foundation/math"
+s3w #"github.com/xulang-org/nexus/integration/rendering/scene3d_webgl"
+webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
+ren #"github.com/xulang-org/nexus/rendering/three_d"
+light_data #"github.com/xulang-org/nexus/resources/lighting"
+meshes #"github.com/xulang-org/nexus/resources/mesh"
+#errors
+
+// Official native NX3D v1 / NXH1 player for Device3D (GPU or headless software).
+// Replays the exact binary wire packet produced for WebGL without requiring
+// downstream games to maintain custom native NX3D renderers.
+
+const NX3D_DEFAULT_CLEAR_RGBA = 0x10141dff
+const NX3D_DEFAULT_KEY_DIR_X = 0.4209
+const NX3D_DEFAULT_KEY_DIR_Y = 0.7296
+const NX3D_DEFAULT_KEY_DIR_Z = 0.5391
+const NX3D_POINT_LIGHT_RADIUS = 32.0
+const NX3D_TRANS_KEY_BASE = 100000
+
+pub struct Nx3dPlayStats {
+    pub opaque_instances int
+    pub trans_instances int
+    pub triangles int
+    pub uploaded_meshes int
+    pub uploaded_textures int
+    pub skinned_instances int
+}
+
+struct Nx3dTexMeta {
+    slot int
+    alive bool
+}
+
+struct Nx3dMeshMeta {
+    mesh_id int
+    alive bool
+    is_hero bool
+    vfmt int
+    cpu_mesh meshes.MeshData3D
+    joints4 []int
+    weights4 []f64
+}
+
+pub struct Nx3dPlayer3D {
+    owner ren.DeviceRef3D
+    slot_by_id map[int]int
+    meta []Nx3dMeshMeta
+    gpu_meshes []ren.Mesh3D
+    free_slots []int
+    skin_map map[int]int
+    skin_meshes []ren.Mesh3D
+    tex_by_slot map[int]int
+    tex_meta []Nx3dTexMeta
+    gpu_textures []ren.Texture3D
+    last_uploaded_meshes int
+    last_uploaded_textures int
+    closed bool
+}
+
+pub fn new_nx3d_player_3d(device &ren.Device3D) Nx3dPlayer3D {
+    device.backend() >>>
+    << Nx3dPlayer3D{
+        owner: device.reference(),
+        slot_by_id: map[int]int{},
+        meta: []Nx3dMeshMeta{},
+        gpu_meshes: []ren.Mesh3D{},
+        free_slots: []int{},
+        skin_map: map[int]int{},
+        skin_meshes: []ren.Mesh3D{},
+        tex_by_slot: map[int]int{},
+        tex_meta: []Nx3dTexMeta{},
+        gpu_textures: []ren.Texture3D{},
+        last_uploaded_meshes: 0,
+        last_uploaded_textures: 0,
+        closed: false
+    }
+}
+
+pub fn nx3d_frame_clear_color(frame &webgl.DecodedFrame3D) int {
+    if (frame.flags & webgl.NX3D_FLAG_CLEAR_COLOR) != 0 {
+        << frame.clear_rgba
+    }
+    << NX3D_DEFAULT_CLEAR_RGBA
+}
+
+fn try_close_player_mesh(m $&ren.Mesh3D) {
+    _ := m.close() >>> (err) {
+        _ := err
+        <<
+    }
+}
+
+fn try_close_player_tex(t $&ren.Texture3D) {
+    _ := t.close() >>> (err) {
+        _ := err
+        <<
+    }
+}
+
+fn (p $&Nx3dPlayer3D) clear_prepared_skins() {
+    for i in 0:p.skin_meshes.len {
+        m := $&p.skin_meshes[i]
+        try_close_player_mesh(m)
+    }
+    p.skin_meshes = []ren.Mesh3D{}
+    p.skin_map = map[int]int{}
+}
+
+pub fn (p $&Nx3dPlayer3D) close() int {
+    if p.closed { << 0 }
+    for i in 0:p.gpu_meshes.len {
+        if p.meta[i].alive {
+            m := $&p.gpu_meshes[i]
+            try_close_player_mesh(m)
+            p.meta[i].alive = false
+        }
+    }
+    p.clear_prepared_skins()
+    for i in 0:p.gpu_textures.len {
+        if p.tex_meta[i].alive {
+            t := $&p.gpu_textures[i]
+            try_close_player_tex(t)
+            p.tex_meta[i].alive = false
+        }
+    }
+    p.slot_by_id = map[int]int{}
+    p.meta = []Nx3dMeshMeta{}
+    p.gpu_meshes = []ren.Mesh3D{}
+    p.free_slots = []int{}
+    p.tex_by_slot = map[int]int{}
+    p.tex_meta = []Nx3dTexMeta{}
+    p.gpu_textures = []ren.Texture3D{}
+    p.last_uploaded_meshes = 0
+    p.last_uploaded_textures = 0
+    p.closed = true
+    << 0
+}
+
+pub fn (p &Nx3dPlayer3D) has_mesh(mesh_id int) bool {
+    << p.slot_by_id.has(mesh_id)
+}
+
+pub fn (p &Nx3dPlayer3D) is_hero_mesh(mesh_id int) bool {
+    if !p.slot_by_id.has(mesh_id) { << false }
+    << p.meta[p.slot_by_id[mesh_id]].is_hero
+}
+
+pub fn (p &Nx3dPlayer3D) has_texture(slot int) bool {
+    if !p.tex_by_slot.has(slot) { << false }
+    idx := p.tex_by_slot[slot]
+    << p.tex_meta[idx].alive
+}
+
+fn make_mesh_meta(dm &webgl.DecodedMesh3D, hero bool) Nx3dMeshMeta {
+    << Nx3dMeshMeta{
+        mesh_id: dm.mesh_id,
+        alive: true,
+        is_hero: hero,
+        vfmt: dm.vfmt,
+        cpu_mesh: meshes.MeshData3D{vertices: ~dm.mesh.vertices, indices: ~dm.mesh.indices},
+        joints4: ~dm.joints4,
+        weights4: ~dm.weights4
+    }
+}
+
+fn (p $&Nx3dPlayer3D) drop_non_hero_meshes() {
+    slot_map := $&p.slot_by_id
+    for i in 0:p.gpu_meshes.len {
+        if p.meta[i].alive && !p.meta[i].is_hero {
+            m := $&p.gpu_meshes[i]
+            try_close_player_mesh(m)
+            p.meta[i].alive = false
+            slot_map.delete(p.meta[i].mesh_id)
+            p.free_slots.push(i)
+        }
+    }
+}
+
+fn (p $&Nx3dPlayer3D) store_decoded_mesh(device &ren.Device3D, dm &webgl.DecodedMesh3D, hero bool) int {
+    if p.slot_by_id.has(dm.mesh_id) {
+        slot := p.slot_by_id[dm.mesh_id]
+        if p.meta[slot].is_hero && !hero {
+            << 0 // Preserve hero mesh packs across inline NX3D mesh refreshes
+        }
+        uploaded := device.upload(&dm.mesh) >>>
+        old := $&p.gpu_meshes[slot]
+        try_close_player_mesh(old)
+        p.gpu_meshes[slot] = uploaded
+        p.meta[slot] = make_mesh_meta(dm, hero)
+        << 1
+    }
+    uploaded := device.upload(&dm.mesh) >>>
+    meta := make_mesh_meta(dm, hero)
+    if p.free_slots.len > 0 {
+        last := p.free_slots.len - 1
+        slot := p.free_slots[last]
+        $next_free := []int{}
+        for i in 0:last { next_free.push(p.free_slots[i]) }
+        p.free_slots = next_free
+        p.slot_by_id[dm.mesh_id] = slot
+        p.gpu_meshes[slot] = uploaded
+        p.meta[slot] = meta
+        << 1
+    }
+    slot := p.gpu_meshes.len
+    p.slot_by_id[dm.mesh_id] = slot
+    p.gpu_meshes.push(uploaded)
+    p.meta.push(meta)
+    << 1
+}
+
+pub fn (p $&Nx3dPlayer3D) load_hero_pack(device &ren.Device3D, nxh1_pkt &string) int {
+    if p.closed || !p.owner.matches(device) {
+        >> errors.new("nexus nx3d_player: player closed or belongs to another device")
+    }
+    decoded := webgl.decode_nxh1_pack(nxh1_pkt) >>>
+    $count := 0
+    for i in 0:decoded.len {
+        count += p.store_decoded_mesh(device, &decoded[i], true) >>>
+    }
+    << count
+}
+
+pub fn (p $&Nx3dPlayer3D) sync_meshes(device &ren.Device3D, frame &webgl.DecodedFrame3D) int {
+    if p.closed || !p.owner.matches(device) {
+        >> errors.new("nexus nx3d_player: player closed or belongs to another device")
+    }
+    if frame.meshes.len == 0 { << 0 }
+    p.drop_non_hero_meshes()
+    $uploaded := 0
+    for i in 0:frame.meshes.len {
+        uploaded += p.store_decoded_mesh(device, &frame.meshes[i], false) >>>
+    }
+    << uploaded
+}
+
+pub fn (p $&Nx3dPlayer3D) sync_textures(device &ren.Device3D, frame &webgl.DecodedFrame3D) int {
+    if p.closed || !p.owner.matches(device) {
+        >> errors.new("nexus nx3d_player: player closed or belongs to another device")
+    }
+    $uploaded := 0
+    for i in 0:frame.textures.len {
+        dt := &frame.textures[i]
+        srgb := (dt.flags & webgl.NX3D_TEX_FLAG_SRGB) != 0
+        linear := (dt.flags & webgl.NX3D_TEX_FLAG_LINEAR) != 0
+        repeat := (dt.flags & webgl.NX3D_TEX_FLAG_REPEAT) != 0
+        if p.tex_by_slot.has(dt.slot) {
+            tex := device.texture_rgba_bytes(dt.width, dt.height, &dt.rgba, srgb, linear, repeat) >>>
+            idx := p.tex_by_slot[dt.slot]
+            old := $&p.gpu_textures[idx]
+            try_close_player_tex(old)
+            p.gpu_textures[idx] = tex
+            p.tex_meta[idx].alive = true
+        } else {
+            tex := device.texture_rgba_bytes(dt.width, dt.height, &dt.rgba, srgb, linear, repeat) >>>
+            idx := p.gpu_textures.len
+            p.tex_by_slot[dt.slot] = idx
+            p.gpu_textures.push(tex)
+            p.tex_meta.push(Nx3dTexMeta{slot: dt.slot, alive: true})
+        }
+        uploaded += 1
+    }
+    << uploaded
+}
+
+fn nx3d_clamp_f64(v f64, lo f64, hi f64) f64 {
+    if !fm.finite(v) { << lo }
+    if v < lo { << lo }
+    if v > hi { << hi }
+    << v
+}
+
+fn nx3d_build_environment(frame &webgl.DecodedFrame3D) light_data.Environment3D {
+    amb_s := nx3d_clamp_f64(frame.ambient_intensity * 0.28, 0.0, 1.0)
+    ambient := fm.vec3(amb_s, amb_s, amb_s)
+    $sources := []light_data.Light3D{}
+    $dir := fm.vec3(NX3D_DEFAULT_KEY_DIR_X, NX3D_DEFAULT_KEY_DIR_Y, NX3D_DEFAULT_KEY_DIR_Z).normalized() >>>
+    $k_rad := fm.vec3(1.0, 1.0, 1.0)
+    if frame.has_key_light && frame.key_light_intensity > 0.0 {
+        cand := frame.key_light_dir.normalized_or_zero()
+        if cand.length_sq() >= 0.25 { dir = cand }
+        k_rad = fm.vec3(
+            nx3d_clamp_f64(frame.key_light_r * frame.key_light_intensity, 0.0, 64.0),
+            nx3d_clamp_f64(frame.key_light_g * frame.key_light_intensity, 0.0, 64.0),
+            nx3d_clamp_f64(frame.key_light_b * frame.key_light_intensity, 0.0, 64.0)
+        )
+    }
+    sources.push(light_data.directional(dir, k_rad) >>>)
+    if (frame.flags & webgl.NX3D_FLAG_POINT_LIGHT) != 0 && frame.light_intensity > 0.0 {
+        p_rad := fm.vec3(
+            nx3d_clamp_f64(frame.light_r * frame.light_intensity, 0.0, 64.0),
+            nx3d_clamp_f64(frame.light_g * frame.light_intensity, 0.0, 64.0),
+            nx3d_clamp_f64(frame.light_b * frame.light_intensity, 0.0, 64.0)
+        )
+        sources.push(light_data.point(frame.light_pos, p_rad, NX3D_POINT_LIGHT_RADIUS) >>>)
+    }
+    << light_data.environment(ambient, frame.eye, 1.0, sources) >>>
+}
+
+fn nx3d_is_skinned_instance(m &Nx3dMeshMeta, inst &webgl.SceneInstance3D, bone_count int) bool {
+    << (inst.extra_flags & 1) != 0 &&
+        m.vfmt == webgl.NX3D_VFMT_POS_NRM_COL_SKIN &&
+        bone_count > 0 &&
+        m.joints4.len == m.cpu_mesh.vertices.len * 4
+}
+
+fn vec4_madd(a fm.Vec4, b fm.Vec4, w f64) fm.Vec4 {
+    << fm.vec4(a.x + b.x * w, a.y + b.y * w, a.z + b.z * w, a.w + b.w * w)
+}
+
+fn nx3d_cpu_skin_mesh(
+    m &Nx3dMeshMeta,
+    bone_floats &[]f64,
+    bone_count int,
+    bone_base int
+) meshes.MeshData3D {
+    src := &m.cpu_mesh
+    $out := meshes.new_mesh_data_3d()
+    for vi in 0:src.vertices.len {
+        v := &src.vertices[vi]
+        base := vi * 4
+        $r0 := fm.vec4(0.0, 0.0, 0.0, 0.0)
+        $r1 := fm.vec4(0.0, 0.0, 0.0, 0.0)
+        $r2 := fm.vec4(0.0, 0.0, 0.0, 0.0)
+        $wsum := 0.0
+        for k in 0:4 {
+            w := m.weights4[base + k]
+            if w <= 0.0 { -> }
+            jid := bone_base + m.joints4[base + k]
+            if jid < 0 || jid >= bone_count {
+                r0 = vec4_madd(r0, fm.vec4(1.0, 0.0, 0.0, 0.0), w)
+                r1 = vec4_madd(r1, fm.vec4(0.0, 1.0, 0.0, 0.0), w)
+                r2 = vec4_madd(r2, fm.vec4(0.0, 0.0, 1.0, 0.0), w)
+            } else {
+                bo := jid * 12
+                r0 = vec4_madd(r0, fm.vec4(bone_floats[bo], bone_floats[bo + 1], bone_floats[bo + 2], bone_floats[bo + 3]), w)
+                r1 = vec4_madd(r1, fm.vec4(bone_floats[bo + 4], bone_floats[bo + 5], bone_floats[bo + 6], bone_floats[bo + 7]), w)
+                r2 = vec4_madd(r2, fm.vec4(bone_floats[bo + 8], bone_floats[bo + 9], bone_floats[bo + 10], bone_floats[bo + 11]), w)
+            }
+            wsum += w
+        }
+        $lp := v.position
+        $ln := v.normal
+        if wsum > 1e-6 {
+            inv_w := 1.0 / wsum
+            lp = fm.vec3(
+                (r0.xyz().dot(v.position) + r0.w) * inv_w,
+                (r1.xyz().dot(v.position) + r1.w) * inv_w,
+                (r2.xyz().dot(v.position) + r2.w) * inv_w
+            )
+            tn := fm.vec3(r0.xyz().dot(v.normal), r1.xyz().dot(v.normal), r2.xyz().dot(v.normal))
+            if tn.length_sq() < 1e-12 {
+                ln = fm.vec3(0.0, 1.0, 0.0)
+            } else {
+                ln = tn.normalized() >>>
+            }
+        }
+        out.vertex_lit(lp, v.color, ln) >>>
+    }
+    nt := src.indices.len / 3
+    for t in 0:nt {
+        b := t * 3
+        out.triangle(src.indices[b], src.indices[b + 1], src.indices[b + 2]) >>>
+    }
+    << out
+}
+
+fn (p $&Nx3dPlayer3D) prepare_skin_list(
+    device &ren.Device3D,
+    frame &webgl.DecodedFrame3D,
+    list &[]webgl.SceneInstance3D,
+    key_base int
+) int {
+    for i in 0:list.len {
+        inst := &list[i]
+        if !p.slot_by_id.has(inst.arch_id) { -> }
+        m_slot := p.slot_by_id[inst.arch_id]
+        m := &p.meta[m_slot]
+        if !nx3d_is_skinned_instance(m, inst, frame.bone_count) { -> }
+        skinned := nx3d_cpu_skin_mesh(m, &frame.bone_floats, frame.bone_count, (inst.extra_flags >> 1) & 0x1f) >>>
+        uploaded := device.upload(&skinned) >>>
+        s_slot := p.skin_meshes.len
+        p.skin_meshes.push(uploaded)
+        p.skin_map[key_base + i] = s_slot
+    }
+    << 0
+}
+
+// Must be called outside Device3D.begin/present: uploads inline meshes and any
+// CPU-skinned instance poses required for draw_decoded.
+pub fn (p $&Nx3dPlayer3D) prepare_frame(device &ren.Device3D, frame &webgl.DecodedFrame3D) int {
+    uploaded := p.sync_meshes(device, frame) >>>
+    uploaded_t := p.sync_textures(device, frame) >>>
+    p.clear_prepared_skins()
+    p.prepare_skin_list(device, frame, &frame.opaque, 0) >>>
+    p.prepare_skin_list(device, frame, &frame.trans, NX3D_TRANS_KEY_BASE) >>>
+    p.last_uploaded_meshes = uploaded
+    p.last_uploaded_textures = uploaded_t
+    << uploaded
+}
+
+fn (p &Nx3dPlayer3D) draw_instance_list(
+    device $&ren.Device3D,
+    frame &webgl.DecodedFrame3D,
+    list &[]webgl.SceneInstance3D,
+    vp_rev fm.Mat4,
+    env &light_data.Environment3D,
+    is_trans bool,
+    key_base int,
+    out_tris $&[]int,
+    out_skinned $&[]int
+) int {
+    $drawn := 0
+    for i in 0:list.len {
+        inst := &list[i]
+        if !p.slot_by_id.has(inst.arch_id) { -> }
+        slot := p.slot_by_id[inst.arch_id]
+        world := fm.from_trs(inst.pos, inst.rot, inst.scale) >>>
+        asset := s3w.nx3d_to_material_asset(inst.mat_kind, inst.color, inst.param, is_trans) >>>
+        $mat := material_asset_to_3d(&asset) >>>
+        if inst.mat_kind == webgl.MAT_SHADOW {
+            mat = mat.with_shaded(false)
+            mat = mat.with_alpha_blend(true) >>>
+        }
+        tex_slot := (inst.extra_flags >> 6) & 7
+        if tex_slot > 0 && p.tex_by_slot.has(tex_slot) && p.meta[slot].vfmt == webgl.NX3D_VFMT_POS_NRM_UV_COL {
+            t_idx := p.tex_by_slot[tex_slot]
+            if p.tex_meta[t_idx].alive {
+                mat = mat.with_base_texture(&p.gpu_textures[t_idx]) >>>
+            }
+        }
+        if nx3d_is_skinned_instance(&p.meta[slot], inst, frame.bone_count) {
+            key := key_base + i
+            if !p.skin_map.has(key) {
+                >> errors.new("nexus nx3d_player: skinned instance requires prepare_frame outside Device3D.begin")
+            }
+            s_slot := p.skin_map[key]
+            tris := device.draw_material(&p.skin_meshes[s_slot], world, vp_rev, &mat, env) >>>
+            out_tris[0] += tris
+            out_skinned[0] += 1
+        } else {
+            tris := device.draw_material(&p.gpu_meshes[slot], world, vp_rev, &mat, env) >>>
+            out_tris[0] += tris
+        }
+        drawn += 1
+    }
+    << drawn
+}
+
+// Draws an already-prepared NX3D v1 frame inside Device3D.begin/present (zero uploads).
+pub fn (p $&Nx3dPlayer3D) draw_decoded(device $&ren.Device3D, frame &webgl.DecodedFrame3D) Nx3dPlayStats {
+    if p.closed || !p.owner.matches(device) {
+        >> errors.new("nexus nx3d_player: player closed or belongs to another device")
+    }
+    device.validate_recording() >>>
+    vp_rev := webgl.gl_vp_to_reverse_z(frame.view_proj)
+    env := nx3d_build_environment(frame) >>>
+    $tris := [0]
+    $skinned := [0]
+    opq_n := p.draw_instance_list(device, frame, &frame.opaque, vp_rev, &env, false, 0, $&tris, $&skinned) >>>
+    trn_n := p.draw_instance_list(device, frame, &frame.trans, vp_rev, &env, true, NX3D_TRANS_KEY_BASE, $&tris, $&skinned) >>>
+    uploaded := p.last_uploaded_meshes
+    uploaded_t := p.last_uploaded_textures
+    p.last_uploaded_meshes = 0
+    p.last_uploaded_textures = 0
+    << Nx3dPlayStats{
+        opaque_instances: opq_n,
+        trans_instances: trn_n,
+        triangles: tris[0],
+        uploaded_meshes: uploaded,
+        uploaded_textures: uploaded_t,
+        skinned_instances: skinned[0]
+    }
+}
+
+// Draws an already-prepared packet inside Device3D.begin/present.
+pub fn (p $&Nx3dPlayer3D) draw_packet(device $&ren.Device3D, pkt &string) Nx3dPlayStats {
+    decoded := webgl.decode_scene3d_frame(pkt) >>>
+    << p.draw_decoded(device, &decoded) >>>
+}
+
+// Decodes, uploads meshes/skins outside a frame, begins the frame with its clear
+// color, and draws all instances. Caller finishes with read_pixels_rgba or present/finish_offscreen.
+pub fn (p $&Nx3dPlayer3D) render_packet(device $&ren.Device3D, pkt &string) Nx3dPlayStats {
+    decoded := webgl.decode_scene3d_frame(pkt) >>>
+    p.prepare_frame(device, &decoded) >>>
+    device.begin(nx3d_frame_clear_color(&decoded)) >>>
+    << p.draw_decoded(device, &decoded) >>>
+}

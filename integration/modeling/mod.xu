@@ -4,6 +4,7 @@ fm #"github.com/xulang-org/nexus/foundation/math"
 mod #"github.com/xulang-org/nexus/modeling"
 physics3d #"github.com/xulang-org/nexus/physics3d"
 ren #"github.com/xulang-org/nexus/rendering/three_d"
+ren_int #"github.com/xulang-org/nexus/integration/rendering/three_d"
 light_data #"github.com/xulang-org/nexus/resources/lighting"
 meshes #"github.com/xulang-org/nexus/resources/mesh"
 rm #"github.com/xulang-org/nexus/resources/modeling"
@@ -50,24 +51,7 @@ pub fn new_editable_session(mesh rm.EditableMesh) EditableModelSession {
 }
 
 pub fn material_asset_to_3d(asset &rm.MaterialAsset) ren.Material3D {
-    asset.validate() >>>
-    $mat := ren.material_3d(asset.base_color, asset.metallic, asset.roughness, asset.emission) >>>
-    mat = mat.with_double_sided(asset.double_sided)
-    mat = mat.with_alpha(asset.alpha) >>>
-    if asset.alpha_mode == rm.ALPHA_MASK {
-        mat = mat.with_alpha_cutoff(asset.alpha_cutoff) >>>
-    } else if asset.alpha_mode == rm.ALPHA_BLEND {
-        mat = mat.with_alpha_blend(true) >>>
-    }
-    if asset.clearcoat > 0.0 {
-        mat = mat.with_clearcoat(asset.clearcoat, asset.clearcoat_roughness) >>>
-    }
-    if asset.sheen_color.x > 0.0 || asset.sheen_color.y > 0.0 || asset.sheen_color.z > 0.0 {
-        mat = mat.with_sheen(asset.sheen_color, asset.sheen_roughness) >>>
-    }
-    mat = mat.with_ior(asset.ior) >>>
-    mat = mat.with_uv_flip(asset.flip_u, asset.flip_v) >>>
-    << mat
+    << ren_int.material_asset_to_3d(asset) >>>
 }
 
 fn (s $&EditableModelSession) push_undo_snapshot(prev rm.EditableMesh) {

@@ -26,6 +26,13 @@ pub fn new_mesh_data_3d() MeshData3D {
 }
 pub fn (mesh &MeshData3D) vertex_count() int { << mesh.vertices.len }
 pub fn (mesh &MeshData3D) triangle_count() int { << mesh.indices.len / 3 }
+pub fn (mesh &MeshData3D) has_complete_uvs() bool {
+    if mesh.vertices.len == 0 { << false }
+    for i in 0:mesh.vertices.len {
+        if !mesh.vertices[i].has_uv { << false }
+    }
+    << true
+}
 
 fn valid_mesh_pos_color(position fm.Vec3, color int) bool {
     << position.x >= -1000000000.0 && position.x <= 1000000000.0 &&

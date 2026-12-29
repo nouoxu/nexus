@@ -1,0 +1,170 @@
+@"github.com/xulang-org/nexus/integration/rendering/scene3d_webgl"
+
+fm #"github.com/xulang-org/nexus/foundation/math"
+webgl #"github.com/xulang-org/nexus/integration/rendering/webgl"
+rm #"github.com/xulang-org/nexus/resources/modeling"
+#math
+
+// Single-source bidirectional mapping between Nexus pure-CPU PBR MaterialAsset
+// and the compact NX3D v1 WebGL material tuple (mat_kind, RGBA8 sRGB color, param).
+
+pub struct Nx3dMaterialParams {
+    pub mat_kind int
+    pub color_rgba int
+    pub param f64
+    pub transparent bool
+}
+
+fn clamp_range(v f64, lo f64, hi f64) f64 {
+    if !fm.finite(v) { << lo }
+    if v < lo { << lo }
+    if v > hi { << hi }
+    << v
+}
+
+fn clamp01(v f64) f64 {
+    << clamp_range(v, 0.0, 1.0)
+}
+
+fn safe_pow(base f64, exp f64) f64 {
+    if base <= 0.0 { << 0.0 }
+    << math.pow_f64(base, exp)
+}
+
+fn linear_to_srgb_scalar(v f64) f64 {
+    c := clamp01(v)
+    if c <= 0.0031308 { << c * 12.92 }
+    << 1.055 * safe_pow(c, 1.0 / 2.4) - 0.055
+}
+
+fn srgb_to_linear_scalar(v f64) f64 {
+    c := clamp01(v)
+    if c <= 0.04045 { << c / 12.92 }
+    << safe_pow((c + 0.055) / 1.055, 2.4)
+}
+
+pub fn linear_rgb_to_srgb_rgba8(rgb fm.Vec3, alpha f64) int {
+    r := int(math.round(linear_to_srgb_scalar(rgb.x) * 255.0))
+    g := int(math.round(linear_to_srgb_scalar(rgb.y) * 255.0))
+    b := int(math.round(linear_to_srgb_scalar(rgb.z) * 255.0))
+    a := int(math.round(clamp01(alpha) * 255.0))
+    << (r << 24) | (g << 16) | (b << 8) | a
+}
+
+pub fn srgb_rgba8_to_linear_rgb(rgba int) fm.Vec3 {
+    sr := f64((rgba >> 24) & 255) / 255.0
+    sg := f64((rgba >> 16) & 255) / 255.0
+    sb := f64((rgba >> 8) & 255) / 255.0
+    << fm.vec3(srgb_to_linear_scalar(sr), srgb_to_linear_scalar(sg), srgb_to_linear_scalar(sb))
+}
+
+pub fn material_asset_to_nx3d(asset &rm.MaterialAsset) Nx3dMaterialParams {
+    asset.validate() >>>
+    em_peak := math.max(asset.emission.x, math.max(asset.emission.y, asset.emission.z))
+    if em_peak > 0.25 {
+        inv_peak := 1.0 / math.max(1.0, em_peak)
+        em_col := fm.vec3(
+            clamp01(asset.emission.x * inv_peak),
+            clamp01(asset.emission.y * inv_peak),
+            clamp01(asset.emission.z * inv_peak)
+        )
+        << Nx3dMaterialParams{
+            mat_kind: webgl.MAT_EMISSIVE,
+            color_rgba: linear_rgb_to_srgb_rgba8(em_col, 1.0),
+            param: math.max(0.0, em_peak * 0.5),
+            transparent: false
+        }
+    }
+    if asset.alpha_mode == rm.ALPHA_BLEND || asset.alpha < 0.99 {
+        << Nx3dMaterialParams{
+            mat_kind: webgl.MAT_GLASS,
+            color_rgba: linear_rgb_to_srgb_rgba8(asset.base_color, asset.alpha),
+            param: clamp01(1.0 - asset.roughness),
+            transparent: true
+        }
+    }
+    sheen_peak := math.max(asset.sheen_color.x, math.max(asset.sheen_color.y, asset.sheen_color.z))
+    if sheen_peak > 0.05 {
+        << Nx3dMaterialParams{
+            mat_kind: webgl.MAT_VELVET,
+            color_rgba: linear_rgb_to_srgb_rgba8(asset.base_color, 1.0),
+            param: clamp_range((asset.sheen_roughness - 0.42) / 0.12, -1.6, 3.5),
+            transparent: false
+        }
+    }
+    if asset.metallic >= 0.5 {
+        << Nx3dMaterialParams{
+            mat_kind: webgl.MAT_METAL,
+            color_rgba: linear_rgb_to_srgb_rgba8(asset.base_color, 1.0),
+            param: asset.roughness,
+            transparent: false
+        }
+    }
+    if asset.roughness < 0.35 || asset.clearcoat >= 0.25 {
+        << Nx3dMaterialParams{
+            mat_kind: webgl.MAT_PLASTIC,
+            color_rgba: linear_rgb_to_srgb_rgba8(asset.base_color, 1.0),
+            param: asset.roughness,
+            transparent: false
+        }
+    }
+    << Nx3dMaterialParams{
+        mat_kind: webgl.MAT_STANDARD,
+        color_rgba: linear_rgb_to_srgb_rgba8(asset.base_color, 1.0),
+        param: asset.roughness,
+        transparent: false
+    }
+}
+
+pub fn nx3d_to_material_asset(mat_kind int, color_rgba int, param f64, transparent bool) rm.MaterialAsset {
+    lin := srgb_rgba8_to_linear_rgb(color_rgba)
+    alpha := clamp01(f64(color_rgba & 255) / 255.0)
+    $asset := rm.default_material_asset("nx3d_mat")
+    asset.base_color = lin
+
+    if mat_kind == webgl.MAT_EMISSIVE {
+        gain := clamp_range(1.15 + math.max(0.0, param) * 0.6, 0.0, 16.0)
+        asset.emission = fm.vec3(
+            clamp_range(lin.x * gain, 0.0, 16.0),
+            clamp_range(lin.y * gain, 0.0, 16.0),
+            clamp_range(lin.z * gain, 0.0, 16.0)
+        )
+        asset.metallic = 0.0
+        asset.roughness = 0.85
+    } else if mat_kind == webgl.MAT_METAL {
+        asset.metallic = 0.9
+        asset.roughness = 0.24
+    } else if mat_kind == webgl.MAT_PLASTIC {
+        asset.metallic = 0.0
+        asset.roughness = 0.30
+    } else if mat_kind == webgl.MAT_GLASS {
+        asset.metallic = 0.0
+        asset.roughness = 0.12
+        asset.alpha = clamp_range(alpha, 0.08, 0.95)
+        asset.alpha_mode = rm.ALPHA_BLEND
+        asset.ior = 1.5
+    } else if mat_kind == webgl.MAT_VELVET {
+        asset.metallic = 0.0
+        asset.roughness = 0.72
+        asset.sheen_color = fm.vec3(
+            lin.x + (1.0 - lin.x) * 0.45,
+            lin.y + (1.0 - lin.y) * 0.45,
+            lin.z + (1.0 - lin.z) * 0.45
+        )
+        asset.sheen_roughness = clamp_range(0.42 + param * 0.12, 0.22, 0.85)
+    } else if mat_kind == webgl.MAT_SHADOW {
+        asset.metallic = 0.0
+        asset.roughness = 1.0
+        asset.alpha = alpha
+        asset.alpha_mode = rm.ALPHA_BLEND
+    } else {
+        asset.metallic = 0.0
+        asset.roughness = 0.62
+        if transparent || alpha < 0.99 {
+            asset.alpha = alpha
+            asset.alpha_mode = rm.ALPHA_BLEND
+        }
+    }
+    asset.validate() >>>
+    << asset
+}

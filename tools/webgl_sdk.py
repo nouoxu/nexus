@@ -110,10 +110,13 @@ RUNTIME_MODULES: dict[str, RuntimeModuleSpec] = {
             "NX3D_BASE_HEADER_BYTES",
             "NX3D_INSTANCE_BYTES",
             "NX3D_MAX_CUSTOM_FLOATS",
+            "NX3D_FLAG_KEY_LIGHT",
+            "NX3D_FLAG_TEXTURES",
             "parseNx3dFrame",
             "parseNxh1Pack",
             "evaluateDefaultMaterialSample",
             "NexusRenderer3D",
+            "mountWebGL3DApp",
         ),
     ),
     "audio": RuntimeModuleSpec(
