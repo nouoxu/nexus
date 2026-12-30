@@ -1,5 +1,11 @@
 # Nexus Engine Releases
 
+## v0.3.0
+
+- Added verified self-update across `nexus` CLI, MCP server, and project editor (`8e30c98`).
+- Migrated repository references and workspace tooling to `nouoxu/nexus` and `ripetap/xu`.
+- Aligned all manifests, version identity constants, project templates, and documentation with **Xu SDK `0.21.4`**.
+
 ## v0.2.6
 
 - Aligned all 54 `xu.xun` manifests, project templates, tests, and documentation to **Xu SDK `0.21.3`**.
