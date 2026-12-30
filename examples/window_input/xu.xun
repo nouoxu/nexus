@@ -1,5 +1,5 @@
 module: example/window_input
 version: !ver 0.1.0
-xu: !ver 0.21.4
+xu: !ver 0.21.7
 require:
   "github.com/nouoxu/nexus": file:../..
