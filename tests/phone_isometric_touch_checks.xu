@@ -1,9 +1,9 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-actions #"github.com/xu-language/nexus/input"
-phone_controls #"github.com/xu-language/nexus/integration/phone_controls"
-vp #"github.com/xu-language/nexus/integration/viewport"
+fm #"github.com/nouoxu/nexus/foundation/math"
+actions #"github.com/nouoxu/nexus/input"
+phone_controls #"github.com/nouoxu/nexus/integration/phone_controls"
+vp #"github.com/nouoxu/nexus/integration/viewport"
 ev #window/events
 #math
 

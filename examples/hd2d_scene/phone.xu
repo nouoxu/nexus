@@ -2,13 +2,13 @@
 
 #gpu
 events #window/events
-fm #"github.com/xu-language/nexus/foundation/math"
-controls #"github.com/xu-language/nexus/input"
-input_bridge #"github.com/xu-language/nexus/integration/input"
-phone_controls #"github.com/xu-language/nexus/integration/phone_controls"
-canvas #"github.com/xu-language/nexus/resources/canvas"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-ren2 #"github.com/xu-language/nexus/rendering/two_d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+controls #"github.com/nouoxu/nexus/input"
+input_bridge #"github.com/nouoxu/nexus/integration/input"
+phone_controls #"github.com/nouoxu/nexus/integration/phone_controls"
+canvas #"github.com/nouoxu/nexus/resources/canvas"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+ren2 #"github.com/nouoxu/nexus/rendering/two_d"
 
 const PHONE_RENDER_PIXELS = 921600
 const PHONE_SHADOW_RESOLUTION = 256

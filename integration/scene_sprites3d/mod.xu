@@ -1,13 +1,13 @@
-@"github.com/xu-language/nexus/integration/scene_sprites3d"
+@"github.com/nouoxu/nexus/integration/scene_sprites3d"
 
-images #"github.com/xu-language/nexus/assets/image"
-image_render #"github.com/xu-language/nexus/integration/image_render/three_d"
-node_files #"github.com/xu-language/nexus/integration/scene"
-scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-resource #"github.com/xu-language/nexus/resources/scene"
-nexus #"github.com/xu-language/nexus/scene"
+images #"github.com/nouoxu/nexus/assets/image"
+image_render #"github.com/nouoxu/nexus/integration/image_render/three_d"
+node_files #"github.com/nouoxu/nexus/integration/scene"
+scene_render #"github.com/nouoxu/nexus/integration/rendering/three_d"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+resource #"github.com/nouoxu/nexus/resources/scene"
+nexus #"github.com/nouoxu/nexus/scene"
 #crypto/sha256
 #errors
 #path/filepath

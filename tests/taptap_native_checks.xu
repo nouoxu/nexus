@@ -1,8 +1,8 @@
 @main
 
-plat #"github.com/xu-language/nexus/platform/taptap"
-rt #"github.com/xu-language/nexus/resources/taptap"
-tt #"github.com/xu-language/nexus/taptap"
+plat #"github.com/nouoxu/nexus/platform/taptap"
+rt #"github.com/nouoxu/nexus/resources/taptap"
+tt #"github.com/nouoxu/nexus/taptap"
 #os
 #strings
 

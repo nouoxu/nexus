@@ -1,6 +1,6 @@
 @main
-loader #"github.com/xu-language/nexus/integration/scene_script"
-nexus #"github.com/xu-language/nexus/scene"
+loader #"github.com/nouoxu/nexus/integration/scene_script"
+nexus #"github.com/nouoxu/nexus/scene"
 #os
 
 fn run() int {

@@ -1,13 +1,13 @@
 @main
 
-controls #"github.com/xu-language/nexus/input"
-diag #"github.com/xu-language/nexus/foundation/diagnostics"
-files #"github.com/xu-language/nexus/integration/scene"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
-resource #"github.com/xu-language/nexus/resources/scene"
-scene #"github.com/xu-language/nexus/scene"
-timing #"github.com/xu-language/nexus/timing"
-xacp #"github.com/xu-language/nexus/xacp"
+controls #"github.com/nouoxu/nexus/input"
+diag #"github.com/nouoxu/nexus/foundation/diagnostics"
+files #"github.com/nouoxu/nexus/integration/scene"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
+resource #"github.com/nouoxu/nexus/resources/scene"
+scene #"github.com/nouoxu/nexus/scene"
+timing #"github.com/nouoxu/nexus/timing"
+xacp #"github.com/nouoxu/nexus/xacp"
 #image/png
 #math
 #os

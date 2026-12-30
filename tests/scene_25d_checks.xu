@@ -1,11 +1,11 @@
 @main
 
-codec #"github.com/xu-language/nexus/formats/scene"
-fm #"github.com/xu-language/nexus/foundation/math"
-physics #"github.com/xu-language/nexus/physics2d"
-scene2d #"github.com/xu-language/nexus/integration/rendering/two_d"
-tiles #"github.com/xu-language/nexus/resources/tilemap"
-nexus #"github.com/xu-language/nexus/scene"
+codec #"github.com/nouoxu/nexus/formats/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+physics #"github.com/nouoxu/nexus/physics2d"
+scene2d #"github.com/nouoxu/nexus/integration/rendering/two_d"
+tiles #"github.com/nouoxu/nexus/resources/tilemap"
+nexus #"github.com/nouoxu/nexus/scene"
 #math
 #os
 #strings

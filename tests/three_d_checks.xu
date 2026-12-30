@@ -1,9 +1,9 @@
 @main
 
-meshes #"github.com/xu-language/nexus/resources/mesh"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-nexus #"github.com/xu-language/nexus/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+nexus #"github.com/nouoxu/nexus/scene"
 #math
 
 fn close(a f64, b f64) bool { << math.abs(a - b) < 0.000001 }

@@ -1,9 +1,9 @@
-@"github.com/xu-language/nexus/assets/mesh"
+@"github.com/nouoxu/nexus/assets/mesh"
 
-mesh #"github.com/xu-language/nexus/resources/mesh"
-obj #"github.com/xu-language/nexus/formats/obj"
-stl #"github.com/xu-language/nexus/formats/stl"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+mesh #"github.com/nouoxu/nexus/resources/mesh"
+obj #"github.com/nouoxu/nexus/formats/obj"
+stl #"github.com/nouoxu/nexus/formats/stl"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #path/filepath
 #strings
 #errors

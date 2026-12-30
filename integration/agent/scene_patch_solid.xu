@@ -1,10 +1,10 @@
-@"github.com/xu-language/nexus/integration/agent"
+@"github.com/nouoxu/nexus/integration/agent"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-mdl #"github.com/xu-language/nexus/modeling"
-resource #"github.com/xu-language/nexus/resources/scene"
-rm #"github.com/xu-language/nexus/resources/modeling"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+fm #"github.com/nouoxu/nexus/foundation/math"
+mdl #"github.com/nouoxu/nexus/modeling"
+resource #"github.com/nouoxu/nexus/resources/scene"
+rm #"github.com/nouoxu/nexus/resources/modeling"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #encoding/json
 #errors
 #math

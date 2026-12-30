@@ -1,10 +1,10 @@
-@"github.com/xu-language/nexus/rendering/three_d"
+@"github.com/nouoxu/nexus/rendering/three_d"
 
 #gpu
 #errors
 #math
-fm #"github.com/xu-language/nexus/foundation/math"
-light_data #"github.com/xu-language/nexus/resources/lighting"
+fm #"github.com/nouoxu/nexus/foundation/math"
+light_data #"github.com/nouoxu/nexus/resources/lighting"
 
 pub const MAX_IRRADIANCE_PROBES = 4096
 

@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/rendering/three_d"
+@"github.com/nouoxu/nexus/rendering/three_d"
 
-light_data #"github.com/xu-language/nexus/resources/lighting"
+light_data #"github.com/nouoxu/nexus/resources/lighting"
 #errors
 
 fn lighting_uniform_size() int { << 32+64*light_data.MAX_LIGHTS }

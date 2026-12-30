@@ -484,7 +484,7 @@
 
   <!-- Bottom Bar -->
   <line x1="88" y1="530" x2="1192" y2="530" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1" />
-  <text x="90" y="570" font-family="'Menlo', 'JetBrains Mono', monospace" font-weight="500" font-size="14" fill="#94A3B8" letter-spacing="1.5">github.com/xu-language/nexus</text>
+  <text x="90" y="570" font-family="'Menlo', 'JetBrains Mono', monospace" font-weight="500" font-size="14" fill="#94A3B8" letter-spacing="1.5">github.com/nouoxu/nexus</text>
 
   <g transform="translate(1038, 544)">
     <rect x="0" y="0" width="154" height="40" rx="20" fill="#12101B" stroke="#FFFFFF" stroke-opacity="0.10" />

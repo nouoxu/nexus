@@ -1,6 +1,6 @@
 @main
 
-rm #"github.com/xu-language/nexus/resources/modeling"
+rm #"github.com/nouoxu/nexus/resources/modeling"
 #strings
 
 pub const RECIPE_INDEX_URI = "nexus://recipes/index"

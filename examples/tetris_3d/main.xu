@@ -11,22 +11,22 @@ widgets #ui/widgets
 #window
 wev #window/events
 
-fm #"github.com/xu-language/nexus/foundation/math"
-audio #"github.com/xu-language/nexus/audio"
-mixer #"github.com/xu-language/nexus/audio/mixer"
-pcm #"github.com/xu-language/nexus/resources/audio"
-meshes #"github.com/xu-language/nexus/resources/mesh"
-shadows #"github.com/xu-language/nexus/resources/shadow"
-nexus #"github.com/xu-language/nexus/scene"
-inp #"github.com/xu-language/nexus/input"
-input_bridge #"github.com/xu-language/nexus/integration/input"
-timing #"github.com/xu-language/nexus/timing"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-ren2 #"github.com/xu-language/nexus/rendering/two_d"
-scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
-shd #"github.com/xu-language/nexus/assets/shaders/three_d"
-shd2 #"github.com/xu-language/nexus/assets/shaders/two_d"
-ui_bridge #"github.com/xu-language/nexus/integration/ui"
+fm #"github.com/nouoxu/nexus/foundation/math"
+audio #"github.com/nouoxu/nexus/audio"
+mixer #"github.com/nouoxu/nexus/audio/mixer"
+pcm #"github.com/nouoxu/nexus/resources/audio"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+shadows #"github.com/nouoxu/nexus/resources/shadow"
+nexus #"github.com/nouoxu/nexus/scene"
+inp #"github.com/nouoxu/nexus/input"
+input_bridge #"github.com/nouoxu/nexus/integration/input"
+timing #"github.com/nouoxu/nexus/timing"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+ren2 #"github.com/nouoxu/nexus/rendering/two_d"
+scene_render #"github.com/nouoxu/nexus/integration/rendering/three_d"
+shd #"github.com/nouoxu/nexus/assets/shaders/three_d"
+shd2 #"github.com/nouoxu/nexus/assets/shaders/two_d"
+ui_bridge #"github.com/nouoxu/nexus/integration/ui"
 
 const DEFAULT_WIN_W = 1120
 const DEFAULT_WIN_H = 720

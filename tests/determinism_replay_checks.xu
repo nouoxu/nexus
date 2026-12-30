@@ -1,8 +1,8 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-inp #"github.com/xu-language/nexus/input"
-world #"github.com/xu-language/nexus/integration/world"
+fm #"github.com/nouoxu/nexus/foundation/math"
+inp #"github.com/nouoxu/nexus/input"
+world #"github.com/nouoxu/nexus/integration/world"
 #errors
 #strings
 

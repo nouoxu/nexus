@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/formats/wav"
+@"github.com/nouoxu/nexus/formats/wav"
 
-pcm #"github.com/xu-language/nexus/resources/audio"
+pcm #"github.com/nouoxu/nexus/resources/audio"
 #errors
 #math
 

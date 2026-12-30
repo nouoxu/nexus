@@ -4,10 +4,10 @@
 #os
 #strings
 #time
-fm #"github.com/xu-language/nexus/foundation/math"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-stream #"github.com/xu-language/nexus/integration/streaming"
-shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+stream #"github.com/nouoxu/nexus/integration/streaming"
+shaders #"github.com/nouoxu/nexus/assets/shaders/three_d"
 
 fn build_large_obj(grid_n int) string {
     $sb := strings.new_byte_builder(8192)

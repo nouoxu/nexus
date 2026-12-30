@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/integration/assets"
+@"github.com/nouoxu/nexus/integration/assets"
 
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
-rp #"github.com/xu-language/nexus/resources/project"
-bundle #"github.com/xu-language/nexus/integration/bundle"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
+rp #"github.com/nouoxu/nexus/resources/project"
+bundle #"github.com/nouoxu/nexus/integration/bundle"
 #crypto/sha256
 #errors
 #os

@@ -1,8 +1,8 @@
 @main
 
-audio #"github.com/xu-language/nexus/audio"
-mix #"github.com/xu-language/nexus/audio/mixer"
-assets #"github.com/xu-language/nexus/assets/audio"
+audio #"github.com/nouoxu/nexus/audio"
+mix #"github.com/nouoxu/nexus/audio/mixer"
+assets #"github.com/nouoxu/nexus/assets/audio"
 #os
 #strconv
 #errors

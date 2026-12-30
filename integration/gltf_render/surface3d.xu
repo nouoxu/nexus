@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/integration/gltf_render"
+@"github.com/nouoxu/nexus/integration/gltf_render"
 
-scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
-nexus #"github.com/xu-language/nexus/scene"
-ren #"github.com/xu-language/nexus/rendering/three_d"
+scene_render #"github.com/nouoxu/nexus/integration/rendering/three_d"
+nexus #"github.com/nouoxu/nexus/scene"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
 #errors
 
 pub fn (model &GlbModel3D) primitive_count() int { << model.meshes.len }

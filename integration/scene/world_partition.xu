@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/integration/scene"
+@"github.com/nouoxu/nexus/integration/scene"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-persist #"github.com/xu-language/nexus/resources/persistence"
-nexus #"github.com/xu-language/nexus/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+persist #"github.com/nouoxu/nexus/resources/persistence"
+nexus #"github.com/nouoxu/nexus/scene"
 #errors
 #strings
 

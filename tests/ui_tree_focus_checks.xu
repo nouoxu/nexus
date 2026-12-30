@@ -1,6 +1,6 @@
 @main
 
-ui_bridge #"github.com/xu-language/nexus/integration/ui"
+ui_bridge #"github.com/nouoxu/nexus/integration/ui"
 #errors
 #math
 #ui/draw

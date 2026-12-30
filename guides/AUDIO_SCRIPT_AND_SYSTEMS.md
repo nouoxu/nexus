@@ -9,8 +9,8 @@ Author-defined initial audio settings are restored: on reopen, autoplaying emitt
 Audio, surfaces, and scripts share the same scene format; the encoder always writes all top-level arrays.
 
 ```xu
-worlds #"github.com/xu-language/nexus/integration/scene_audio"
-audio #"github.com/xu-language/nexus/audio"
+worlds #"github.com/nouoxu/nexus/integration/scene_audio"
+audio #"github.com/nouoxu/nexus/audio"
 
 $world := worlds.load("audio.xuscene", 48000) >>>
 $output := audio.open_output(world.sample_rate()) >>>
@@ -74,7 +74,7 @@ Nodes, surfaces, audio, and scripts can all be restored from the same scene docu
 Scripts continue to use the `xu-scalar-v1` subset: `physics_process` and scalar signal handlers with finite `f64` state; full object bindings, coroutines, and general function calls are not yet included.
 
 ```xu
-scripting #"github.com/xu-language/nexus/integration/scene_script"
+scripting #"github.com/nouoxu/nexus/integration/scene_script"
 
 $scripts := scripting.load("scripts.xuscene") >>>
 parent := tree.root()
@@ -139,9 +139,9 @@ loops for 5 seconds, and pans between left and right channels; pass `--file path
 To build audio only, run `make native-audio`, which requires no GPU archive, shader compiler, or window resources.
 
 ```xu
-audio #"github.com/xu-language/nexus/audio"
-mix #"github.com/xu-language/nexus/audio/mixer"
-assets #"github.com/xu-language/nexus/assets/audio"
+audio #"github.com/nouoxu/nexus/audio"
+mix #"github.com/nouoxu/nexus/audio/mixer"
+assets #"github.com/nouoxu/nexus/assets/audio"
 
 clip := assets.load_wav("examples/audio/assets/chime.wav") >>>
 $mixer := mix.new_mixer(48000, 32) >>>
@@ -201,7 +201,7 @@ make audio-smoke      # Runs static/streaming demos on default device; fails exp
 default duration is 5 seconds, customizable with `--seconds 10 --file path/to/music.wav`. The example refills source data on the calling thread and does not use a background decode worker.
 
 ```xu
-music #"github.com/xu-language/nexus/integration/audio_stream"
+music #"github.com/nouoxu/nexus/integration/audio_stream"
 
 $track := music.open($&mixer, "music.wav", 8192, true) >>>
 track.refill($&mixer, 4096) >>>
@@ -399,7 +399,7 @@ the engine retains `script/abi` (host call ABI constants), `script/host` (scene 
 
 ## Basic 3D Physics
 
-`github.com/xu-language/nexus/physics3d` uses +Y up and reuses `foundation/math.Aabb3` and vectors. Callers compute motion on fixed timesteps and write collision results back to characters or nodes. Queries execute on CPU with colliders passed by the caller.
+`github.com/nouoxu/nexus/physics3d` uses +Y up and reuses `foundation/math.Aabb3` and vectors. Callers compute motion on fixed timesteps and write collision results back to characters or nodes. Queries execute on CPU with colliders passed by the caller.
 
 | API | Behavior |
 | --- | --- |
@@ -455,7 +455,7 @@ Move with Arrow keys, Space to jump, R to restart, Esc to exit. The demo loads s
 
 ## XACP (Agent Automation Control)
 
-Nexus natively includes full support for the **Xu Agent Control Protocol (XACP)** at `github.com/xu-language/nexus/xacp`. External AI agents, automated test suites, or debuggers can connect to a running game over standard XACP/1 TCP framing for high-precision non-intrusive inspection and closed-loop control of scene state.
+Nexus natively includes full support for the **Xu Agent Control Protocol (XACP)** at `github.com/nouoxu/nexus/xacp`. External AI agents, automated test suites, or debuggers can connect to a running game over standard XACP/1 TCP framing for high-precision non-intrusive inspection and closed-loop control of scene state.
 
 ### Core Supported Operations
 
@@ -490,7 +490,7 @@ xu xacp call --token dev-secret --save-png /tmp/frame.png 20000 ui.screenshot 'w
 
 Integrating in a custom game:
 ```xu
-xacp #"github.com/xu-language/nexus/xacp"
+xacp #"github.com/nouoxu/nexus/xacp"
 
 // 1. Initialize controller (e.g., listening on 19876)
 $ctrl := xacp.attach_tcp(19876)

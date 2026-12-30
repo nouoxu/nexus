@@ -1,8 +1,8 @@
 @main
 
-mix #"github.com/xu-language/nexus/audio/mixer"
-pcm #"github.com/xu-language/nexus/resources/audio"
-fm #"github.com/xu-language/nexus/foundation/math"
+mix #"github.com/nouoxu/nexus/audio/mixer"
+pcm #"github.com/nouoxu/nexus/resources/audio"
+fm #"github.com/nouoxu/nexus/foundation/math"
 #math
 
 fn make_sine_clip(rate int, frames int, freq_hz f64, amp f64) pcm.Clip {

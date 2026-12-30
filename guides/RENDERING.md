@@ -125,14 +125,14 @@ Scene canvas/sprites live in `integration/rendering/two_d`, which records CPU da
 PNGs decode into `resources/image` data first and are uploaded explicitly; window and GPU services never read asset files directly.
 
 ```xu
-ren #"github.com/xu-language/nexus/rendering/two_d"
-canvas #"github.com/xu-language/nexus/resources/canvas"
-shaders #"github.com/xu-language/nexus/assets/shaders/two_d"
-images #"github.com/xu-language/nexus/assets/image"
-image_render #"github.com/xu-language/nexus/integration/image_render/two_d"
+ren #"github.com/nouoxu/nexus/rendering/two_d"
+canvas #"github.com/nouoxu/nexus/resources/canvas"
+shaders #"github.com/nouoxu/nexus/assets/shaders/two_d"
+images #"github.com/nouoxu/nexus/assets/image"
+image_render #"github.com/nouoxu/nexus/integration/image_render/two_d"
 #gpu
-colors #"github.com/xu-language/nexus/foundation/color"
-fm #"github.com/xu-language/nexus/foundation/math"
+colors #"github.com/nouoxu/nexus/foundation/color"
+fm #"github.com/nouoxu/nexus/foundation/math"
 
 image := images.load_png("examples/arena/assets/player.png") >>>
 program := shaders.load_canvas("build/canvas-shaders") >>>
@@ -183,13 +183,13 @@ Closing a renderer frees its device, all child resources, and its window while o
 ## 3D Drawing Interface
 
 ```xu
-shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
-meshes #"github.com/xu-language/nexus/resources/mesh"
-fm #"github.com/xu-language/nexus/foundation/math"
-colors #"github.com/xu-language/nexus/foundation/color"
+shaders #"github.com/nouoxu/nexus/assets/shaders/three_d"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+fm #"github.com/nouoxu/nexus/foundation/math"
+colors #"github.com/nouoxu/nexus/foundation/color"
 #gpu
-ren #"github.com/xu-language/nexus/rendering/three_d"
-nexus #"github.com/xu-language/nexus/scene"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+nexus #"github.com/nouoxu/nexus/scene"
 
 program := shaders.load_mesh("build/mesh-shaders") >>>
 $device := ren.open_3d("My 3D Game", 960, 640, gpu.AUTO, &program) >>>
@@ -236,10 +236,10 @@ Common nodes manage only identity, hierarchy, visibility, and lifetime, while 2D
 Given an existing `device` and `mesh`, key scene-layer calls look like this (see [`examples/three_d/main.xu`](../examples/three_d/main.xu) for the complete loop):
 
 ```xu
-fm #"github.com/xu-language/nexus/foundation/math"
-colors #"github.com/xu-language/nexus/foundation/color"
-scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
-nexus #"github.com/xu-language/nexus/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+colors #"github.com/nouoxu/nexus/foundation/color"
+scene_render #"github.com/nouoxu/nexus/integration/rendering/three_d"
+nexus #"github.com/nouoxu/nexus/scene"
 
 $tree := nexus.new_scene_tree_3d("World", 64) >>>
 root := tree.root()
@@ -299,9 +299,9 @@ The GLB geometry uploader `upload` preserves `NORMAL` / `TEXCOORD_0`, leaving pr
 the material entry `upload_model` requires every primitive to have `NORMAL`, and normal maps additionally require explicit tangents.
 
 ```xu
-light_data #"github.com/xu-language/nexus/resources/lighting"
-fm #"github.com/xu-language/nexus/foundation/math"
-ren #"github.com/xu-language/nexus/rendering/three_d"
+light_data #"github.com/nouoxu/nexus/resources/lighting"
+fm #"github.com/nouoxu/nexus/foundation/math"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
 
 material := ren.material_3d(fm.vec3(0.5, 0.15, 0.05), 0.0, 0.4, fm.vec3(0.0, 0.0, 0.0)) >>>
 source := light_data.directional(fm.vec3(0.5, 1.0, 1.0), fm.vec3(4.0, 4.0, 4.0)) >>>
@@ -343,8 +343,8 @@ Left to right, they compare sRGB nearest-neighbor, sRGB linear filtering, and li
 Arrow keys orbit the camera, Space pauses rotation, and Esc exits. The rightmost sphere highlights explicit colorspace selection—ordinary color PNGs should use sRGB.
 
 ```xu
-images #"github.com/xu-language/nexus/assets/image"
-image_render #"github.com/xu-language/nexus/integration/image_render/three_d"
+images #"github.com/nouoxu/nexus/assets/image"
+image_render #"github.com/nouoxu/nexus/integration/image_render/three_d"
 
 image := images.load_png("base-color.png") >>>
 // Arguments: srgb, linear_filter, repeat; here sRGB + linear + repeat.
@@ -505,14 +505,14 @@ All three vertices of a triangle must share the same tangent `W` (mixed handedne
 Existing `vertex` / `vertex_lit` / `vertex_lit_uv` remain available; having UVs does not imply tangents are present.
 `sphere_mesh_3d` generates analytic tangents consistent with sphere UVs, including seam and pole duplicates.
 
-CPU mesh construction imports from `meshes #"github.com/xu-language/nexus/resources/mesh"`, providing `MeshData3D`,
+CPU mesh construction imports from `meshes #"github.com/nouoxu/nexus/resources/mesh"`, providing `MeshData3D`,
 `Vertex3D`, `new_mesh_data_3d`, and `sphere_mesh_3d`. The rendering package owns only uploaded `Mesh3D` device resources.
 Vertices and indices are publicly editable; `validate()` checks counts/indices, finite positions, unit normals/tangents, UVs/colors, and handedness, and uploads re-validate.
 
 Procedural meshes can call `mesh.generate_tangents() >>>` explicitly without hand-authoring tangents:
 
 ```xu
-meshes #"github.com/xu-language/nexus/resources/mesh"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
 
 $source := meshes.new_mesh_data_3d()
 // Populate position / normal / UV via vertex_lit_uv(...), then append triangle(...).
@@ -576,7 +576,7 @@ Vulkan/D3D12 sources and bindings are synced and await platform builds and real-
 GLB continues using `assets/gltf` hierarchy/material APIs rather than flattening into a single mesh and losing semantics.
 
 ```xu
-mesh_files #"github.com/xu-language/nexus/assets/mesh"
+mesh_files #"github.com/nouoxu/nexus/assets/mesh"
 
 data := mesh_files.load("assets/model.obj") >>>
 mesh := device.upload(&data) >>>
@@ -619,8 +619,8 @@ Parsing reuses stdlib `encoding/json`, `encoding/binary`, `os`, and `crypto/sha2
 IEEE bit conversions reuse stdlib `math.float32_from_bits`, while GLB/WAV validate finiteness and domain bounds; script literals reuse `math.float64_from_bits`, preserving VM scalar constraints. Legacy `internal/float32` and `internal/float64` were removed, while quaternion math stays in the engine math layer.
 
 ```xu
-assets #"github.com/xu-language/nexus/assets/gltf"
-glb #"github.com/xu-language/nexus/integration/gltf_render"
+assets #"github.com/nouoxu/nexus/assets/gltf"
+glb #"github.com/nouoxu/nexus/integration/gltf_render"
 
 asset := assets.load_glb_geometry("model.glb") >>>
 root := tree.root()
@@ -797,8 +797,8 @@ Test fixtures and pixel comparisons use local Pillow, while product builds do no
 `resources/lighting` defines pure-CPU `Light3D` and `Environment3D`, with materials, scenes, and GPU holding no mutual ownership; `rendering/three_d.draw_material` / `Scene3D.draw_lit` accept `&Environment3D`.
 
 ```xu
-lights #"github.com/xu-language/nexus/resources/lighting"
-light_scene #"github.com/xu-language/nexus/integration/lighting"
+lights #"github.com/nouoxu/nexus/resources/lighting"
+light_scene #"github.com/nouoxu/nexus/integration/lighting"
 
 $world := light_scene.new_scene_lights_3d()
 source := lights.point(fm.vec3(0.0, 0.0, 0.0), fm.vec3(12.0, 2.0, 1.0), 8.0) >>>
@@ -957,8 +957,8 @@ Files store spot cone cosines to avoid repeated `acos`/`cos` round-trips; `spot(
 Each file allows up to 256 lights including hidden nodes; runtime environments allow up to 256 visible candidates and up to 16 lights per mesh after culling. File saving ignores hidden status, while exceeding runtime candidate or per-mesh limits raises an explicit error.
 
 ```xu
-light_files #"github.com/xu-language/nexus/integration/scene_lighting"
-files #"github.com/xu-language/nexus/integration/scene"
+light_files #"github.com/nouoxu/nexus/integration/scene_lighting"
+files #"github.com/nouoxu/nexus/integration/scene"
 
 // Explicitly captures nodes and current local lights without inferring other service attachments.
 document := light_files.capture_nodes(&world, &tree, light_root) >>>
@@ -1043,7 +1043,7 @@ This path performs per-mesh conservative frustum checks without hierarchical BVH
 Initial selection chooses based on nominal thresholds (selecting the coarser level on exact equality). Subsequently, moving away selects a coarser level only past `threshold * (1 + h)`, and approaching selects a finer level only strictly below `threshold * (1 - h)`. A single camera move can jump multiple levels; hysteresis suppresses boundary popping without geometry blending or cross-fades.
 
 ```xu
-lod_data #"github.com/xu-language/nexus/resources/lod"
+lod_data #"github.com/nouoxu/nexus/resources/lod"
 
 policy := lod_data.distance_lod([12.0, 22.0], 0.1) >>>
 scene.attach_lods(&tree, node, [high.reference(), medium.reference(), low.reference()], &policy) >>>

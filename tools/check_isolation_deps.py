@@ -9,7 +9,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-IMPORT_RE = re.compile(r'^\s*(?:\w+\s+)?#"github\.com/xu-language/nexus/([^"\n]+)"', re.MULTILINE)
+IMPORT_RE = re.compile(r'^\s*(?:\w+\s+)?#"github\.com/nouoxu/nexus/([^"\n]+)"', re.MULTILINE)
 
 
 def collect_string_literals(py_text: str) -> set[str]:

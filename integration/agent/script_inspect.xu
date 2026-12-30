@@ -1,9 +1,9 @@
-@"github.com/xu-language/nexus/integration/agent"
+@"github.com/nouoxu/nexus/integration/agent"
 
 bc #script/bytecode
-shost #"github.com/xu-language/nexus/script/host"
-nexus #"github.com/xu-language/nexus/scene"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+shost #"github.com/nouoxu/nexus/script/host"
+nexus #"github.com/nouoxu/nexus/scene"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #encoding/json
 #errors
 #strconv

@@ -1,7 +1,7 @@
-@"github.com/xu-language/nexus/resources/scene"
+@"github.com/nouoxu/nexus/resources/scene"
 
-light_data #"github.com/xu-language/nexus/resources/lighting"
-shadows #"github.com/xu-language/nexus/resources/shadow"
+light_data #"github.com/nouoxu/nexus/resources/lighting"
+shadows #"github.com/nouoxu/nexus/resources/shadow"
 #errors
 
 // Authoring budget is independent of the renderer's 16 simultaneously visible

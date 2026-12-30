@@ -21,8 +21,8 @@
 | 8 | `tilemaps_2d[].solid_tiles` 保存每层的碰撞瓦片编号。该层没有碰撞瓦片时填 `[]` |
 
 ```xu
-files #"github.com/xu-language/nexus/integration/scene"
-camera_data #"github.com/xu-language/nexus/resources/camera"
+files #"github.com/nouoxu/nexus/integration/scene"
+camera_data #"github.com/nouoxu/nexus/resources/camera"
 
 lens := camera_data.perspective(0.94, 0.2, 96.0) >>>
 tree.set_camera_3d(camera_node, lens) >>>
@@ -74,7 +74,7 @@ GLB 来源和表面附件见下节；静态 GLB 项目级 UID 索引和增量重
 版本 6 起，`surfaces` 可通过 `lod` 声明各个较粗级别的 GLB 图元和切换阈值。`resources` 在各版本采用相同的字段和校验。
 
 ```xu
-loader #"github.com/xu-language/nexus/integration/scene_render"
+loader #"github.com/nouoxu/nexus/integration/scene_render"
 
 $models := loader.load(&device, "world.xuscene") >>>
 parent := tree.root()
@@ -142,7 +142,7 @@ GLB 表面、音频、脚本和 2D/3D 相机可保存到场景文件，实例覆
 
 ```text
 <my_game>/
-├── xu.xun                  # Xu 模块清单（require github.com/xu-language/nexus）
+├── xu.xun                  # Xu 模块清单（require github.com/nouoxu/nexus）
 ├── project.json            # nexus.project v1 主清单（可选 meta / paths / platforms + assets / scenes）
 ├── .gitignore              # 忽略 build/、.nexus/、*.xubc
 ├── src/                    # 游戏源码（main.xu 入口与 src/game/ 模块）
@@ -233,17 +233,17 @@ module: example/my_game
 version: !ver 0.1.0
 xu: !ver 0.21.3
 require:
-  "github.com/xu-language/nexus": file:/path/to/nexus
+  "github.com/nouoxu/nexus": file:/path/to/nexus
 ```
 
 需要 GPU 或音频设备时先在引擎目录运行 `make native`；纯场景和脚本不需要原生归档。
 
 ```xu
-scene #"github.com/xu-language/nexus/scene"
-fm #"github.com/xu-language/nexus/foundation/math"
-controls #"github.com/xu-language/nexus/input"
-timing #"github.com/xu-language/nexus/timing"
-physics #"github.com/xu-language/nexus/physics2d"
+scene #"github.com/nouoxu/nexus/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+controls #"github.com/nouoxu/nexus/input"
+timing #"github.com/nouoxu/nexus/timing"
+physics #"github.com/nouoxu/nexus/physics2d"
 
 $tree := scene.new_scene_tree("World", 128) >>>
 player := tree.add_child(tree.root(), "Player") >>>
@@ -281,10 +281,10 @@ $input := controls.new_input_map()
 ### 相机和 PNG 动画
 
 ```xu
-nexus #"github.com/xu-language/nexus/scene"
-sprite_anim #"github.com/xu-language/nexus/animation/sprite"
-images #"github.com/xu-language/nexus/assets/image"
-image_render #"github.com/xu-language/nexus/integration/image_render/two_d"
+nexus #"github.com/nouoxu/nexus/scene"
+sprite_anim #"github.com/nouoxu/nexus/animation/sprite"
+images #"github.com/nouoxu/nexus/assets/image"
+image_render #"github.com/nouoxu/nexus/integration/image_render/two_d"
 
 camera := nexus.new_camera_2d(960.0, 640.0) >>>
 view := camera.view_transform(f64(width), f64(height)) >>>

@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/resources/tilemap"
+@"github.com/nouoxu/nexus/resources/tilemap"
 
-fm #"github.com/xu-language/nexus/foundation/math"
+fm #"github.com/nouoxu/nexus/foundation/math"
 #errors
 #math
 

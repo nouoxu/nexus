@@ -126,7 +126,7 @@ GPU 驱动 VisBuffer 与水密连续 LOD 层次结构、降噪级联阴影与硬
 
 ## v0.1.1
 
-Nexus Engine（`github.com/xu-language/nexus`）首个公开正式发行版，完整对齐 **Xu SDK v0.14.2**。
+Nexus Engine（`github.com/nouoxu/nexus`）首个公开正式发行版，完整对齐 **Xu SDK v0.14.2**。
 
 ### 核心亮点
 

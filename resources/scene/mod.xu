@@ -1,7 +1,7 @@
-@"github.com/xu-language/nexus/resources/scene"
+@"github.com/nouoxu/nexus/resources/scene"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-camera_data #"github.com/xu-language/nexus/resources/camera"
+fm #"github.com/nouoxu/nexus/foundation/math"
+camera_data #"github.com/nouoxu/nexus/resources/camera"
 #unicode/utf8
 #errors
 

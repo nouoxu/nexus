@@ -1,12 +1,12 @@
 @main
 
-dev #"github.com/xu-language/nexus/script/development"
+dev #"github.com/nouoxu/nexus/script/development"
 bc #script/bytecode
-sc #"github.com/xu-language/nexus/script/profile"
+sc #"github.com/nouoxu/nexus/script/profile"
 vm #script/vm
-host #"github.com/xu-language/nexus/script/host"
-files #"github.com/xu-language/nexus/internal/file_snapshot"
-nexus #"github.com/xu-language/nexus/scene"
+host #"github.com/nouoxu/nexus/script/host"
+files #"github.com/nouoxu/nexus/internal/file_snapshot"
+nexus #"github.com/nouoxu/nexus/scene"
 #os
 #strings
 #math

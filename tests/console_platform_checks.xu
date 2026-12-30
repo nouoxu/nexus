@@ -1,11 +1,11 @@
 @main
 
-rc #"github.com/xu-language/nexus/resources/console"
-rs #"github.com/xu-language/nexus/resources/steam"
-ps #"github.com/xu-language/nexus/integration/platform_services"
-vp #"github.com/xu-language/nexus/integration/viewport"
-inp #"github.com/xu-language/nexus/input"
-timing #"github.com/xu-language/nexus/timing"
+rc #"github.com/nouoxu/nexus/resources/console"
+rs #"github.com/nouoxu/nexus/resources/steam"
+ps #"github.com/nouoxu/nexus/integration/platform_services"
+vp #"github.com/nouoxu/nexus/integration/viewport"
+inp #"github.com/nouoxu/nexus/input"
+timing #"github.com/nouoxu/nexus/timing"
 #os
 #path/filepath
 

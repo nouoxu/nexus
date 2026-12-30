@@ -1,13 +1,13 @@
-@"github.com/xu-language/nexus/integration/gameplay"
+@"github.com/nouoxu/nexus/integration/gameplay"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-gp #"github.com/xu-language/nexus/gameplay"
-scenes #"github.com/xu-language/nexus/scene"
-timing #"github.com/xu-language/nexus/timing"
-phys #"github.com/xu-language/nexus/physics3d"
-vfx #"github.com/xu-language/nexus/vfx"
-mix #"github.com/xu-language/nexus/audio/mixer"
-li #"github.com/xu-language/nexus/i18n"
+fm #"github.com/nouoxu/nexus/foundation/math"
+gp #"github.com/nouoxu/nexus/gameplay"
+scenes #"github.com/nouoxu/nexus/scene"
+timing #"github.com/nouoxu/nexus/timing"
+phys #"github.com/nouoxu/nexus/physics3d"
+vfx #"github.com/nouoxu/nexus/vfx"
+mix #"github.com/nouoxu/nexus/audio/mixer"
+li #"github.com/nouoxu/nexus/i18n"
 #errors
 #math
 

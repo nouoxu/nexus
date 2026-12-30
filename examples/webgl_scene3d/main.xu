@@ -1,12 +1,12 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-cam #"github.com/xu-language/nexus/resources/camera"
-meshes #"github.com/xu-language/nexus/resources/mesh"
-rm #"github.com/xu-language/nexus/resources/modeling"
-scene #"github.com/xu-language/nexus/scene"
-webgl #"github.com/xu-language/nexus/integration/rendering/webgl"
-s3w #"github.com/xu-language/nexus/integration/rendering/scene3d_webgl"
+fm #"github.com/nouoxu/nexus/foundation/math"
+cam #"github.com/nouoxu/nexus/resources/camera"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+rm #"github.com/nouoxu/nexus/resources/modeling"
+scene #"github.com/nouoxu/nexus/scene"
+webgl #"github.com/nouoxu/nexus/integration/rendering/webgl"
+s3w #"github.com/nouoxu/nexus/integration/rendering/scene3d_webgl"
 #errors
 #math
 #os

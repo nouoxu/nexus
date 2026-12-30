@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/physics3d"
+@"github.com/nouoxu/nexus/physics3d"
 
-fm #"github.com/xu-language/nexus/foundation/math"
+fm #"github.com/nouoxu/nexus/foundation/math"
 #math
 
 const BOX_EDGE_C0 = 0 | (2 << 3) | (4 << 6) | (6 << 9) | (0 << 12) | (1 << 15) | (4 << 18) | (5 << 21) | (0 << 24) | (1 << 27) | (2 << 30) | (3 << 33)

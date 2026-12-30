@@ -3,20 +3,20 @@
 #gpu
 #math
 
-fm #"github.com/xu-language/nexus/foundation/math"
-colors #"github.com/xu-language/nexus/foundation/color"
-meshes #"github.com/xu-language/nexus/resources/mesh"
-lights #"github.com/xu-language/nexus/resources/lighting"
-l2d #"github.com/xu-language/nexus/resources/lighting2d"
-canvas #"github.com/xu-language/nexus/resources/canvas"
-ren2 #"github.com/xu-language/nexus/rendering/two_d"
-ren3 #"github.com/xu-language/nexus/rendering/three_d"
-shd2 #"github.com/xu-language/nexus/assets/shaders/two_d"
-shd3 #"github.com/xu-language/nexus/assets/shaders/three_d"
-nexus #"github.com/xu-language/nexus/scene"
-pcm #"github.com/xu-language/nexus/resources/audio"
-mix #"github.com/xu-language/nexus/audio/mixer"
-p2 #"github.com/xu-language/nexus/physics2d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+colors #"github.com/nouoxu/nexus/foundation/color"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+lights #"github.com/nouoxu/nexus/resources/lighting"
+l2d #"github.com/nouoxu/nexus/resources/lighting2d"
+canvas #"github.com/nouoxu/nexus/resources/canvas"
+ren2 #"github.com/nouoxu/nexus/rendering/two_d"
+ren3 #"github.com/nouoxu/nexus/rendering/three_d"
+shd2 #"github.com/nouoxu/nexus/assets/shaders/two_d"
+shd3 #"github.com/nouoxu/nexus/assets/shaders/three_d"
+nexus #"github.com/nouoxu/nexus/scene"
+pcm #"github.com/nouoxu/nexus/resources/audio"
+mix #"github.com/nouoxu/nexus/audio/mixer"
+p2 #"github.com/nouoxu/nexus/physics2d"
 
 fn px_r(c int) int { << (c >> 24) & 255 }
 fn px_g(c int) int { << (c >> 16) & 255 }

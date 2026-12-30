@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/resources/scene"
+@"github.com/nouoxu/nexus/resources/scene"
 
-lod #"github.com/xu-language/nexus/resources/lod"
+lod #"github.com/nouoxu/nexus/resources/lod"
 #strings
 #unicode/utf8
 #errors

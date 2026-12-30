@@ -1,17 +1,17 @@
 @main
 
-light_data #"github.com/xu-language/nexus/resources/lighting"
+light_data #"github.com/nouoxu/nexus/resources/lighting"
 
 #gpu
 
-mesh_shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
-worlds #"github.com/xu-language/nexus/integration/scene_audio"
-loader #"github.com/xu-language/nexus/integration/scene_render"
-files #"github.com/xu-language/nexus/integration/scene"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
-fm #"github.com/xu-language/nexus/foundation/math"
-nexus #"github.com/xu-language/nexus/scene"
+mesh_shaders #"github.com/nouoxu/nexus/assets/shaders/three_d"
+worlds #"github.com/nouoxu/nexus/integration/scene_audio"
+loader #"github.com/nouoxu/nexus/integration/scene_render"
+files #"github.com/nouoxu/nexus/integration/scene"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+scene_render #"github.com/nouoxu/nexus/integration/rendering/three_d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+nexus #"github.com/nouoxu/nexus/scene"
 
 fn bad_graphics(device &ren.Device3D) bool { loader.load(device, "build/scene-av/world.xuscene") >>> (err) { << true }
     << false }

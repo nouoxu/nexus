@@ -1,6 +1,6 @@
 @main
 #unicode/utf8
-r #"github.com/xu-language/nexus/resources/scene"
+r #"github.com/nouoxu/nexus/resources/scene"
 
 fn main() int {
     x := "World"

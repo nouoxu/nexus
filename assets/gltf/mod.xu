@@ -1,7 +1,7 @@
-@"github.com/xu-language/nexus/assets/gltf"
+@"github.com/nouoxu/nexus/assets/gltf"
 
-gltf #"github.com/xu-language/nexus/formats/gltf"
-files #"github.com/xu-language/nexus/internal/file_snapshot"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+files #"github.com/nouoxu/nexus/internal/file_snapshot"
 #path/filepath
 #strings
 #errors

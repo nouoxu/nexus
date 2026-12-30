@@ -1,7 +1,7 @@
-@"github.com/xu-language/nexus/script/host"
+@"github.com/nouoxu/nexus/script/host"
 
-nexus #"github.com/xu-language/nexus/scene"
-fm #"github.com/xu-language/nexus/foundation/math"
+nexus #"github.com/nouoxu/nexus/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
 bc #script/bytecode
 vm #script/vm
 #errors

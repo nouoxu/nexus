@@ -1,7 +1,7 @@
 @main
 
-rc #"github.com/xu-language/nexus/resources/console"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+rc #"github.com/nouoxu/nexus/resources/console"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #errors
 #os
 exec #os/exec

@@ -8,8 +8,8 @@
 
 #errors
 #math
-fm #"github.com/xu-language/nexus/foundation/math"
-gp #"github.com/xu-language/nexus/gameplay"
+fm #"github.com/nouoxu/nexus/foundation/math"
+gp #"github.com/nouoxu/nexus/gameplay"
 
 fn check(cond bool, msg string) int {
     if !cond { >> errors.new("gameplay check failed: " + msg) }

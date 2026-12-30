@@ -1,12 +1,12 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-gltf #"github.com/xu-language/nexus/formats/gltf"
-obj #"github.com/xu-language/nexus/formats/obj"
-stl #"github.com/xu-language/nexus/formats/stl"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
-images #"github.com/xu-language/nexus/resources/image"
-meshes #"github.com/xu-language/nexus/resources/mesh"
+fm #"github.com/nouoxu/nexus/foundation/math"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+obj #"github.com/nouoxu/nexus/formats/obj"
+stl #"github.com/nouoxu/nexus/formats/stl"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
+images #"github.com/nouoxu/nexus/resources/image"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
 #errors
 #math
 #os

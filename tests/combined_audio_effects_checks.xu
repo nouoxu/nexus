@@ -1,9 +1,9 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-pcm #"github.com/xu-language/nexus/resources/audio"
-wav #"github.com/xu-language/nexus/formats/wav"
-mix #"github.com/xu-language/nexus/audio/mixer"
+fm #"github.com/nouoxu/nexus/foundation/math"
+pcm #"github.com/nouoxu/nexus/resources/audio"
+wav #"github.com/nouoxu/nexus/formats/wav"
+mix #"github.com/nouoxu/nexus/audio/mixer"
 #errors
 #math
 

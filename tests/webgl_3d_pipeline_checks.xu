@@ -1,10 +1,10 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-cam #"github.com/xu-language/nexus/resources/camera"
-meshes #"github.com/xu-language/nexus/resources/mesh"
-modeling #"github.com/xu-language/nexus/modeling"
-webgl #"github.com/xu-language/nexus/integration/rendering/webgl"
+fm #"github.com/nouoxu/nexus/foundation/math"
+cam #"github.com/nouoxu/nexus/resources/camera"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+modeling #"github.com/nouoxu/nexus/modeling"
+webgl #"github.com/nouoxu/nexus/integration/rendering/webgl"
 #errors
 #math
 

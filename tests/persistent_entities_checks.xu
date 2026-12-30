@@ -4,11 +4,11 @@
 #math
 #os
 #strings
-fm #"github.com/xu-language/nexus/foundation/math"
-persist #"github.com/xu-language/nexus/resources/persistence"
-fsnap #"github.com/xu-language/nexus/internal/file_snapshot"
-scene_io #"github.com/xu-language/nexus/integration/scene"
-nexus #"github.com/xu-language/nexus/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+persist #"github.com/nouoxu/nexus/resources/persistence"
+fsnap #"github.com/nouoxu/nexus/internal/file_snapshot"
+scene_io #"github.com/nouoxu/nexus/integration/scene"
+nexus #"github.com/nouoxu/nexus/scene"
 
 fn rejects_guid(raw string) bool {
     _ := persist.parse_guid(raw) >>> (err) { << true }

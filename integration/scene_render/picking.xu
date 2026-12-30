@@ -1,11 +1,11 @@
-@"github.com/xu-language/nexus/integration/scene_render"
+@"github.com/nouoxu/nexus/integration/scene_render"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-gltf #"github.com/xu-language/nexus/formats/gltf"
-scene_data #"github.com/xu-language/nexus/resources/scene"
-scene_files #"github.com/xu-language/nexus/integration/scene"
-renderer #"github.com/xu-language/nexus/integration/rendering/three_d"
-nexus #"github.com/xu-language/nexus/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+scene_data #"github.com/nouoxu/nexus/resources/scene"
+scene_files #"github.com/nouoxu/nexus/integration/scene"
+renderer #"github.com/nouoxu/nexus/integration/rendering/three_d"
+nexus #"github.com/nouoxu/nexus/scene"
 #math
 #errors
 

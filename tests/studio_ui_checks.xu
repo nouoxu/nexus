@@ -1,10 +1,10 @@
 @main
 
-gltf #"github.com/xu-language/nexus/formats/gltf"
-codec #"github.com/xu-language/nexus/formats/scene"
-rs #"github.com/xu-language/nexus/resources/scene"
-project #"github.com/xu-language/nexus/integration/project"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+codec #"github.com/nouoxu/nexus/formats/scene"
+rs #"github.com/nouoxu/nexus/resources/scene"
+project #"github.com/nouoxu/nexus/integration/project"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #crypto/sha256
 #encoding/json
 #errors

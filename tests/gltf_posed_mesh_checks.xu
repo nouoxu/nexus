@@ -1,7 +1,7 @@
 @main
-gltf #"github.com/xu-language/nexus/formats/gltf"
-glb_ren #"github.com/xu-language/nexus/integration/gltf_render"
-fm #"github.com/xu-language/nexus/foundation/math"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+glb_ren #"github.com/nouoxu/nexus/integration/gltf_render"
+fm #"github.com/nouoxu/nexus/foundation/math"
 #math
 
 fn push_u16_pm(buf $&[]int, v int) {

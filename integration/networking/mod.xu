@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/integration/networking"
+@"github.com/nouoxu/nexus/integration/networking"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-netw #"github.com/xu-language/nexus/networking"
-scene #"github.com/xu-language/nexus/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+netw #"github.com/nouoxu/nexus/networking"
+scene #"github.com/nouoxu/nexus/scene"
 #errors
 
 pub struct NetNodeBinding {

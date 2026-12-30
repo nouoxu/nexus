@@ -1,8 +1,8 @@
 @main
 
-mix #"github.com/xu-language/nexus/audio/mixer"
-pcm #"github.com/xu-language/nexus/resources/audio"
-music #"github.com/xu-language/nexus/integration/audio_stream"
+mix #"github.com/nouoxu/nexus/audio/mixer"
+pcm #"github.com/nouoxu/nexus/resources/audio"
+music #"github.com/nouoxu/nexus/integration/audio_stream"
 #os
 #math
 

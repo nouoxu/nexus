@@ -1,16 +1,16 @@
 @main
 
-resource #"github.com/xu-language/nexus/resources/scene"
-camera_data #"github.com/xu-language/nexus/resources/camera"
-light_data #"github.com/xu-language/nexus/resources/lighting"
-assets_pkg #"github.com/xu-language/nexus/integration/assets"
-proj_pkg #"github.com/xu-language/nexus/integration/project"
-files #"github.com/xu-language/nexus/integration/scene"
-fm #"github.com/xu-language/nexus/foundation/math"
-sprite3d #"github.com/xu-language/nexus/resources/sprite3d"
-tilemap #"github.com/xu-language/nexus/resources/tilemap"
-skel #"github.com/xu-language/nexus/animation/skeletal"
-tl #"github.com/xu-language/nexus/animation/timeline"
+resource #"github.com/nouoxu/nexus/resources/scene"
+camera_data #"github.com/nouoxu/nexus/resources/camera"
+light_data #"github.com/nouoxu/nexus/resources/lighting"
+assets_pkg #"github.com/nouoxu/nexus/integration/assets"
+proj_pkg #"github.com/nouoxu/nexus/integration/project"
+files #"github.com/nouoxu/nexus/integration/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+sprite3d #"github.com/nouoxu/nexus/resources/sprite3d"
+tilemap #"github.com/nouoxu/nexus/resources/tilemap"
+skel #"github.com/nouoxu/nexus/animation/skeletal"
+tl #"github.com/nouoxu/nexus/animation/timeline"
 #crypto/sha256
 #image/png
 #ui

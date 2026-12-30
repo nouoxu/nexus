@@ -1,7 +1,7 @@
 @main
 
-assets #"github.com/xu-language/nexus/assets/audio"
-wav #"github.com/xu-language/nexus/formats/wav"
+assets #"github.com/nouoxu/nexus/assets/audio"
+wav #"github.com/nouoxu/nexus/formats/wav"
 #math
 #os
 #strings

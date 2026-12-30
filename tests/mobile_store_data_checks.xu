@@ -1,7 +1,7 @@
 @main
 
-rc #"github.com/xu-language/nexus/resources/console"
-rms #"github.com/xu-language/nexus/resources/mobile_store"
+rc #"github.com/nouoxu/nexus/resources/console"
+rms #"github.com/nouoxu/nexus/resources/mobile_store"
 #errors
 #strings
 

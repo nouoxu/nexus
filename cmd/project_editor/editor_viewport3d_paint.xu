@@ -1,8 +1,8 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-lighting #"github.com/xu-language/nexus/resources/lighting"
-resource #"github.com/xu-language/nexus/resources/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+lighting #"github.com/nouoxu/nexus/resources/lighting"
+resource #"github.com/nouoxu/nexus/resources/scene"
 #ui
 #ui/draw
 #ui/layout

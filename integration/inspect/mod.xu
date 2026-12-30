@@ -1,13 +1,13 @@
-@"github.com/xu-language/nexus/integration/inspect"
+@"github.com/nouoxu/nexus/integration/inspect"
 
-ecs #"github.com/xu-language/nexus/ecs"
-phys #"github.com/xu-language/nexus/physics3d"
-scene #"github.com/xu-language/nexus/scene"
-shost #"github.com/xu-language/nexus/script/host"
-skel #"github.com/xu-language/nexus/animation/skeletal"
-timing #"github.com/xu-language/nexus/timing"
-world #"github.com/xu-language/nexus/integration/world"
-xacp #"github.com/xu-language/nexus/xacp"
+ecs #"github.com/nouoxu/nexus/ecs"
+phys #"github.com/nouoxu/nexus/physics3d"
+scene #"github.com/nouoxu/nexus/scene"
+shost #"github.com/nouoxu/nexus/script/host"
+skel #"github.com/nouoxu/nexus/animation/skeletal"
+timing #"github.com/nouoxu/nexus/timing"
+world #"github.com/nouoxu/nexus/integration/world"
+xacp #"github.com/nouoxu/nexus/xacp"
 
 // Argus-style deep subsystem snapshot collectors for XACP inspection.
 // Keeps `xacp` decoupled from heavy physics/animation/ECS packages while

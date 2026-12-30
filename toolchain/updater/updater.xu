@@ -1,11 +1,11 @@
-@"github.com/xu-language/nexus/toolchain/updater"
+@"github.com/nouoxu/nexus/toolchain/updater"
 
 #strings
 
 pub const NEXUS_VERSION = "0.3.0"
-pub const GITHUB_REPO = "xu-language/nexus"
-pub const GITHUB_API_BASE = "https://api.github.com/repos/xu-language/nexus/releases"
-pub const GITHUB_WEB_BASE = "https://github.com/xu-language/nexus/releases"
+pub const GITHUB_REPO = "nouoxu/nexus"
+pub const GITHUB_API_BASE = "https://api.github.com/repos/nouoxu/nexus/releases"
+pub const GITHUB_WEB_BASE = "https://github.com/nouoxu/nexus/releases"
 pub const DEFAULT_BIN_NAME = "nexus-project"
 pub const UPD_SIG_DOMAIN = "xu-release-sums-v1"
 pub const UPD_MAX_ARCHIVE_BYTES = 268435456

@@ -1,10 +1,10 @@
-@"github.com/xu-language/nexus/integration/scene"
+@"github.com/nouoxu/nexus/integration/scene"
 
 #crypto/rand
 #errors
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
-persist #"github.com/xu-language/nexus/resources/persistence"
-nexus #"github.com/xu-language/nexus/scene"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
+persist #"github.com/nouoxu/nexus/resources/persistence"
+nexus #"github.com/nouoxu/nexus/scene"
 #strings
 
 pub const RESOLVE_LIVE = 0

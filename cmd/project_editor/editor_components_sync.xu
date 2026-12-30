@@ -1,7 +1,7 @@
 @main
 
-resource #"github.com/xu-language/nexus/resources/scene"
-light_data #"github.com/xu-language/nexus/resources/lighting"
+resource #"github.com/nouoxu/nexus/resources/scene"
+light_data #"github.com/nouoxu/nexus/resources/lighting"
 #ui
 #ui/draw
 #ui/layout

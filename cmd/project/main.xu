@@ -1,13 +1,13 @@
 @main
 
-proj #"github.com/xu-language/nexus/integration/project"
-agent #"github.com/xu-language/nexus/integration/agent"
-fm #"github.com/xu-language/nexus/foundation/math"
-rp #"github.com/xu-language/nexus/resources/project"
-bm #"github.com/xu-language/nexus/integration/bundle"
-rs #"github.com/xu-language/nexus/resources/steam"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
-updater #"github.com/xu-language/nexus/toolchain/updater"
+proj #"github.com/nouoxu/nexus/integration/project"
+agent #"github.com/nouoxu/nexus/integration/agent"
+fm #"github.com/nouoxu/nexus/foundation/math"
+rp #"github.com/nouoxu/nexus/resources/project"
+bm #"github.com/nouoxu/nexus/integration/bundle"
+rs #"github.com/nouoxu/nexus/resources/steam"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
+updater #"github.com/nouoxu/nexus/toolchain/updater"
 #crypto/sha256
 #encoding/json
 #path/filepath

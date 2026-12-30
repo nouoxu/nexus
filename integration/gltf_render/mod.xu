@@ -1,11 +1,11 @@
-@"github.com/xu-language/nexus/integration/gltf_render"
+@"github.com/nouoxu/nexus/integration/gltf_render"
 
-meshes #"github.com/xu-language/nexus/resources/mesh"
-gltf #"github.com/xu-language/nexus/formats/gltf"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
-assets #"github.com/xu-language/nexus/assets/gltf"
-nexus #"github.com/xu-language/nexus/scene"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+scene_render #"github.com/nouoxu/nexus/integration/rendering/three_d"
+assets #"github.com/nouoxu/nexus/assets/gltf"
+nexus #"github.com/nouoxu/nexus/scene"
 #errors
 
 // Owns one GPU mesh per source primitive; multiple scene instances share them.

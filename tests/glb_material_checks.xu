@@ -1,7 +1,7 @@
 @main
 
-gltf #"github.com/xu-language/nexus/formats/gltf"
-assets #"github.com/xu-language/nexus/assets/gltf"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+assets #"github.com/nouoxu/nexus/assets/gltf"
 #os
 #strings
 #math

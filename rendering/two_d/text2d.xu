@@ -1,9 +1,9 @@
-@"github.com/xu-language/nexus/rendering/two_d"
+@"github.com/nouoxu/nexus/rendering/two_d"
 
 #gpu
 #gpu/layout
 #errors
-present #"github.com/xu-language/nexus/platform/present"
+present #"github.com/nouoxu/nexus/platform/present"
 
 pub struct TextProgram2D {
     pub format int

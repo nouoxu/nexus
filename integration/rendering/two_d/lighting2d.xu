@@ -1,9 +1,9 @@
-@"github.com/xu-language/nexus/integration/rendering/two_d"
+@"github.com/nouoxu/nexus/integration/rendering/two_d"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-canvas #"github.com/xu-language/nexus/resources/canvas"
-l2d #"github.com/xu-language/nexus/resources/lighting2d"
-nexus #"github.com/xu-language/nexus/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+canvas #"github.com/nouoxu/nexus/resources/canvas"
+l2d #"github.com/nouoxu/nexus/resources/lighting2d"
+nexus #"github.com/nouoxu/nexus/scene"
 #errors
 #math
 

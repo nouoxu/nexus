@@ -1,10 +1,10 @@
 @main
 
-assets_vfs #"github.com/xu-language/nexus/integration/assets"
-images #"github.com/xu-language/nexus/resources/image"
-ktx2 #"github.com/xu-language/nexus/formats/ktx2"
-ren3 #"github.com/xu-language/nexus/rendering/three_d"
-stream #"github.com/xu-language/nexus/integration/streaming"
+assets_vfs #"github.com/nouoxu/nexus/integration/assets"
+images #"github.com/nouoxu/nexus/resources/image"
+ktx2 #"github.com/nouoxu/nexus/formats/ktx2"
+ren3 #"github.com/nouoxu/nexus/rendering/three_d"
+stream #"github.com/nouoxu/nexus/integration/streaming"
 #errors
 #math
 #os

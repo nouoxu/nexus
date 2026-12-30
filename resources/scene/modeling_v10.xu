@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/resources/scene"
+@"github.com/nouoxu/nexus/resources/scene"
 
-rm #"github.com/xu-language/nexus/resources/modeling"
+rm #"github.com/nouoxu/nexus/resources/modeling"
 #errors
 
 pub const MAX_SCENE_EDITABLE_MESHES = 128

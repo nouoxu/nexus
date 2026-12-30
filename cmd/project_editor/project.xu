@@ -1,8 +1,8 @@
 @main
 
-assets_vfs #"github.com/xu-language/nexus/integration/assets"
-proj #"github.com/xu-language/nexus/integration/project"
-resource #"github.com/xu-language/nexus/resources/scene"
+assets_vfs #"github.com/nouoxu/nexus/integration/assets"
+proj #"github.com/nouoxu/nexus/integration/project"
+resource #"github.com/nouoxu/nexus/resources/scene"
 #os/exec
 #errors
 

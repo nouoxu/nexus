@@ -1,12 +1,12 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-shadows #"github.com/xu-language/nexus/resources/shadow"
-imod #"github.com/xu-language/nexus/integration/modeling"
-models3d #"github.com/xu-language/nexus/integration/scene_render"
-world3d #"github.com/xu-language/nexus/integration/rendering/three_d"
-scene #"github.com/xu-language/nexus/scene"
-ren #"github.com/xu-language/nexus/rendering/three_d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+shadows #"github.com/nouoxu/nexus/resources/shadow"
+imod #"github.com/nouoxu/nexus/integration/modeling"
+models3d #"github.com/nouoxu/nexus/integration/scene_render"
+world3d #"github.com/nouoxu/nexus/integration/rendering/three_d"
+scene #"github.com/nouoxu/nexus/scene"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
 events #window/events
 filepath #path/filepath
 #os

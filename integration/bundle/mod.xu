@@ -1,7 +1,7 @@
-@"github.com/xu-language/nexus/integration/bundle"
+@"github.com/nouoxu/nexus/integration/bundle"
 
-bres #"github.com/xu-language/nexus/resources/bundle"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+bres #"github.com/nouoxu/nexus/resources/bundle"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #crypto/sha256
 #errors
 #os

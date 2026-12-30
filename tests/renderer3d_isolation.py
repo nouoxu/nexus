@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory(prefix='xu standard 3D ') as directory:
         shutil.copytree(ROOT/package,root/package)
     (root/'checks').mkdir()
     sdk=next(line for line in (ROOT/'xu.xun').read_text().splitlines() if line.startswith('xu:'))
-    (root/'checks/xu.xun').write_text('module: example/three_d_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/xu-language/nexus": file:..\n')
+    (root/'checks/xu.xun').write_text('module: example/three_d_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/nouoxu/nexus": file:..\n')
     shutil.copyfile(ROOT/'tests/renderer3d_isolation.xu',root/'checks/main.xu')
     for absent in ('native','scene','integration'):
         assert not (root/absent).exists(),absent

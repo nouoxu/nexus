@@ -1,9 +1,9 @@
-@"github.com/xu-language/nexus/rendering/three_d"
+@"github.com/nouoxu/nexus/rendering/three_d"
 
 #ffi
 #math
-fm #"github.com/xu-language/nexus/foundation/math"
-light_data #"github.com/xu-language/nexus/resources/lighting"
+fm #"github.com/nouoxu/nexus/foundation/math"
+light_data #"github.com/nouoxu/nexus/resources/lighting"
 
 fn soft_edge_top_left(ax f64, ay f64, bx f64, by f64) bool {
     dx := bx - ax

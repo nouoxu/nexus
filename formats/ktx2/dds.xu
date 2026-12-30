@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/formats/ktx2"
+@"github.com/nouoxu/nexus/formats/ktx2"
 
-images #"github.com/xu-language/nexus/resources/image"
+images #"github.com/nouoxu/nexus/resources/image"
 #errors
 
 pub const DDS_HEADER_BYTES = 128

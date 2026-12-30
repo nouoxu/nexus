@@ -1,11 +1,11 @@
 @main
 
-diag #"github.com/xu-language/nexus/foundation/diagnostics"
-fm #"github.com/xu-language/nexus/foundation/math"
-scene #"github.com/xu-language/nexus/scene"
-controls #"github.com/xu-language/nexus/input"
-timing #"github.com/xu-language/nexus/timing"
-xacp #"github.com/xu-language/nexus/xacp"
+diag #"github.com/nouoxu/nexus/foundation/diagnostics"
+fm #"github.com/nouoxu/nexus/foundation/math"
+scene #"github.com/nouoxu/nexus/scene"
+controls #"github.com/nouoxu/nexus/input"
+timing #"github.com/nouoxu/nexus/timing"
+xacp #"github.com/nouoxu/nexus/xacp"
 #encoding/xun
 #os
 #strings

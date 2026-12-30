@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(prefix='xu-window-input-') as directory:
     sdk=next(line for line in (ROOT/'xu.xun').read_text().splitlines() if line.startswith('xu:'))
     shutil.copyfile(ROOT/'xu.xun',nexus/'xu.xun')
     consumer=project/'consumer';consumer.mkdir()
-    (consumer/'xu.xun').write_text('module: example/input_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/xu-language/nexus": file:../nexus data with spaces\n')
+    (consumer/'xu.xun').write_text('module: example/input_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/nouoxu/nexus": file:../nexus data with spaces\n')
     shutil.copy2(ROOT/'tests/window_input_checks.xu',consumer/'main.xu')
     compiler=os.environ.get('XU','xu')
     pure=dict(os.environ,XU_NATIVE_CC='/nonexistent/native-compiler',XU_GPU_BACKEND='/nonexistent',XU_WINDOW_BACKEND='nonexistent')

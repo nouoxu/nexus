@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/formats/scene"
+@"github.com/nouoxu/nexus/formats/scene"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-resource #"github.com/xu-language/nexus/resources/scene"
-sprite3d #"github.com/xu-language/nexus/resources/sprite3d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+resource #"github.com/nouoxu/nexus/resources/scene"
+sprite3d #"github.com/nouoxu/nexus/resources/sprite3d"
 #encoding/json
 #strconv
 #strings

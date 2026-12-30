@@ -1,9 +1,9 @@
-@"github.com/xu-language/nexus/integration/scene"
+@"github.com/nouoxu/nexus/integration/scene"
 
-resource #"github.com/xu-language/nexus/resources/scene"
-codec #"github.com/xu-language/nexus/formats/scene"
+resource #"github.com/nouoxu/nexus/resources/scene"
+codec #"github.com/nouoxu/nexus/formats/scene"
 filepath #"path/filepath"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 
 pub fn load(path string) resource.Document {
     raw := snapshot.read(path, codec.MAX_BYTES) >>>

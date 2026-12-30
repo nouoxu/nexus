@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/formats/scene"
+@"github.com/nouoxu/nexus/formats/scene"
 
-resource #"github.com/xu-language/nexus/resources/scene"
+resource #"github.com/nouoxu/nexus/resources/scene"
 #encoding/json
 #strconv
 #strings

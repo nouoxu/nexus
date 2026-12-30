@@ -1,20 +1,20 @@
 @main
 
-light_data #"github.com/xu-language/nexus/resources/lighting"
+light_data #"github.com/nouoxu/nexus/resources/lighting"
 
 #gpu
 
-gpu_info #"github.com/xu-language/nexus/platform/gpu"
+gpu_info #"github.com/nouoxu/nexus/platform/gpu"
 
-mesh_shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
+mesh_shaders #"github.com/nouoxu/nexus/assets/shaders/three_d"
 
-gltf #"github.com/xu-language/nexus/formats/gltf"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-fm #"github.com/xu-language/nexus/foundation/math"
-scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
-assets #"github.com/xu-language/nexus/assets/gltf"
-glb #"github.com/xu-language/nexus/integration/gltf_render"
-nexus #"github.com/xu-language/nexus/scene"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+scene_render #"github.com/nouoxu/nexus/integration/rendering/three_d"
+assets #"github.com/nouoxu/nexus/assets/gltf"
+glb #"github.com/nouoxu/nexus/integration/gltf_render"
+nexus #"github.com/nouoxu/nexus/scene"
 #math
 
 fn channel(pixel int, index int) int {

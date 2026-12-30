@@ -1,10 +1,10 @@
 @main
 
-nexus #"github.com/xu-language/nexus/scene"
+nexus #"github.com/nouoxu/nexus/scene"
 bc #script/bytecode
 vm #script/vm
-host #"github.com/xu-language/nexus/script/host"
-files #"github.com/xu-language/nexus/internal/file_snapshot"
+host #"github.com/nouoxu/nexus/script/host"
+files #"github.com/nouoxu/nexus/internal/file_snapshot"
 #math
 #strings
 

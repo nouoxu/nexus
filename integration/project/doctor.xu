@@ -1,14 +1,14 @@
-@"github.com/xu-language/nexus/integration/project"
+@"github.com/nouoxu/nexus/integration/project"
 
-rp #"github.com/xu-language/nexus/resources/project"
-ri #"github.com/xu-language/nexus/resources/i18n"
-rs #"github.com/xu-language/nexus/resources/steam"
-rc #"github.com/xu-language/nexus/resources/console"
-rt #"github.com/xu-language/nexus/resources/taptap"
-inp #"github.com/xu-language/nexus/input"
-resource #"github.com/xu-language/nexus/resources/scene"
-scene_fmt #"github.com/xu-language/nexus/formats/scene"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+rp #"github.com/nouoxu/nexus/resources/project"
+ri #"github.com/nouoxu/nexus/resources/i18n"
+rs #"github.com/nouoxu/nexus/resources/steam"
+rc #"github.com/nouoxu/nexus/resources/console"
+rt #"github.com/nouoxu/nexus/resources/taptap"
+inp #"github.com/nouoxu/nexus/input"
+resource #"github.com/nouoxu/nexus/resources/scene"
+scene_fmt #"github.com/nouoxu/nexus/formats/scene"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #crypto/sha256
 #encoding/json
 #os
@@ -365,7 +365,7 @@ fn extract_nexus_file_dep(xun_raw &string) string {
     lines := strings.split(xun_raw, "\n")
     for i in 0:lines.len {
         line := strings.trim_space(&lines[i])
-        if !strings.contains(&line, "github.com/xu-language/nexus") { -> }
+        if !strings.contains(&line, "github.com/nouoxu/nexus") { -> }
         idx := strings.index_of(&line, "file:")
         if idx < 0 { -> }
         $rest := line[idx + 5 : line.len] + ""

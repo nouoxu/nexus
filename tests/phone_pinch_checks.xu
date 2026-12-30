@@ -1,8 +1,8 @@
 @main
 
-controls #"github.com/xu-language/nexus/input"
-bridge #"github.com/xu-language/nexus/integration/input"
-fm #"github.com/xu-language/nexus/foundation/math"
+controls #"github.com/nouoxu/nexus/input"
+bridge #"github.com/nouoxu/nexus/integration/input"
+fm #"github.com/nouoxu/nexus/foundation/math"
 events #window/events
 #math
 

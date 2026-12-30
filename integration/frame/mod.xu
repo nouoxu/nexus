@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/integration/frame"
+@"github.com/nouoxu/nexus/integration/frame"
 
-controls #"github.com/xu-language/nexus/input"
-input_bridge #"github.com/xu-language/nexus/integration/input"
-timing #"github.com/xu-language/nexus/timing"
+controls #"github.com/nouoxu/nexus/input"
+input_bridge #"github.com/nouoxu/nexus/integration/input"
+timing #"github.com/nouoxu/nexus/timing"
 events #window/events
 #errors
 

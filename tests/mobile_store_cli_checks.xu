@@ -1,7 +1,7 @@
 @main
 
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
-rms #"github.com/xu-language/nexus/resources/mobile_store"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
+rms #"github.com/nouoxu/nexus/resources/mobile_store"
 #errors
 #os
 exec #os/exec

@@ -1,6 +1,6 @@
 @main
 
-inp #"github.com/xu-language/nexus/input"
+inp #"github.com/nouoxu/nexus/input"
 #math
 
 fn run() int {

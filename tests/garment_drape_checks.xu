@@ -1,10 +1,10 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-gltf #"github.com/xu-language/nexus/formats/gltf"
-mdl #"github.com/xu-language/nexus/modeling"
-obj #"github.com/xu-language/nexus/formats/obj"
-rm #"github.com/xu-language/nexus/resources/modeling"
+fm #"github.com/nouoxu/nexus/foundation/math"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+mdl #"github.com/nouoxu/nexus/modeling"
+obj #"github.com/nouoxu/nexus/formats/obj"
+rm #"github.com/nouoxu/nexus/resources/modeling"
 #errors
 #math
 

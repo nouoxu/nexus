@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/integration/rendering/three_d"
+@"github.com/nouoxu/nexus/integration/rendering/three_d"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-nexus #"github.com/xu-language/nexus/scene"
-ren #"github.com/xu-language/nexus/rendering/three_d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+nexus #"github.com/nouoxu/nexus/scene"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
 #errors
 
 // Weak mesh reference. Mesh3D retains ownership; the standard GPU identity is checked

@@ -1,7 +1,7 @@
-@"github.com/xu-language/nexus/i18n"
+@"github.com/nouoxu/nexus/i18n"
 
-ri #"github.com/xu-language/nexus/resources/i18n"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+ri #"github.com/nouoxu/nexus/resources/i18n"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #errors
 
 const MAX_CATALOG_BYTES = 4194304

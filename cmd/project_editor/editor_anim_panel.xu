@@ -1,9 +1,9 @@
 @main
 
-skel #"github.com/xu-language/nexus/animation/skeletal"
-tl #"github.com/xu-language/nexus/animation/timeline"
-fm #"github.com/xu-language/nexus/foundation/math"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+skel #"github.com/nouoxu/nexus/animation/skeletal"
+tl #"github.com/nouoxu/nexus/animation/timeline"
+fm #"github.com/nouoxu/nexus/foundation/math"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #math
 #strconv
 #strings

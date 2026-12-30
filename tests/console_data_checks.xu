@@ -1,6 +1,6 @@
 @main
 
-rc #"github.com/xu-language/nexus/resources/console"
+rc #"github.com/nouoxu/nexus/resources/console"
 #strings
 
 fn xbox_fails(cfg &rc.XboxAppConfig) bool {

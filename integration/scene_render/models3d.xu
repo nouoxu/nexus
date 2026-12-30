@@ -1,14 +1,14 @@
-@"github.com/xu-language/nexus/integration/scene_render"
+@"github.com/nouoxu/nexus/integration/scene_render"
 
-gltf #"github.com/xu-language/nexus/formats/gltf"
-resource #"github.com/xu-language/nexus/resources/scene"
-node_files #"github.com/xu-language/nexus/integration/scene"
-nexus #"github.com/xu-language/nexus/scene"
-glb #"github.com/xu-language/nexus/integration/gltf_render"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
-assets_vfs #"github.com/xu-language/nexus/integration/assets"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+resource #"github.com/nouoxu/nexus/resources/scene"
+node_files #"github.com/nouoxu/nexus/integration/scene"
+nexus #"github.com/nouoxu/nexus/scene"
+glb #"github.com/nouoxu/nexus/integration/gltf_render"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+scene_render #"github.com/nouoxu/nexus/integration/rendering/three_d"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
+assets_vfs #"github.com/nouoxu/nexus/integration/assets"
 #crypto/sha256
 #path/filepath
 #errors

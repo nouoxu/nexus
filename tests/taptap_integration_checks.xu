@@ -1,12 +1,12 @@
 @main
 
-inp #"github.com/xu-language/nexus/input"
-ps #"github.com/xu-language/nexus/integration/platform_services"
-vp #"github.com/xu-language/nexus/integration/viewport"
-rc #"github.com/xu-language/nexus/resources/console"
-rt #"github.com/xu-language/nexus/resources/taptap"
-tt #"github.com/xu-language/nexus/taptap"
-timing #"github.com/xu-language/nexus/timing"
+inp #"github.com/nouoxu/nexus/input"
+ps #"github.com/nouoxu/nexus/integration/platform_services"
+vp #"github.com/nouoxu/nexus/integration/viewport"
+rc #"github.com/nouoxu/nexus/resources/console"
+rt #"github.com/nouoxu/nexus/resources/taptap"
+tt #"github.com/nouoxu/nexus/taptap"
+timing #"github.com/nouoxu/nexus/timing"
 #os
 #path/filepath
 #strings

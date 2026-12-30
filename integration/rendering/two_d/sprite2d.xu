@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/integration/rendering/two_d"
+@"github.com/nouoxu/nexus/integration/rendering/two_d"
 
-nexus #"github.com/xu-language/nexus/scene"
-fm #"github.com/xu-language/nexus/foundation/math"
-canvas #"github.com/xu-language/nexus/resources/canvas"
+nexus #"github.com/nouoxu/nexus/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+canvas #"github.com/nouoxu/nexus/resources/canvas"
 
 // Texture storage belongs to Texture2D; a sprite only records scene geometry.
 // Record adjacent sprites into one Batch2D, then submit_texture with their atlas.

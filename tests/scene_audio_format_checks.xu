@@ -1,5 +1,5 @@
 @main
-codec #"github.com/xu-language/nexus/formats/scene"
+codec #"github.com/nouoxu/nexus/formats/scene"
 #os
 #strings
 

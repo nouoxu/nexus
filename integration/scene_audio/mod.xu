@@ -1,13 +1,13 @@
-@"github.com/xu-language/nexus/integration/scene_audio"
+@"github.com/nouoxu/nexus/integration/scene_audio"
 
-resource #"github.com/xu-language/nexus/resources/scene"
-node_files #"github.com/xu-language/nexus/integration/scene"
-nexus #"github.com/xu-language/nexus/scene"
-scene_audio #"github.com/xu-language/nexus/integration/audio"
-mix #"github.com/xu-language/nexus/audio/mixer"
-audio #"github.com/xu-language/nexus/audio"
-wav #"github.com/xu-language/nexus/formats/wav"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+resource #"github.com/nouoxu/nexus/resources/scene"
+node_files #"github.com/nouoxu/nexus/integration/scene"
+nexus #"github.com/nouoxu/nexus/scene"
+scene_audio #"github.com/nouoxu/nexus/integration/audio"
+mix #"github.com/nouoxu/nexus/audio/mixer"
+audio #"github.com/nouoxu/nexus/audio"
+wav #"github.com/nouoxu/nexus/formats/wav"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #crypto/sha256
 #path/filepath
 #errors

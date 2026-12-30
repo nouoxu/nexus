@@ -1,6 +1,6 @@
 @main
 
-rs #"github.com/xu-language/nexus/resources/steam"
+rs #"github.com/nouoxu/nexus/resources/steam"
 #strings
 
 fn validate_config_fails(cfg &rs.SteamAppConfig) bool {

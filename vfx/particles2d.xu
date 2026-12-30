@@ -1,9 +1,9 @@
-@"github.com/xu-language/nexus/vfx"
+@"github.com/nouoxu/nexus/vfx"
 
 #errors
 #math
-fm #"github.com/xu-language/nexus/foundation/math"
-canvas #"github.com/xu-language/nexus/resources/canvas"
+fm #"github.com/nouoxu/nexus/foundation/math"
+canvas #"github.com/nouoxu/nexus/resources/canvas"
 
 pub const SHAPE_2D_POINT = 0
 pub const SHAPE_2D_CIRCLE = 1

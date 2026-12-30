@@ -1,7 +1,7 @@
-@"github.com/xu-language/nexus/integration/scene"
+@"github.com/nouoxu/nexus/integration/scene"
 
-nexus #"github.com/xu-language/nexus/scene"
-resource #"github.com/xu-language/nexus/resources/scene"
+nexus #"github.com/nouoxu/nexus/scene"
+resource #"github.com/nouoxu/nexus/resources/scene"
 #errors
 
 // Captures only nodes, not renderer/audio/script/light attachments or transient IDs.

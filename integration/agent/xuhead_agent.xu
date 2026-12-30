@@ -1,15 +1,15 @@
-@"github.com/xu-language/nexus/integration/agent"
+@"github.com/nouoxu/nexus/integration/agent"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-gltf #"github.com/xu-language/nexus/formats/gltf"
-obj #"github.com/xu-language/nexus/formats/obj"
-mdl #"github.com/xu-language/nexus/modeling"
-ren3 #"github.com/xu-language/nexus/rendering/three_d"
-rlight #"github.com/xu-language/nexus/resources/lighting"
-rm #"github.com/xu-language/nexus/resources/modeling"
-scene #"github.com/xu-language/nexus/scene"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
-xuhead #"github.com/xu-language/nexus/formats/xuhead"
+fm #"github.com/nouoxu/nexus/foundation/math"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+obj #"github.com/nouoxu/nexus/formats/obj"
+mdl #"github.com/nouoxu/nexus/modeling"
+ren3 #"github.com/nouoxu/nexus/rendering/three_d"
+rlight #"github.com/nouoxu/nexus/resources/lighting"
+rm #"github.com/nouoxu/nexus/resources/modeling"
+scene #"github.com/nouoxu/nexus/scene"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
+xuhead #"github.com/nouoxu/nexus/formats/xuhead"
 #encoding/json
 #errors
 #math

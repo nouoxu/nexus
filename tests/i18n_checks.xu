@@ -1,8 +1,8 @@
 @main
 
-ri #"github.com/xu-language/nexus/resources/i18n"
-li #"github.com/xu-language/nexus/i18n"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+ri #"github.com/nouoxu/nexus/resources/i18n"
+li #"github.com/nouoxu/nexus/i18n"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #os
 #path/filepath
 #strings

@@ -1,7 +1,7 @@
 @main
-assets #"github.com/xu-language/nexus/assets/gltf"
-nexus #"github.com/xu-language/nexus/scene"
-fm #"github.com/xu-language/nexus/foundation/math"
+assets #"github.com/nouoxu/nexus/assets/gltf"
+nexus #"github.com/nouoxu/nexus/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
 #math
 fn bad_apply(instance &assets.GlbInstance,tree $&nexus.SceneTree,asset_path string) bool {
     asset := assets.load_glb_geometry(asset_path) >>>

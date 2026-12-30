@@ -1,9 +1,9 @@
-@"github.com/xu-language/nexus/integration/scene_lighting"
+@"github.com/nouoxu/nexus/integration/scene_lighting"
 
-resource #"github.com/xu-language/nexus/resources/scene"
-bindings #"github.com/xu-language/nexus/integration/lighting"
-node_files #"github.com/xu-language/nexus/integration/scene"
-nexus #"github.com/xu-language/nexus/scene"
+resource #"github.com/nouoxu/nexus/resources/scene"
+bindings #"github.com/nouoxu/nexus/integration/lighting"
+node_files #"github.com/nouoxu/nexus/integration/scene"
+nexus #"github.com/nouoxu/nexus/scene"
 #errors
 
 // Explicit partial restore for applications composing light, render, audio and

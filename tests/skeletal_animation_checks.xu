@@ -2,14 +2,14 @@
 
 #gpu
 #math
-fm #"github.com/xu-language/nexus/foundation/math"
-gltf #"github.com/xu-language/nexus/formats/gltf"
-mesh #"github.com/xu-language/nexus/resources/mesh"
-lights #"github.com/xu-language/nexus/resources/lighting"
-nexus #"github.com/xu-language/nexus/scene"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-shd #"github.com/xu-language/nexus/assets/shaders/three_d"
-anim #"github.com/xu-language/nexus/animation/skeletal"
+fm #"github.com/nouoxu/nexus/foundation/math"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+mesh #"github.com/nouoxu/nexus/resources/mesh"
+lights #"github.com/nouoxu/nexus/resources/lighting"
+nexus #"github.com/nouoxu/nexus/scene"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+shd #"github.com/nouoxu/nexus/assets/shaders/three_d"
+anim #"github.com/nouoxu/nexus/animation/skeletal"
 
 fn push_u16_b(buf $&[]int, v int) {
     buf.push(v & 255)

@@ -8,18 +8,18 @@ window_events #window/events
 #strings
 #path/filepath
 #errors
-fm #"github.com/xu-language/nexus/foundation/math"
-meshes #"github.com/xu-language/nexus/resources/mesh"
-gltf #"github.com/xu-language/nexus/formats/gltf"
-mesh_files #"github.com/xu-language/nexus/assets/mesh"
-glb_files #"github.com/xu-language/nexus/assets/gltf"
-glb #"github.com/xu-language/nexus/integration/gltf_render"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
-shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
-nexus #"github.com/xu-language/nexus/scene"
-lighting #"github.com/xu-language/nexus/resources/lighting"
-shadow_data #"github.com/xu-language/nexus/resources/shadow"
+fm #"github.com/nouoxu/nexus/foundation/math"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+mesh_files #"github.com/nouoxu/nexus/assets/mesh"
+glb_files #"github.com/nouoxu/nexus/assets/gltf"
+glb #"github.com/nouoxu/nexus/integration/gltf_render"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+scene_render #"github.com/nouoxu/nexus/integration/rendering/three_d"
+shaders #"github.com/nouoxu/nexus/assets/shaders/three_d"
+nexus #"github.com/nouoxu/nexus/scene"
+lighting #"github.com/nouoxu/nexus/resources/lighting"
+shadow_data #"github.com/nouoxu/nexus/resources/shadow"
 fn glb_bounds(asset &gltf.GlbGeometry,instance &glb_files.GlbInstance,tree &nexus.SceneTree) fm.Aabb3 {
     $local := []fm.Aabb3{}
     for p in 0:asset.primitive_count() {

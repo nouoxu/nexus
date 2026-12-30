@@ -1,10 +1,10 @@
 @main
 
-images #"github.com/xu-language/nexus/resources/image"
-fm #"github.com/xu-language/nexus/foundation/math"
-gltf #"github.com/xu-language/nexus/formats/gltf"
-scenes #"github.com/xu-language/nexus/formats/scene"
-scene_data #"github.com/xu-language/nexus/resources/scene"
+images #"github.com/nouoxu/nexus/resources/image"
+fm #"github.com/nouoxu/nexus/foundation/math"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+scenes #"github.com/nouoxu/nexus/formats/scene"
+scene_data #"github.com/nouoxu/nexus/resources/scene"
 bc #script/bytecode
 vm #script/vm
 #os

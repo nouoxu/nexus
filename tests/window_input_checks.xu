@@ -1,8 +1,8 @@
 @main
 #window/events
 #errors
-controls #"github.com/xu-language/nexus/input"
-bridge #"github.com/xu-language/nexus/integration/input"
+controls #"github.com/nouoxu/nexus/input"
+bridge #"github.com/nouoxu/nexus/integration/input"
 fn feed(input $&controls.InputMap, kind int, key int, repeated bool) int {
     $event := events.empty()
     event.kind=kind

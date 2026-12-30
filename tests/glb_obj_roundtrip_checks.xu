@@ -1,13 +1,13 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-rm #"github.com/xu-language/nexus/resources/modeling"
-mod #"github.com/xu-language/nexus/modeling"
-gltf #"github.com/xu-language/nexus/formats/gltf"
-obj #"github.com/xu-language/nexus/formats/obj"
-meshes #"github.com/xu-language/nexus/resources/mesh"
-project #"github.com/xu-language/nexus/integration/project"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+fm #"github.com/nouoxu/nexus/foundation/math"
+rm #"github.com/nouoxu/nexus/resources/modeling"
+mod #"github.com/nouoxu/nexus/modeling"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+obj #"github.com/nouoxu/nexus/formats/obj"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+project #"github.com/nouoxu/nexus/integration/project"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #math
 #os
 #os/exec

@@ -1,8 +1,8 @@
 @main
 
-timing #"github.com/xu-language/nexus/timing"
-diag #"github.com/xu-language/nexus/integration/diagnostics"
-ui_bridge #"github.com/xu-language/nexus/integration/ui"
+timing #"github.com/nouoxu/nexus/timing"
+diag #"github.com/nouoxu/nexus/integration/diagnostics"
+ui_bridge #"github.com/nouoxu/nexus/integration/ui"
 #encoding/json
 #errors
 #gpu

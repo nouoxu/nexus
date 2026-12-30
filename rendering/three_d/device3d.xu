@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/rendering/three_d"
+@"github.com/nouoxu/nexus/rendering/three_d"
 
-present #"github.com/xu-language/nexus/platform/present"
+present #"github.com/nouoxu/nexus/platform/present"
 #gpu
 #gpu/layout
 #window

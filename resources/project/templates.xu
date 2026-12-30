@@ -1,4 +1,4 @@
-@"github.com/xu-language/nexus/resources/project"
+@"github.com/nouoxu/nexus/resources/project"
 
 #encoding/json
 #strings
@@ -13,7 +13,7 @@ pub fn generate_xu_xun(module_name &string, nexus_dep &string, xu_version &strin
     b.write_str("version: !ver 0.1.0\n")
     b.write_str("xu: !ver " + ver + "\n")
     b.write_str("require:\n")
-    b.write_str("  \"github.com/xu-language/nexus\": " + dep + "\n")
+    b.write_str("  \"github.com/nouoxu/nexus\": " + dep + "\n")
     << b.to_string()
 }
 
@@ -66,12 +66,12 @@ pub fn generate_main_xu(module_name &string, meta &ProjectMeta) string {
     $b := strings.new_byte_builder(2048)
     b.write_str("@main\n\n")
     b.write_str("game #" + json.quote(&game_pkg) + "\n")
-    b.write_str("proj #\"github.com/xu-language/nexus/integration/project\"\n")
-    b.write_str("scene_fmt #\"github.com/xu-language/nexus/formats/scene\"\n")
-    b.write_str("inp #\"github.com/xu-language/nexus/input\"\n")
-    b.write_str("loc #\"github.com/xu-language/nexus/i18n\"\n")
-    b.write_str("timing #\"github.com/xu-language/nexus/timing\"\n")
-    b.write_str("snapshot #\"github.com/xu-language/nexus/internal/file_snapshot\"\n")
+    b.write_str("proj #\"github.com/nouoxu/nexus/integration/project\"\n")
+    b.write_str("scene_fmt #\"github.com/nouoxu/nexus/formats/scene\"\n")
+    b.write_str("inp #\"github.com/nouoxu/nexus/input\"\n")
+    b.write_str("loc #\"github.com/nouoxu/nexus/i18n\"\n")
+    b.write_str("timing #\"github.com/nouoxu/nexus/timing\"\n")
+    b.write_str("snapshot #\"github.com/nouoxu/nexus/internal/file_snapshot\"\n")
     b.write_str("#errors\n")
     b.write_str("#os\n")
     b.write_str("#path/filepath\n\n")
@@ -287,7 +287,7 @@ pub fn format_layout_spec() string {
     $b := strings.new_byte_builder(1536)
     b.write_str("Nexus Standard User Game Project Layout:\n")
     b.write_str("<my_game>/\n")
-    b.write_str("├── xu.xun                       Xu module manifest requiring github.com/xu-language/nexus\n")
+    b.write_str("├── xu.xun                       Xu module manifest requiring github.com/nouoxu/nexus\n")
     b.write_str("├── project.json                 nexus.project v1 (meta, paths, platforms, assets UID map, scenes)\n")
     b.write_str("├── .gitignore                   Ignores build/, .nexus/, *.xubc\n")
     b.write_str("├── README.md                    Build, doctor, editor, and store staging guide\n")

@@ -4,13 +4,13 @@
 #math
 #errors
 #window
-fm #"github.com/xu-language/nexus/foundation/math"
-mesh #"github.com/xu-language/nexus/resources/mesh"
-lights #"github.com/xu-language/nexus/resources/lighting"
-nexus #"github.com/xu-language/nexus/scene"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-shd #"github.com/xu-language/nexus/assets/shaders/three_d"
-modern #"github.com/xu-language/nexus/integration/rendering/three_d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+mesh #"github.com/nouoxu/nexus/resources/mesh"
+lights #"github.com/nouoxu/nexus/resources/lighting"
+nexus #"github.com/nouoxu/nexus/scene"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+shd #"github.com/nouoxu/nexus/assets/shaders/three_d"
+modern #"github.com/nouoxu/nexus/integration/rendering/three_d"
 
 fn ch_r(c int) int { << (c >> 24) & 255 }
 fn ch_g(c int) int { << (c >> 16) & 255 }

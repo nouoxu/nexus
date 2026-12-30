@@ -123,14 +123,14 @@ python3 tools/build_phone.py --example hd2d_scene --target android-arm64 \
 PNG 先解码为 `resources/image` 数据，再显式上传；窗口与 GPU 服务不读取资源文件。
 
 ```xu
-ren #"github.com/xu-language/nexus/rendering/two_d"
-canvas #"github.com/xu-language/nexus/resources/canvas"
-shaders #"github.com/xu-language/nexus/assets/shaders/two_d"
-images #"github.com/xu-language/nexus/assets/image"
-image_render #"github.com/xu-language/nexus/integration/image_render/two_d"
+ren #"github.com/nouoxu/nexus/rendering/two_d"
+canvas #"github.com/nouoxu/nexus/resources/canvas"
+shaders #"github.com/nouoxu/nexus/assets/shaders/two_d"
+images #"github.com/nouoxu/nexus/assets/image"
+image_render #"github.com/nouoxu/nexus/integration/image_render/two_d"
 #gpu
-colors #"github.com/xu-language/nexus/foundation/color"
-fm #"github.com/xu-language/nexus/foundation/math"
+colors #"github.com/nouoxu/nexus/foundation/color"
+fm #"github.com/nouoxu/nexus/foundation/math"
 
 image := images.load_png("examples/arena/assets/player.png") >>>
 program := shaders.load_canvas("build/canvas-shaders") >>>
@@ -180,13 +180,13 @@ Vulkan 产物需 glslangValidator，D3D12 产物需 DXC。实际设备验收目�
 ## 3D 绘制接口
 
 ```xu
-shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
-meshes #"github.com/xu-language/nexus/resources/mesh"
-fm #"github.com/xu-language/nexus/foundation/math"
-colors #"github.com/xu-language/nexus/foundation/color"
+shaders #"github.com/nouoxu/nexus/assets/shaders/three_d"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+fm #"github.com/nouoxu/nexus/foundation/math"
+colors #"github.com/nouoxu/nexus/foundation/color"
 #gpu
-ren #"github.com/xu-language/nexus/rendering/three_d"
-nexus #"github.com/xu-language/nexus/scene"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+nexus #"github.com/nouoxu/nexus/scene"
 
 program := shaders.load_mesh("build/mesh-shaders") >>>
 $device := ren.open_3d("My 3D Game", 960, 640, gpu.AUTO, &program) >>>
@@ -234,10 +234,10 @@ device.close() >>>
 [`examples/three_d/main.xu`](../examples/three_d/main.xu)。
 
 ```xu
-fm #"github.com/xu-language/nexus/foundation/math"
-colors #"github.com/xu-language/nexus/foundation/color"
-scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
-nexus #"github.com/xu-language/nexus/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+colors #"github.com/nouoxu/nexus/foundation/color"
+scene_render #"github.com/nouoxu/nexus/integration/rendering/three_d"
+nexus #"github.com/nouoxu/nexus/scene"
 
 $tree := nexus.new_scene_tree_3d("World", 64) >>>
 root := tree.root()
@@ -296,9 +296,9 @@ GLB 几何上传器 `upload` 会保留 NORMAL / TEXCOORD_0，缺少 NORMAL 的 p
 材质入口 `upload_model` 要求每个 primitive 已有 NORMAL，法线贴图还要求显式切线。
 
 ```xu
-light_data #"github.com/xu-language/nexus/resources/lighting"
-fm #"github.com/xu-language/nexus/foundation/math"
-ren #"github.com/xu-language/nexus/rendering/three_d"
+light_data #"github.com/nouoxu/nexus/resources/lighting"
+fm #"github.com/nouoxu/nexus/foundation/math"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
 
 material := ren.material_3d(fm.vec3(0.5, 0.15, 0.05), 0.0, 0.4, fm.vec3(0.0, 0.0, 0.0)) >>>
 source := light_data.directional(fm.vec3(0.5, 1.0, 1.0), fm.vec3(4.0, 4.0, 4.0)) >>>
@@ -339,8 +339,8 @@ make demo-textures3d
 方向键环绕相机，Space 暂停旋转，Esc 退出。最后一项展示显式颜色空间选择的差别，普通颜色 PNG 应使用 sRGB。
 
 ```xu
-images #"github.com/xu-language/nexus/assets/image"
-image_render #"github.com/xu-language/nexus/integration/image_render/three_d"
+images #"github.com/nouoxu/nexus/assets/image"
+image_render #"github.com/nouoxu/nexus/integration/image_render/three_d"
 
 image := images.load_png("base-color.png") >>>
 // 参数依次为：sRGB、线性过滤、重复寻址；这里使用 sRGB + linear + repeat。
@@ -502,14 +502,14 @@ scene.set_material(&tree, object, mapped) >>>
 原有 `vertex` / `vertex_lit` / `vertex_lit_uv` 保留，带 UV 不代表已有切线。
 `sphere_mesh_3d` 生成与球体 UV 一致的解析切线，包括接缝和极点副本。
 
-CPU 构建统一从 `meshes #"github.com/xu-language/nexus/resources/mesh"` 导入，包含 `MeshData3D`、
+CPU 构建统一从 `meshes #"github.com/nouoxu/nexus/resources/mesh"` 导入，包含 `MeshData3D`、
 `Vertex3D`、`new_mesh_data_3d` 和 `sphere_mesh_3d`。渲染包只拥有上传后的 `Mesh3D` 设备资源。
 公开顶点和索引可编辑；`validate()` 检查数量/索引、有限坐标、单位法线/切线、UV/颜色和手性，上传前也会重新校验。
 
 程序网格可显式调用 `mesh.generate_tangents() >>>`，无需手填切线：
 
 ```xu
-meshes #"github.com/xu-language/nexus/resources/mesh"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
 
 $source := meshes.new_mesh_data_3d()
 // vertex_lit_uv(...) 填充每个顶点的 position / normal / UV，再添加 triangle(...)。
@@ -572,7 +572,7 @@ Vulkan/D3D12 源码与绑定同步更新，仍需对应平台构建和真机验�
 GLB 继续使用 `assets/gltf` 的层级/材质接口，没有压成单一网格而丢失语义。
 
 ```xu
-mesh_files #"github.com/xu-language/nexus/assets/mesh"
+mesh_files #"github.com/nouoxu/nexus/assets/mesh"
 
 data := mesh_files.load("assets/model.obj") >>>
 mesh := device.upload(&data) >>>
@@ -614,8 +614,8 @@ OBJ 语义依据 [Wavefront 原始附录](https://raw.githubusercontent.com/moki
 IEEE 位转换复用标准 `math.float32_from_bits`，GLB/WAV 自行检查有限值及领域范围；脚本字面量复用 `math.float64_from_bits`，保留 VM 标量约束。原 `internal/float32` 与 `internal/float64` 已删除，四元数运算仍在引擎数学层。
 
 ```xu
-assets #"github.com/xu-language/nexus/assets/gltf"
-glb #"github.com/xu-language/nexus/integration/gltf_render"
+assets #"github.com/nouoxu/nexus/assets/gltf"
+glb #"github.com/nouoxu/nexus/integration/gltf_render"
 
 asset := assets.load_glb_geometry("model.glb") >>>
 root := tree.root()
@@ -788,8 +788,8 @@ RGB 4:4:4、4:2:0、灰度和奇数尺寸结果与独立 libjpeg/Pillow 比较�
 `resources/lighting` 定义纯 CPU 的 `Light3D` 和 `Environment3D`，材质、场景与 GPU 不互相拥有；`rendering/three_d.draw_material` / `Scene3D.draw_lit` 接收 `&Environment3D`。
 
 ```xu
-lights #"github.com/xu-language/nexus/resources/lighting"
-light_scene #"github.com/xu-language/nexus/integration/lighting"
+lights #"github.com/nouoxu/nexus/resources/lighting"
+light_scene #"github.com/nouoxu/nexus/integration/lighting"
 
 $world := light_scene.new_scene_lights_3d()
 source := lights.point(fm.vec3(0.0, 0.0, 0.0), fm.vec3(12.0, 2.0, 1.0), 8.0) >>>
@@ -946,8 +946,8 @@ Metal 回归对比点光和聚光场景保存前与新进程加载后的整张�
 每个文件最多 256 个光源，包含隐藏节点上的源；运行时环境最多 256 个可见候选源，每个网格筛选后最多 16 源。文件保存不受当前隐藏状态影响，候选或单网格筛选结果超额时明确报错。
 
 ```xu
-light_files #"github.com/xu-language/nexus/integration/scene_lighting"
-files #"github.com/xu-language/nexus/integration/scene"
+light_files #"github.com/nouoxu/nexus/integration/scene_lighting"
+files #"github.com/nouoxu/nexus/integration/scene"
 
 // 显式捕获节点和当前局部光源，不推断其它服务附件。
 document := light_files.capture_nodes(&world, &tree, light_root) >>>
@@ -1029,7 +1029,7 @@ make frustum-core-test frustum-gpu-test lighting-demo-test
 首次选择按名义阈值决定级别，恰好位于阈值时选择较粗一级。后续远离至 `threshold*(1+h)` 才变粗，靠近至严格小于 `threshold*(1-h)` 才变细。一次相机移动可跨多级；滞回抑制边界抖动，不做几何混合或渐隐。
 
 ```xu
-lod_data #"github.com/xu-language/nexus/resources/lod"
+lod_data #"github.com/nouoxu/nexus/resources/lod"
 
 policy := lod_data.distance_lod([12.0, 22.0], 0.1) >>>
 scene.attach_lods(&tree, node, [high.reference(), medium.reference(), low.reference()], &policy) >>>

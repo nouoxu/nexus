@@ -1,7 +1,7 @@
 @main
 
-images #"github.com/xu-language/nexus/assets/image"
-data #"github.com/xu-language/nexus/resources/image"
+images #"github.com/nouoxu/nexus/assets/image"
+data #"github.com/nouoxu/nexus/resources/image"
 #os
 
 fn rejected(name string) bool {

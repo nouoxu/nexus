@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory(prefix='xu-nexus-mesh-') as directory:
         shutil.copytree(ROOT/package, target/package)
     (target/'checks').mkdir()
     sdk = next(line for line in (ROOT/'xu.xun').read_text().splitlines() if line.startswith('xu:'))
-    (target/'checks/xu.xun').write_text('module: example/mesh_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/xu-language/nexus": file:..\n')
+    (target/'checks/xu.xun').write_text('module: example/mesh_isolation\nversion: !ver 0.1.0\n'+sdk+'\nrequire:\n  "github.com/nouoxu/nexus": file:..\n')
     shutil.copyfile(ROOT/'tests/mesh_data_checks.xu', target/'checks/main.xu')
     for absent in ('native', 'platform', 'rendering', 'scene', 'assets', 'formats', 'script', 'internal'):
         assert not (target/absent).exists(), absent

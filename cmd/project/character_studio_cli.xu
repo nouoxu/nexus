@@ -1,9 +1,9 @@
 @main
 
-agent #"github.com/xu-language/nexus/integration/agent"
-mdl #"github.com/xu-language/nexus/modeling"
-rm #"github.com/xu-language/nexus/resources/modeling"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+agent #"github.com/nouoxu/nexus/integration/agent"
+mdl #"github.com/nouoxu/nexus/modeling"
+rm #"github.com/nouoxu/nexus/resources/modeling"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #errors
 #strconv
 #strings

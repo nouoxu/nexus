@@ -1,10 +1,10 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-mdl #"github.com/xu-language/nexus/modeling"
-ren3 #"github.com/xu-language/nexus/rendering/three_d"
-rm #"github.com/xu-language/nexus/resources/modeling"
-rmesh #"github.com/xu-language/nexus/resources/mesh"
+fm #"github.com/nouoxu/nexus/foundation/math"
+mdl #"github.com/nouoxu/nexus/modeling"
+ren3 #"github.com/nouoxu/nexus/rendering/three_d"
+rm #"github.com/nouoxu/nexus/resources/modeling"
+rmesh #"github.com/nouoxu/nexus/resources/mesh"
 #errors
 #math
 

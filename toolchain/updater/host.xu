@@ -1,4 +1,4 @@
-@"github.com/xu-language/nexus/toolchain/updater"
+@"github.com/nouoxu/nexus/toolchain/updater"
 
 #crypto/ed25519
 #encoding/base64

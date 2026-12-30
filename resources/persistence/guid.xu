@@ -1,4 +1,4 @@
-@"github.com/xu-language/nexus/resources/persistence"
+@"github.com/nouoxu/nexus/resources/persistence"
 
 #crypto/sha256
 #encoding/json

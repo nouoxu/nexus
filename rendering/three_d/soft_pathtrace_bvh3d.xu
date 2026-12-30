@@ -1,7 +1,7 @@
-@"github.com/xu-language/nexus/rendering/three_d"
+@"github.com/nouoxu/nexus/rendering/three_d"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-meshes #"github.com/xu-language/nexus/resources/mesh"
+fm #"github.com/nouoxu/nexus/foundation/math"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
 #math
 
 pub const PT_LIGHT_SUN = 0

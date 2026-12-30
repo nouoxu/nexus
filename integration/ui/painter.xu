@@ -1,10 +1,10 @@
-@"github.com/xu-language/nexus/integration/ui"
+@"github.com/nouoxu/nexus/integration/ui"
 
-canvas #"github.com/xu-language/nexus/resources/canvas"
-texts #"github.com/xu-language/nexus/resources/text"
-fm #"github.com/xu-language/nexus/foundation/math"
-present #"github.com/xu-language/nexus/platform/present"
-ren2 #"github.com/xu-language/nexus/rendering/two_d"
+canvas #"github.com/nouoxu/nexus/resources/canvas"
+texts #"github.com/nouoxu/nexus/resources/text"
+fm #"github.com/nouoxu/nexus/foundation/math"
+present #"github.com/nouoxu/nexus/platform/present"
+ren2 #"github.com/nouoxu/nexus/rendering/two_d"
 #ui/draw
 #ui/layout
 widgets #ui/widgets

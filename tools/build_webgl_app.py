@@ -217,7 +217,7 @@ def build_webgl_app(config: dict) -> dict:
         mf.fortify_minigame_package(
             dist_dir,
             platform="wechat" if target == "wechat-game" else ("douyin" if target == "douyin-game" else "web"),
-            owner=str(config.get("fortify_owner", "xu-language")),
+            owner=str(config.get("fortify_owner", "nouoxu")),
             project=str(config.get("fortify_project", project_root.name)),
             secret=str(config.get("fortify_secret", "nexus-default-watermark-key")),
             appid=str(config.get("appid", "")),

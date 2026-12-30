@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/integration/rendering/three_d"
+@"github.com/nouoxu/nexus/integration/rendering/three_d"
 
-nexus #"github.com/xu-language/nexus/scene"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-policy #"github.com/xu-language/nexus/resources/shadow"
+nexus #"github.com/nouoxu/nexus/scene"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+policy #"github.com/nouoxu/nexus/resources/shadow"
 #errors
 
 pub fn cascade_camera(camera &nexus.Camera3D,aspect f64) policy.CascadeCamera3D {

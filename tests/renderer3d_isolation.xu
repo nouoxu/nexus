@@ -1,16 +1,16 @@
 @main
 
-light_data #"github.com/xu-language/nexus/resources/lighting"
+light_data #"github.com/nouoxu/nexus/resources/lighting"
 #gpu
 #window
 #window/events
 #math
-ren #"github.com/xu-language/nexus/rendering/three_d"
-canvas #"github.com/xu-language/nexus/rendering/two_d"
-shaders #"github.com/xu-language/nexus/assets/shaders/three_d"
-canvas_shaders #"github.com/xu-language/nexus/assets/shaders/two_d"
-meshes #"github.com/xu-language/nexus/resources/mesh"
-fm #"github.com/xu-language/nexus/foundation/math"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+canvas #"github.com/nouoxu/nexus/rendering/two_d"
+shaders #"github.com/nouoxu/nexus/assets/shaders/three_d"
+canvas_shaders #"github.com/nouoxu/nexus/assets/shaders/two_d"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+fm #"github.com/nouoxu/nexus/foundation/math"
 
 fn bad_open(program &ren.ShaderProgram3D) bool {
     ren.open_3d("Rejected 3D shader",32,32,gpu.AUTO,program) >>>(err){ << true }

@@ -1,7 +1,7 @@
 @main
 
-inp #"github.com/xu-language/nexus/input"
-timing #"github.com/xu-language/nexus/timing"
+inp #"github.com/nouoxu/nexus/input"
+timing #"github.com/nouoxu/nexus/timing"
 #errors
 #math
 

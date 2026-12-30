@@ -1,10 +1,10 @@
 @main
 
-aimg #"github.com/xu-language/nexus/assets/image"
-gltf #"github.com/xu-language/nexus/formats/gltf"
-obj #"github.com/xu-language/nexus/formats/obj"
-stl #"github.com/xu-language/nexus/formats/stl"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+aimg #"github.com/nouoxu/nexus/assets/image"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+obj #"github.com/nouoxu/nexus/formats/obj"
+stl #"github.com/nouoxu/nexus/formats/stl"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #crypto/sha256
 #errors
 #os

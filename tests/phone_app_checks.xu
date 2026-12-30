@@ -1,9 +1,9 @@
 @main
 
-app_run #"github.com/xu-language/nexus/integration/application"
-controls #"github.com/xu-language/nexus/input"
-input_bridge #"github.com/xu-language/nexus/integration/input"
-fm #"github.com/xu-language/nexus/foundation/math"
+app_run #"github.com/nouoxu/nexus/integration/application"
+controls #"github.com/nouoxu/nexus/input"
+input_bridge #"github.com/nouoxu/nexus/integration/input"
+fm #"github.com/nouoxu/nexus/foundation/math"
 #window
 
 fn rejects_host(min_w int, min_h int) bool {

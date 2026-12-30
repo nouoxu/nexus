@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "module": "github.com/xu-language/nexus",
+  "module": "github.com/nouoxu/nexus",
   "layers": {
     "foundation": [],
     "platform": [

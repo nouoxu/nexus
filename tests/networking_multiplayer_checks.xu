@@ -2,10 +2,10 @@
 
 #math
 #errors
-fm #"github.com/xu-language/nexus/foundation/math"
-scene #"github.com/xu-language/nexus/scene"
-netw #"github.com/xu-language/nexus/networking"
-netbridge #"github.com/xu-language/nexus/integration/networking"
+fm #"github.com/nouoxu/nexus/foundation/math"
+scene #"github.com/nouoxu/nexus/scene"
+netw #"github.com/nouoxu/nexus/networking"
+netbridge #"github.com/nouoxu/nexus/integration/networking"
 
 fn make_u32_payload(val int) []u8 {
     $bw := netw.new_bit_writer()

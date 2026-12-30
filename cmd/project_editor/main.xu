@@ -1,9 +1,9 @@
 @main
 
-controls #"github.com/xu-language/nexus/input"
-resource #"github.com/xu-language/nexus/resources/scene"
-files #"github.com/xu-language/nexus/integration/scene"
-updater #"github.com/xu-language/nexus/toolchain/updater"
+controls #"github.com/nouoxu/nexus/input"
+resource #"github.com/nouoxu/nexus/resources/scene"
+files #"github.com/nouoxu/nexus/integration/scene"
+updater #"github.com/nouoxu/nexus/toolchain/updater"
 #ui
 #ui/draw
 #ui/layout

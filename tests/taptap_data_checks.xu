@@ -1,6 +1,6 @@
 @main
 
-rt #"github.com/xu-language/nexus/resources/taptap"
+rt #"github.com/nouoxu/nexus/resources/taptap"
 #strings
 
 fn payment_fails(age int, amount int, spent int) bool {

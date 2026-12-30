@@ -1,12 +1,12 @@
-@"github.com/xu-language/nexus/rendering/two_d"
+@"github.com/nouoxu/nexus/rendering/two_d"
 
 #gpu
 #gpu/layout
 #window
 #window/events
 #errors
-canvas #"github.com/xu-language/nexus/resources/canvas"
-present #"github.com/xu-language/nexus/platform/present"
+canvas #"github.com/nouoxu/nexus/resources/canvas"
+present #"github.com/nouoxu/nexus/platform/present"
 
 pub const MAX_TARGET_PIXELS_2D = 16777216
 const DRAW2D_SOLID = 0

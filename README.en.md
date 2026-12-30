@@ -10,7 +10,7 @@
 
 [English](README.en.md) · [简体中文](README.md)
 
-Nexus Engine is a standalone Xu game engine library (`github.com/xu-language/nexus`), currently at version `0.2.6` (aligned with **Xu SDK v0.21.3**).
+Nexus Engine is a standalone Xu game engine library (`github.com/nouoxu/nexus`), currently at version `0.2.6` (aligned with **Xu SDK v0.21.3**).
 
 The engine is built around composition and explicit lifetimes: 2D/3D rendering and windowing sit directly on top of the Xu standard library `gpu` and `window` packages, while Nexus independently provides the scene tree (`SceneTree` + `RuntimeWorld`), explicit frame graph (`FrameGraph3D` + `TransientTexturePool3D` + `ModernPipeline3D`), Meshlet + Reverse-Z Hi-Z + `R32_UINT` Visibility Buffer, Clustered Forward (`16×16×24`, up to 1,024 lights), Split-Sum GGX IBL, L1 SH + DDGI, GTAO / SSR / Karis Bloom / ACES / TAA, modular software HDR/raster rendering (`soft_hdr_*3d` / `software_*3d`), GPU Compute 3×4 linear skinning and animation state machines, 6-DOF rigid bodies (`MAX_RIGID_BODIES = 1024`) / XPBD / articulated ragdolls / vehicle physics, tiled NavMesh + RVO crowd avoidance, zero-allocation XuScript VM + dual-track C99/Xu AOT, the signed `AssetVfs` / `AssetServer` asset pipeline, Audio DSP and Spatial 2.0, XACP automation control, the XUUI editor (`cmd/project_editor`), and multi-platform export. All 56 3D shaders provide MSL / GLSL 450 / HLSL SM 6.0 source parity and verification (hardware GPU pixel verification currently covers macOS arm64 / Metal, alongside project export for iOS / Android / WeChat Mini Games / Douyin Mini Games).
 
@@ -40,7 +40,7 @@ module: example/my_game
 version: !ver 0.1.0
 xu: !ver 0.21.3
 deps:
-  nexus: github.com/xu-language/nexus@^0.1.10
+  nexus: github.com/nouoxu/nexus@^0.1.10
 ```
 
 Common targeted and regression verification targets (see [Node Scenes, Project Scaffolding & Verification Contracts Guide](guides/SCENES_AND_PROJECTS.md#core-contracts) for the full test list):

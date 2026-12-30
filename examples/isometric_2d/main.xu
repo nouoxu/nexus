@@ -5,24 +5,24 @@
 #window
 window_events #window/events
 
-gpu_info #"github.com/xu-language/nexus/platform/gpu"
-canvas_shaders #"github.com/xu-language/nexus/assets/shaders/two_d"
-images #"github.com/xu-language/nexus/assets/image"
-sprite_anim #"github.com/xu-language/nexus/animation/sprite"
-scene_codec #"github.com/xu-language/nexus/formats/scene"
-colors #"github.com/xu-language/nexus/foundation/color"
-fm #"github.com/xu-language/nexus/foundation/math"
-controls #"github.com/xu-language/nexus/input"
-image_render #"github.com/xu-language/nexus/integration/image_render/two_d"
-app_host #"github.com/xu-language/nexus/integration/application"
-phone_controls #"github.com/xu-language/nexus/integration/phone_controls"
-vp #"github.com/xu-language/nexus/integration/viewport"
-scene_render #"github.com/xu-language/nexus/integration/rendering/two_d"
-tilemap_files #"github.com/xu-language/nexus/integration/scene_tilemap2d"
-physics #"github.com/xu-language/nexus/physics2d"
-ren #"github.com/xu-language/nexus/rendering/two_d"
-ren_data #"github.com/xu-language/nexus/resources/canvas"
-nexus #"github.com/xu-language/nexus/scene"
+gpu_info #"github.com/nouoxu/nexus/platform/gpu"
+canvas_shaders #"github.com/nouoxu/nexus/assets/shaders/two_d"
+images #"github.com/nouoxu/nexus/assets/image"
+sprite_anim #"github.com/nouoxu/nexus/animation/sprite"
+scene_codec #"github.com/nouoxu/nexus/formats/scene"
+colors #"github.com/nouoxu/nexus/foundation/color"
+fm #"github.com/nouoxu/nexus/foundation/math"
+controls #"github.com/nouoxu/nexus/input"
+image_render #"github.com/nouoxu/nexus/integration/image_render/two_d"
+app_host #"github.com/nouoxu/nexus/integration/application"
+phone_controls #"github.com/nouoxu/nexus/integration/phone_controls"
+vp #"github.com/nouoxu/nexus/integration/viewport"
+scene_render #"github.com/nouoxu/nexus/integration/rendering/two_d"
+tilemap_files #"github.com/nouoxu/nexus/integration/scene_tilemap2d"
+physics #"github.com/nouoxu/nexus/physics2d"
+ren #"github.com/nouoxu/nexus/rendering/two_d"
+ren_data #"github.com/nouoxu/nexus/resources/canvas"
+nexus #"github.com/nouoxu/nexus/scene"
 #crypto/sha256
 #errors
 #math
@@ -30,7 +30,7 @@ nexus #"github.com/xu-language/nexus/scene"
 #strconv
 #path/filepath
 #strings
-files #"github.com/xu-language/nexus/internal/file_snapshot"
+files #"github.com/nouoxu/nexus/internal/file_snapshot"
 
 const ASSETS = "examples/isometric_2d/assets"
 

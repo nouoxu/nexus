@@ -1,19 +1,19 @@
 @main
 
-app_run #"github.com/xu-language/nexus/integration/application"
-assets #"github.com/xu-language/nexus/integration/assets"
-bundle #"github.com/xu-language/nexus/integration/bundle"
-rworld #"github.com/xu-language/nexus/integration/world"
-rt #"github.com/xu-language/nexus/integration/script_runtime"
-ev #"github.com/xu-language/nexus/foundation/events"
-fm #"github.com/xu-language/nexus/foundation/math"
-inp #"github.com/xu-language/nexus/input"
-mixer #"github.com/xu-language/nexus/audio/mixer"
-nav #"github.com/xu-language/nexus/navigation"
-phys #"github.com/xu-language/nexus/physics3d"
-vfx #"github.com/xu-language/nexus/vfx"
+app_run #"github.com/nouoxu/nexus/integration/application"
+assets #"github.com/nouoxu/nexus/integration/assets"
+bundle #"github.com/nouoxu/nexus/integration/bundle"
+rworld #"github.com/nouoxu/nexus/integration/world"
+rt #"github.com/nouoxu/nexus/integration/script_runtime"
+ev #"github.com/nouoxu/nexus/foundation/events"
+fm #"github.com/nouoxu/nexus/foundation/math"
+inp #"github.com/nouoxu/nexus/input"
+mixer #"github.com/nouoxu/nexus/audio/mixer"
+nav #"github.com/nouoxu/nexus/navigation"
+phys #"github.com/nouoxu/nexus/physics3d"
+vfx #"github.com/nouoxu/nexus/vfx"
 bc #script/bytecode
-host #"github.com/xu-language/nexus/script/host"
+host #"github.com/nouoxu/nexus/script/host"
 #crypto/sha256
 #errors
 #math

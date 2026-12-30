@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/integration/lighting"
+@"github.com/nouoxu/nexus/integration/lighting"
 
-scene #"github.com/xu-language/nexus/scene"
-lights #"github.com/xu-language/nexus/resources/lighting"
-shadows #"github.com/xu-language/nexus/resources/shadow"
+scene #"github.com/nouoxu/nexus/scene"
+lights #"github.com/nouoxu/nexus/resources/lighting"
+shadows #"github.com/nouoxu/nexus/resources/shadow"
 #errors
 
 // Bindings use full IDs scoped to the same SceneTree, like scene mesh/sprite

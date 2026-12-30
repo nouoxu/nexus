@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/console"
+@"github.com/nouoxu/nexus/console"
 
-plat #"github.com/xu-language/nexus/platform/console"
-rc #"github.com/xu-language/nexus/resources/console"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+plat #"github.com/nouoxu/nexus/platform/console"
+rc #"github.com/nouoxu/nexus/resources/console"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #errors
 #os
 #path/filepath

@@ -2,18 +2,18 @@
 
 #gpu
 
-gpu_info #"github.com/xu-language/nexus/platform/gpu"
+gpu_info #"github.com/nouoxu/nexus/platform/gpu"
 
-canvas_shaders #"github.com/xu-language/nexus/assets/shaders/two_d"
+canvas_shaders #"github.com/nouoxu/nexus/assets/shaders/two_d"
 
-ren_data #"github.com/xu-language/nexus/resources/canvas"
+ren_data #"github.com/nouoxu/nexus/resources/canvas"
 
-image_render #"github.com/xu-language/nexus/integration/image_render/two_d"
-images #"github.com/xu-language/nexus/assets/image"
-colors #"github.com/xu-language/nexus/foundation/color"
-ren #"github.com/xu-language/nexus/rendering/two_d"
-sprite_anim #"github.com/xu-language/nexus/animation/sprite"
-fm #"github.com/xu-language/nexus/foundation/math"
+image_render #"github.com/nouoxu/nexus/integration/image_render/two_d"
+images #"github.com/nouoxu/nexus/assets/image"
+colors #"github.com/nouoxu/nexus/foundation/color"
+ren #"github.com/nouoxu/nexus/rendering/two_d"
+sprite_anim #"github.com/nouoxu/nexus/animation/sprite"
+fm #"github.com/nouoxu/nexus/foundation/math"
 
 fn begin_rejected(renderer $&ren.Renderer2D, background int) bool {
     renderer.begin(background) >>> (err) { << true }

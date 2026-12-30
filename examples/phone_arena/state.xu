@@ -1,7 +1,7 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-files #"github.com/xu-language/nexus/internal/file_snapshot"
+fm #"github.com/nouoxu/nexus/foundation/math"
+files #"github.com/nouoxu/nexus/internal/file_snapshot"
 #encoding/json
 #os
 #strconv

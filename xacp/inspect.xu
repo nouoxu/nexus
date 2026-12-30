@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/xacp"
+@"github.com/nouoxu/nexus/xacp"
 
-timing #"github.com/xu-language/nexus/timing"
+timing #"github.com/nouoxu/nexus/timing"
 #encoding/xun
 #errors
 #strconv

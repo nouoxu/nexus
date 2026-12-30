@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/integration/rendering/nx2d"
+@"github.com/nouoxu/nexus/integration/rendering/nx2d"
 
-webgl #"github.com/xu-language/nexus/integration/rendering/webgl"
+webgl #"github.com/nouoxu/nexus/integration/rendering/webgl"
 #math
 
 pub const NX2D_M0 = 0x4e // 'N'

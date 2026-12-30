@@ -1,8 +1,8 @@
 @main
 
-plat #"github.com/xu-language/nexus/platform/steam"
-st #"github.com/xu-language/nexus/steam"
-rs #"github.com/xu-language/nexus/resources/steam"
+plat #"github.com/nouoxu/nexus/platform/steam"
+st #"github.com/nouoxu/nexus/steam"
+rs #"github.com/nouoxu/nexus/resources/steam"
 #os
 #strings
 

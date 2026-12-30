@@ -1,8 +1,8 @@
 @main
 
-physics2d #"github.com/xu-language/nexus/physics2d"
-fm #"github.com/xu-language/nexus/foundation/math"
-rworld #"github.com/xu-language/nexus/integration/world"
+physics2d #"github.com/nouoxu/nexus/physics2d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+rworld #"github.com/nouoxu/nexus/integration/world"
 
 fn run() int {
     $world := rworld.new_runtime_world_2d("World", 128, 60, 8, 64, 16) >>>

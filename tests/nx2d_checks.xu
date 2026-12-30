@@ -1,7 +1,7 @@
 @main
 
-nx2d #"github.com/xu-language/nexus/integration/rendering/nx2d"
-webgl #"github.com/xu-language/nexus/integration/rendering/webgl"
+nx2d #"github.com/nouoxu/nexus/integration/rendering/nx2d"
+webgl #"github.com/nouoxu/nexus/integration/rendering/webgl"
 #errors
 
 fn assert_true(cond bool, msg string) int {

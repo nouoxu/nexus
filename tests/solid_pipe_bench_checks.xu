@@ -1,13 +1,13 @@
 @main
 
-agent #"github.com/xu-language/nexus/integration/agent"
-fm #"github.com/xu-language/nexus/foundation/math"
-mdl #"github.com/xu-language/nexus/modeling"
-proj #"github.com/xu-language/nexus/integration/project"
-resource #"github.com/xu-language/nexus/resources/scene"
-rm #"github.com/xu-language/nexus/resources/modeling"
-scene_fmt #"github.com/xu-language/nexus/formats/scene"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+agent #"github.com/nouoxu/nexus/integration/agent"
+fm #"github.com/nouoxu/nexus/foundation/math"
+mdl #"github.com/nouoxu/nexus/modeling"
+proj #"github.com/nouoxu/nexus/integration/project"
+resource #"github.com/nouoxu/nexus/resources/scene"
+rm #"github.com/nouoxu/nexus/resources/modeling"
+scene_fmt #"github.com/nouoxu/nexus/formats/scene"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #encoding/json
 #errors
 #os

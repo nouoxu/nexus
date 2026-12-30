@@ -1,8 +1,8 @@
 @main
 
-compiler #"github.com/xu-language/nexus/script/profile"
+compiler #"github.com/nouoxu/nexus/script/profile"
 aot #script/aot
-files #"github.com/xu-language/nexus/internal/file_snapshot"
+files #"github.com/nouoxu/nexus/internal/file_snapshot"
 #os
 #errors
 

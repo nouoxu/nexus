@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/rendering/three_d"
+@"github.com/nouoxu/nexus/rendering/three_d"
 
-images #"github.com/xu-language/nexus/resources/image"
+images #"github.com/nouoxu/nexus/resources/image"
 #gpu
 layout #gpu/layout
 #errors

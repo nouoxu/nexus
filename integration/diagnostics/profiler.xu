@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/integration/diagnostics"
+@"github.com/nouoxu/nexus/integration/diagnostics"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-timing #"github.com/xu-language/nexus/timing"
-ui_bridge #"github.com/xu-language/nexus/integration/ui"
+fm #"github.com/nouoxu/nexus/foundation/math"
+timing #"github.com/nouoxu/nexus/timing"
+ui_bridge #"github.com/nouoxu/nexus/integration/ui"
 #gpu
 #ui/draw
 #ui/layout

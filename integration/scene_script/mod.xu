@@ -1,11 +1,11 @@
-@"github.com/xu-language/nexus/integration/scene_script"
+@"github.com/nouoxu/nexus/integration/scene_script"
 
-resource #"github.com/xu-language/nexus/resources/scene"
-node_files #"github.com/xu-language/nexus/integration/scene"
-nexus #"github.com/xu-language/nexus/scene"
+resource #"github.com/nouoxu/nexus/resources/scene"
+node_files #"github.com/nouoxu/nexus/integration/scene"
+nexus #"github.com/nouoxu/nexus/scene"
 bc #script/bytecode
-host #"github.com/xu-language/nexus/script/host"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+host #"github.com/nouoxu/nexus/script/host"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #crypto/sha256
 #path/filepath
 #errors

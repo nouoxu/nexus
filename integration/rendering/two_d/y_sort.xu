@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/integration/rendering/two_d"
+@"github.com/nouoxu/nexus/integration/rendering/two_d"
 
-canvas #"github.com/xu-language/nexus/resources/canvas"
-fm #"github.com/xu-language/nexus/foundation/math"
-nexus #"github.com/xu-language/nexus/scene"
+canvas #"github.com/nouoxu/nexus/resources/canvas"
+fm #"github.com/nouoxu/nexus/foundation/math"
+nexus #"github.com/nouoxu/nexus/scene"
 #errors
 
 pub const MAX_YSORT_ITEMS = 65536

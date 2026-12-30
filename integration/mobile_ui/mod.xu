@@ -1,10 +1,10 @@
-@"github.com/xu-language/nexus/integration/mobile_ui"
+@"github.com/nouoxu/nexus/integration/mobile_ui"
 
 // Mobile-native adapter translating Xu stdlib `#ui/widgets` models
 // (Styles, Card, Divider, Badge, Switch, Button) into Nexus NX2D command streams.
 // Kept inside `nexus/platform/mobile_native/` so Wasm mini-program builds add 0 bytes.
 
-nx2d #"github.com/xu-language/nexus/integration/rendering/nx2d"
+nx2d #"github.com/nouoxu/nexus/integration/rendering/nx2d"
 #ui
 #ui/draw
 #ui/layout

@@ -1,7 +1,7 @@
 @main
 
-mn #"github.com/xu-language/nexus/platform/mobile_native"
-nx2d #"github.com/xu-language/nexus/integration/rendering/nx2d"
+mn #"github.com/nouoxu/nexus/platform/mobile_native"
+nx2d #"github.com/nouoxu/nexus/integration/rendering/nx2d"
 #audio/stream
 #errors
 #ffi

@@ -1,7 +1,7 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-ui_bridge #"github.com/xu-language/nexus/integration/ui"
+fm #"github.com/nouoxu/nexus/foundation/math"
+ui_bridge #"github.com/nouoxu/nexus/integration/ui"
 #math
 #ui/draw
 #ui/layout

@@ -1,7 +1,7 @@
 @main
 
-mix #"github.com/xu-language/nexus/audio/mixer"
-pcm #"github.com/xu-language/nexus/resources/audio"
+mix #"github.com/nouoxu/nexus/audio/mixer"
+pcm #"github.com/nouoxu/nexus/resources/audio"
 #math
 
 fn make_clip(rate int, channels int, samples []int) pcm.Clip { << pcm.pcm16(rate, channels, samples) >>> }

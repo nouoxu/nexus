@@ -1,7 +1,7 @@
-@"github.com/xu-language/nexus/integration/image_render/three_d"
+@"github.com/nouoxu/nexus/integration/image_render/three_d"
 
-images #"github.com/xu-language/nexus/resources/image"
-ren #"github.com/xu-language/nexus/rendering/three_d"
+images #"github.com/nouoxu/nexus/resources/image"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
 
 // Color space is explicit: typical base-color PNG data uses srgb=true.
 pub fn upload_image_3d(device &ren.Device3D, image &images.ImageRGBA8, srgb bool, linear bool, repeat bool) ren.Texture3D {

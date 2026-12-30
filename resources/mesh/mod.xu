@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/resources/mesh"
+@"github.com/nouoxu/nexus/resources/mesh"
 
-fm #"github.com/xu-language/nexus/foundation/math"
+fm #"github.com/nouoxu/nexus/foundation/math"
 #errors
 #math
 

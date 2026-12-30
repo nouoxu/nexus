@@ -18,17 +18,17 @@ phone #ui/phone
 widgets #ui/widgets
 #window
 wev #window/events
-fm #"github.com/xu-language/nexus/foundation/math"
-ui_bridge #"github.com/xu-language/nexus/integration/ui"
-scene_render #"github.com/xu-language/nexus/integration/rendering/three_d"
-lights #"github.com/xu-language/nexus/resources/lighting"
-meshes #"github.com/xu-language/nexus/resources/mesh"
-platform_present #"github.com/xu-language/nexus/platform/present"
-ren2 #"github.com/xu-language/nexus/rendering/two_d"
-ren3 #"github.com/xu-language/nexus/rendering/three_d"
-scene #"github.com/xu-language/nexus/scene"
-shaders2 #"github.com/xu-language/nexus/assets/shaders/two_d"
-shaders3 #"github.com/xu-language/nexus/assets/shaders/three_d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+ui_bridge #"github.com/nouoxu/nexus/integration/ui"
+scene_render #"github.com/nouoxu/nexus/integration/rendering/three_d"
+lights #"github.com/nouoxu/nexus/resources/lighting"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+platform_present #"github.com/nouoxu/nexus/platform/present"
+ren2 #"github.com/nouoxu/nexus/rendering/two_d"
+ren3 #"github.com/nouoxu/nexus/rendering/three_d"
+scene #"github.com/nouoxu/nexus/scene"
+shaders2 #"github.com/nouoxu/nexus/assets/shaders/two_d"
+shaders3 #"github.com/nouoxu/nexus/assets/shaders/three_d"
 
 const PX_BG = 269754367 // 0x10141FFF
 const PX_PANEL = 404498431 // 0x181C27FF

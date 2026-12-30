@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/assets/audio"
+@"github.com/nouoxu/nexus/assets/audio"
 
-wav #"github.com/xu-language/nexus/formats/wav"
+wav #"github.com/nouoxu/nexus/formats/wav"
 #os
 #strings
 #errors

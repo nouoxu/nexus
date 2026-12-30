@@ -13,8 +13,8 @@ if platform.system() not in ('Darwin', 'Linux'):
     raise SystemExit('canvas memory check requires ps RSS sampling on macOS/Linux')
 
 SOURCE = '''@main
-canvas #"github.com/xu-language/nexus/resources/canvas"
-fm #"github.com/xu-language/nexus/foundation/math"
+canvas #"github.com/nouoxu/nexus/resources/canvas"
+fm #"github.com/nouoxu/nexus/foundation/math"
 fn inaccessible(batch &canvas.Batch2D, index int) bool {
     batch.vertex_at(index) >>> (err) { << true }
     << false
@@ -59,7 +59,7 @@ def marker(child, expected):
 with tempfile.TemporaryDirectory(prefix='canvas memory ') as directory:
     root = Path(directory)
     version = re.search(r'^xu: !ver (.+)$', (ROOT/'xu.xun').read_text(), re.M)[1]
-    (root/'xu.xun').write_text(f'module: test/canvas_memory\nversion: !ver 0.1.0\nxu: !ver {version}\nrequire:\n  "github.com/xu-language/nexus": file:{ROOT}\n')
+    (root/'xu.xun').write_text(f'module: test/canvas_memory\nversion: !ver 0.1.0\nxu: !ver {version}\nrequire:\n  "github.com/nouoxu/nexus": file:{ROOT}\n')
     (root/'main.xu').write_text(SOURCE)
     binary = root/'memory-check'
     subprocess.run([XU, 'build', root, '-o', binary], check=True)

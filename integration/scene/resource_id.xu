@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/integration/scene"
+@"github.com/nouoxu/nexus/integration/scene"
 
-resource #"github.com/xu-language/nexus/resources/scene"
+resource #"github.com/nouoxu/nexus/resources/scene"
 #crypto/rand
 #encoding/hex
 #errors

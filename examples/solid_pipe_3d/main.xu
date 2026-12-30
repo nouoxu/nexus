@@ -1,7 +1,7 @@
 @main
 
-agent #"github.com/xu-language/nexus/integration/agent"
-fm #"github.com/xu-language/nexus/foundation/math"
+agent #"github.com/nouoxu/nexus/integration/agent"
+fm #"github.com/nouoxu/nexus/foundation/math"
 #errors
 #os
 

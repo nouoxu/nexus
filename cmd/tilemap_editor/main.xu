@@ -1,7 +1,7 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-project #"github.com/xu-language/nexus/integration/project"
+fm #"github.com/nouoxu/nexus/foundation/math"
+project #"github.com/nouoxu/nexus/integration/project"
 #errors
 #math
 #os

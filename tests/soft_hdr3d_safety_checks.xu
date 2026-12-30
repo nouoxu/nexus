@@ -1,12 +1,12 @@
 @main
 
 #math
-fm #"github.com/xu-language/nexus/foundation/math"
-rmesh #"github.com/xu-language/nexus/resources/mesh"
-rlight #"github.com/xu-language/nexus/resources/lighting"
-rshd #"github.com/xu-language/nexus/resources/shadow"
-scene #"github.com/xu-language/nexus/scene"
-ren3 #"github.com/xu-language/nexus/rendering/three_d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+rmesh #"github.com/nouoxu/nexus/resources/mesh"
+rlight #"github.com/nouoxu/nexus/resources/lighting"
+rshd #"github.com/nouoxu/nexus/resources/shadow"
+scene #"github.com/nouoxu/nexus/scene"
+ren3 #"github.com/nouoxu/nexus/rendering/three_d"
 
 fn px_alpha(px int) int { << px & 255 }
 fn px_red(px int) int { << (px >> 24) & 255 }

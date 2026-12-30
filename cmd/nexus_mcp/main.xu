@@ -5,7 +5,7 @@
 #os
 #strconv
 #strings
-updater #"github.com/xu-language/nexus/toolchain/updater"
+updater #"github.com/nouoxu/nexus/toolchain/updater"
 
 const MCP_PROTOCOL_VERSION = "2024-11-05"
 const MCP_SERVER_NAME = "nexus-mcp"

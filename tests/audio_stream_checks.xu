@@ -1,9 +1,9 @@
 @main
 
-mix #"github.com/xu-language/nexus/audio/mixer"
-pcm #"github.com/xu-language/nexus/resources/audio"
-music #"github.com/xu-language/nexus/integration/audio_stream"
-assets #"github.com/xu-language/nexus/assets/audio"
+mix #"github.com/nouoxu/nexus/audio/mixer"
+pcm #"github.com/nouoxu/nexus/resources/audio"
+music #"github.com/nouoxu/nexus/integration/audio_stream"
+assets #"github.com/nouoxu/nexus/assets/audio"
 #os
 
 fn feed_rejected(mixer $&mix.Mixer, id int, samples &[]int) bool { mixer.feed_stream(id, samples, false) >>> (err) { << true }

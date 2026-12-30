@@ -1,7 +1,7 @@
-@"github.com/xu-language/nexus/integration/rendering/three_d"
+@"github.com/nouoxu/nexus/integration/rendering/three_d"
 
-nexus #"github.com/xu-language/nexus/scene"
-ren #"github.com/xu-language/nexus/rendering/three_d"
+nexus #"github.com/nouoxu/nexus/scene"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
 #errors
 
 // Validate the candidate surface, independently of an old material that is being

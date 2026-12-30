@@ -1,11 +1,11 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-rm #"github.com/xu-language/nexus/resources/modeling"
-mod #"github.com/xu-language/nexus/modeling"
-imod #"github.com/xu-language/nexus/integration/modeling"
-meshes #"github.com/xu-language/nexus/resources/mesh"
-physics3d #"github.com/xu-language/nexus/physics3d"
+fm #"github.com/nouoxu/nexus/foundation/math"
+rm #"github.com/nouoxu/nexus/resources/modeling"
+mod #"github.com/nouoxu/nexus/modeling"
+imod #"github.com/nouoxu/nexus/integration/modeling"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+physics3d #"github.com/nouoxu/nexus/physics3d"
 #math
 
 fn near(a f64, b f64) bool { << math.abs(a - b) < 0.0001 }

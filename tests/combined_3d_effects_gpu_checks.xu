@@ -12,18 +12,18 @@
 #ui/layout
 widgets #ui/widgets
 #window
-fm #"github.com/xu-language/nexus/foundation/math"
-mesh #"github.com/xu-language/nexus/resources/mesh"
-lights #"github.com/xu-language/nexus/resources/lighting"
-nexus #"github.com/xu-language/nexus/scene"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-ren2 #"github.com/xu-language/nexus/rendering/two_d"
-shd #"github.com/xu-language/nexus/assets/shaders/three_d"
-shd2 #"github.com/xu-language/nexus/assets/shaders/two_d"
-modern #"github.com/xu-language/nexus/integration/rendering/three_d"
-ui_bridge #"github.com/xu-language/nexus/integration/ui"
-vp_mod #"github.com/xu-language/nexus/integration/viewport"
-diag #"github.com/xu-language/nexus/integration/diagnostics"
+fm #"github.com/nouoxu/nexus/foundation/math"
+mesh #"github.com/nouoxu/nexus/resources/mesh"
+lights #"github.com/nouoxu/nexus/resources/lighting"
+nexus #"github.com/nouoxu/nexus/scene"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+ren2 #"github.com/nouoxu/nexus/rendering/two_d"
+shd #"github.com/nouoxu/nexus/assets/shaders/three_d"
+shd2 #"github.com/nouoxu/nexus/assets/shaders/two_d"
+modern #"github.com/nouoxu/nexus/integration/rendering/three_d"
+ui_bridge #"github.com/nouoxu/nexus/integration/ui"
+vp_mod #"github.com/nouoxu/nexus/integration/viewport"
+diag #"github.com/nouoxu/nexus/integration/diagnostics"
 
 fn check(cond bool, msg string) int {
     if !cond { >> errors.new("combined 3d gpu check failed: " + msg) }

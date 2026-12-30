@@ -1,9 +1,9 @@
-@"github.com/xu-language/nexus/integration/scene_script"
+@"github.com/nouoxu/nexus/integration/scene_script"
 
-resource #"github.com/xu-language/nexus/resources/scene"
-nexus #"github.com/xu-language/nexus/scene"
+resource #"github.com/nouoxu/nexus/resources/scene"
+nexus #"github.com/nouoxu/nexus/scene"
 bc #script/bytecode
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #crypto/sha256
 #path/filepath
 #errors

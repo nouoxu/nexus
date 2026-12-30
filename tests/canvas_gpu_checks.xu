@@ -1,8 +1,8 @@
 @main
-ren #"github.com/xu-language/nexus/rendering/two_d"
-canvas #"github.com/xu-language/nexus/resources/canvas"
-shaders #"github.com/xu-language/nexus/assets/shaders/two_d"
-fm #"github.com/xu-language/nexus/foundation/math"
+ren #"github.com/nouoxu/nexus/rendering/two_d"
+canvas #"github.com/nouoxu/nexus/resources/canvas"
+shaders #"github.com/nouoxu/nexus/assets/shaders/two_d"
+fm #"github.com/nouoxu/nexus/foundation/math"
 #gpu
 #window
 #window/events

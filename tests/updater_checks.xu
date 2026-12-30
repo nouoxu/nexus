@@ -1,6 +1,6 @@
 @main
 
-upd #"github.com/xu-language/nexus/toolchain/updater"
+upd #"github.com/nouoxu/nexus/toolchain/updater"
 #archive/tar
 #archive/zip
 #compress/gzip

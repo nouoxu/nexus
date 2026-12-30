@@ -1,18 +1,18 @@
-@"github.com/xu-language/nexus/integration/script_runtime"
+@"github.com/nouoxu/nexus/integration/script_runtime"
 
 #errors
 #math
-fm #"github.com/xu-language/nexus/foundation/math"
-nexus #"github.com/xu-language/nexus/scene"
-inp #"github.com/xu-language/nexus/input"
-phys #"github.com/xu-language/nexus/physics3d"
-mixer #"github.com/xu-language/nexus/audio/mixer"
-nav #"github.com/xu-language/nexus/navigation"
-vfx #"github.com/xu-language/nexus/vfx"
-abi #"github.com/xu-language/nexus/script/abi"
+fm #"github.com/nouoxu/nexus/foundation/math"
+nexus #"github.com/nouoxu/nexus/scene"
+inp #"github.com/nouoxu/nexus/input"
+phys #"github.com/nouoxu/nexus/physics3d"
+mixer #"github.com/nouoxu/nexus/audio/mixer"
+nav #"github.com/nouoxu/nexus/navigation"
+vfx #"github.com/nouoxu/nexus/vfx"
+abi #"github.com/nouoxu/nexus/script/abi"
 bc #script/bytecode
 vm #script/vm
-host #"github.com/xu-language/nexus/script/host"
+host #"github.com/nouoxu/nexus/script/host"
 
 pub const MAX_HOST_CALLS_PER_TICK = 128
 const NAV_CACHE_CAPACITY = 32

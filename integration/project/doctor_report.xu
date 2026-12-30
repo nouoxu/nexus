@@ -1,9 +1,9 @@
-@"github.com/xu-language/nexus/integration/project"
+@"github.com/nouoxu/nexus/integration/project"
 
-rp #"github.com/xu-language/nexus/resources/project"
-rs #"github.com/xu-language/nexus/resources/steam"
-rc #"github.com/xu-language/nexus/resources/console"
-rt #"github.com/xu-language/nexus/resources/taptap"
+rp #"github.com/nouoxu/nexus/resources/project"
+rs #"github.com/nouoxu/nexus/resources/steam"
+rc #"github.com/nouoxu/nexus/resources/console"
+rt #"github.com/nouoxu/nexus/resources/taptap"
 #encoding/json
 #path/filepath
 #strings
@@ -184,10 +184,10 @@ pub fn diagnose_project_with_options(project_path string, opts &DoctorOptions) D
     } else {
         xun_raw := try_read_xun(&xun_res)
         xun_xu_ver = extract_xun_xu_version(&xun_raw)
-        if !strings.contains(&xun_raw, "github.com/xu-language/nexus") {
+        if !strings.contains(&xun_raw, "github.com/nouoxu/nexus") {
             push_issue($&issues, $&errors, $&warnings, "PROJ-004", "warning", "manifest", "xu.xun",
-                "xu.xun does not declare github.com/xu-language/nexus dependency",
-                "Add \"github.com/xu-language/nexus\" under require: in xu.xun", false)
+                "xu.xun does not declare github.com/nouoxu/nexus dependency",
+                "Add \"github.com/nouoxu/nexus\" under require: in xu.xun", false)
         } else {
             dep_path := extract_nexus_file_dep(&xun_raw)
             if dep_path.len > 0 {
@@ -199,7 +199,7 @@ pub fn diagnose_project_with_options(project_path string, opts &DoctorOptions) D
                 if try_stat_size(&dep_abs) < 0 {
                     push_issue($&issues, $&errors, $&warnings, "PROJ-024", "warning", "toolchain", "xu.xun",
                         "nexus file dependency path '" + dep_path + "' does not exist",
-                        "Update github.com/xu-language/nexus path in xu.xun to a valid Nexus checkout", false)
+                        "Update github.com/nouoxu/nexus path in xu.xun to a valid Nexus checkout", false)
                 } else {
                     local_nexus_abs = dep_abs + ""
                 }

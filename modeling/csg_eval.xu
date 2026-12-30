@@ -1,7 +1,7 @@
-@"github.com/xu-language/nexus/modeling"
+@"github.com/nouoxu/nexus/modeling"
 
-fm #"github.com/xu-language/nexus/foundation/math"
-rm #"github.com/xu-language/nexus/resources/modeling"
+fm #"github.com/nouoxu/nexus/foundation/math"
+rm #"github.com/nouoxu/nexus/resources/modeling"
 #errors
 #math
 

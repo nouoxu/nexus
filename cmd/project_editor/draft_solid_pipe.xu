@@ -1,11 +1,11 @@
 @main
 
-fm #"github.com/xu-language/nexus/foundation/math"
-gltf #"github.com/xu-language/nexus/formats/gltf"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
-mod #"github.com/xu-language/nexus/modeling"
-rm #"github.com/xu-language/nexus/resources/modeling"
-resource #"github.com/xu-language/nexus/resources/scene"
+fm #"github.com/nouoxu/nexus/foundation/math"
+gltf #"github.com/nouoxu/nexus/formats/gltf"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
+mod #"github.com/nouoxu/nexus/modeling"
+rm #"github.com/nouoxu/nexus/resources/modeling"
+resource #"github.com/nouoxu/nexus/resources/scene"
 #errors
 #math
 

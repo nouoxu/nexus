@@ -1,8 +1,8 @@
 @main
 
-rp #"github.com/xu-language/nexus/resources/project"
-proj #"github.com/xu-language/nexus/integration/project"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+rp #"github.com/nouoxu/nexus/resources/project"
+proj #"github.com/nouoxu/nexus/integration/project"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #encoding/json
 #errors
 #os

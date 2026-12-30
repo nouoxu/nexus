@@ -1,12 +1,12 @@
-@"github.com/xu-language/nexus/integration/project"
+@"github.com/nouoxu/nexus/integration/project"
 
-rp #"github.com/xu-language/nexus/resources/project"
-rs #"github.com/xu-language/nexus/resources/steam"
-rc #"github.com/xu-language/nexus/resources/console"
-rt #"github.com/xu-language/nexus/resources/taptap"
-resource #"github.com/xu-language/nexus/resources/scene"
-scene_fmt #"github.com/xu-language/nexus/formats/scene"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+rp #"github.com/nouoxu/nexus/resources/project"
+rs #"github.com/nouoxu/nexus/resources/steam"
+rc #"github.com/nouoxu/nexus/resources/console"
+rt #"github.com/nouoxu/nexus/resources/taptap"
+resource #"github.com/nouoxu/nexus/resources/scene"
+scene_fmt #"github.com/nouoxu/nexus/formats/scene"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #errors
 #os
 #path/filepath

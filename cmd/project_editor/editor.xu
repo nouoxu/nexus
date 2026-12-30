@@ -1,6 +1,6 @@
 @main
 
-resource #"github.com/xu-language/nexus/resources/scene"
+resource #"github.com/nouoxu/nexus/resources/scene"
 #ui
 #ui/draw
 #ui/layout

@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/audio/mixer"
+@"github.com/nouoxu/nexus/audio/mixer"
 
-pcm #"github.com/xu-language/nexus/resources/audio"
+pcm #"github.com/nouoxu/nexus/resources/audio"
 #crypto/sha256
 #errors
 

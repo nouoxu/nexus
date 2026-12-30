@@ -1,4 +1,4 @@
-XU ?= $(if $(wildcard ../xu/bin/xu),../xu/bin/xu,xu)
+XU ?= $(if $(wildcard ../xu/bin/xu),../xu/bin/xu,$(if $(wildcard ../../ripetap/xu/bin/xu),../../ripetap/xu/bin/xu,xu))
 XU_BUILD_FLAGS ?= --ic
 XU_JOBS ?= 8
 PYTHON ?= python3
@@ -1362,6 +1362,6 @@ gnm-import:
 	$(PYTHON) tools/import_gnm_xuhead.py --from-hf --variant head --keep-cornea --output build/gnm/gnm_head_pca.xuhead
 
 site:
-	python3 ../website/site-kit/build.py --repo . --output site/dist
+	python3 $(if $(wildcard ../website/site-kit/build.py),../website/site-kit/build.py,../../ripetap/website/site-kit/build.py) --repo . --output site/dist
 site-serve: site
 	python3 -m http.server 8090 --bind 127.0.0.1 --directory site/dist

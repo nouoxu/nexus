@@ -1,16 +1,16 @@
 @main
 
-controls #"github.com/xu-language/nexus/input"
-diag #"github.com/xu-language/nexus/foundation/diagnostics"
-ecs #"github.com/xu-language/nexus/ecs"
-fm #"github.com/xu-language/nexus/foundation/math"
-inspect #"github.com/xu-language/nexus/integration/inspect"
-phys #"github.com/xu-language/nexus/physics3d"
-scene #"github.com/xu-language/nexus/scene"
-skel #"github.com/xu-language/nexus/animation/skeletal"
-timing #"github.com/xu-language/nexus/timing"
-world #"github.com/xu-language/nexus/integration/world"
-xacp #"github.com/xu-language/nexus/xacp"
+controls #"github.com/nouoxu/nexus/input"
+diag #"github.com/nouoxu/nexus/foundation/diagnostics"
+ecs #"github.com/nouoxu/nexus/ecs"
+fm #"github.com/nouoxu/nexus/foundation/math"
+inspect #"github.com/nouoxu/nexus/integration/inspect"
+phys #"github.com/nouoxu/nexus/physics3d"
+scene #"github.com/nouoxu/nexus/scene"
+skel #"github.com/nouoxu/nexus/animation/skeletal"
+timing #"github.com/nouoxu/nexus/timing"
+world #"github.com/nouoxu/nexus/integration/world"
+xacp #"github.com/nouoxu/nexus/xacp"
 #encoding/xun
 #errors
 #os

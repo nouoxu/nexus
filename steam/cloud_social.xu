@@ -1,8 +1,8 @@
-@"github.com/xu-language/nexus/steam"
+@"github.com/nouoxu/nexus/steam"
 
-plat #"github.com/xu-language/nexus/platform/steam"
-rs #"github.com/xu-language/nexus/resources/steam"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+plat #"github.com/nouoxu/nexus/platform/steam"
+rs #"github.com/nouoxu/nexus/resources/steam"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #errors
 #os
 #path/filepath

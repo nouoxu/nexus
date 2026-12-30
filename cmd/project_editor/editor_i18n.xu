@@ -1,6 +1,6 @@
 @main
 
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #encoding/json
 #path/filepath
 #strings

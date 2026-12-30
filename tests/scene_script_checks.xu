@@ -1,8 +1,8 @@
 @main
-loader #"github.com/xu-language/nexus/integration/scene_script"
-files #"github.com/xu-language/nexus/integration/scene"
-codec #"github.com/xu-language/nexus/formats/scene"
-nexus #"github.com/xu-language/nexus/scene"
+loader #"github.com/nouoxu/nexus/integration/scene_script"
+files #"github.com/nouoxu/nexus/integration/scene"
+codec #"github.com/nouoxu/nexus/formats/scene"
+nexus #"github.com/nouoxu/nexus/scene"
 #os
 #math
 

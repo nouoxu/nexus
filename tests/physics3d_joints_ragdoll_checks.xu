@@ -3,14 +3,14 @@
 #gpu
 #math
 #time
-fm #"github.com/xu-language/nexus/foundation/math"
-phys #"github.com/xu-language/nexus/physics3d"
-meshes #"github.com/xu-language/nexus/resources/mesh"
-ren #"github.com/xu-language/nexus/rendering/three_d"
-shd #"github.com/xu-language/nexus/assets/shaders/three_d"
-anim #"github.com/xu-language/nexus/integration/gltf_render"
-nexus #"github.com/xu-language/nexus/scene"
-light_data #"github.com/xu-language/nexus/resources/lighting"
+fm #"github.com/nouoxu/nexus/foundation/math"
+phys #"github.com/nouoxu/nexus/physics3d"
+meshes #"github.com/nouoxu/nexus/resources/mesh"
+ren #"github.com/nouoxu/nexus/rendering/three_d"
+shd #"github.com/nouoxu/nexus/assets/shaders/three_d"
+anim #"github.com/nouoxu/nexus/integration/gltf_render"
+nexus #"github.com/nouoxu/nexus/scene"
+light_data #"github.com/nouoxu/nexus/resources/lighting"
 
 fn ch_g(c int) int { << (c >> 16) & 255 }
 fn ch_r(c int) int { << (c >> 24) & 255 }

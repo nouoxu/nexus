@@ -1,6 +1,6 @@
-@"github.com/xu-language/nexus/resources/shadow"
+@"github.com/nouoxu/nexus/resources/shadow"
 
-lights #"github.com/xu-language/nexus/resources/lighting"
+lights #"github.com/nouoxu/nexus/resources/lighting"
 #errors
 
 pub struct PunctualSettings3D {

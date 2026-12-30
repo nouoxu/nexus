@@ -137,7 +137,7 @@ def main() -> int:
         # 3. Verify empty span acceptance & embedded NUL rejection in copy_cstr
         edge_xu = ROOT / 'build/taptap_edge_check_tmp.xu'
         edge_xu.write_text('''@main
-plat #"github.com/xu-language/nexus/platform/taptap"
+plat #"github.com/nouoxu/nexus/platform/taptap"
 fn main() int {
     cid := plat.str_to_u8(&"tap_nat_01")
     ctok := plat.str_to_u8(&"tap_nat_tok")

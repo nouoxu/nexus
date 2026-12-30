@@ -1,13 +1,13 @@
 @main
 
-rs #"github.com/xu-language/nexus/resources/steam"
-st #"github.com/xu-language/nexus/steam"
-isteam #"github.com/xu-language/nexus/integration/steam"
-bm #"github.com/xu-language/nexus/integration/bundle"
-inp #"github.com/xu-language/nexus/input"
-timing #"github.com/xu-language/nexus/timing"
-netw #"github.com/xu-language/nexus/networking"
-snapshot #"github.com/xu-language/nexus/internal/file_snapshot"
+rs #"github.com/nouoxu/nexus/resources/steam"
+st #"github.com/nouoxu/nexus/steam"
+isteam #"github.com/nouoxu/nexus/integration/steam"
+bm #"github.com/nouoxu/nexus/integration/bundle"
+inp #"github.com/nouoxu/nexus/input"
+timing #"github.com/nouoxu/nexus/timing"
+netw #"github.com/nouoxu/nexus/networking"
+snapshot #"github.com/nouoxu/nexus/internal/file_snapshot"
 #os
 #path/filepath
 
