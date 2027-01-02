@@ -10,11 +10,17 @@
 
 [English](README.en.md) · [简体中文](README.md)
 
-Nexus Engine is a standalone Xu game engine library (`github.com/nouoxu/nexus`), currently at version `0.3.0` (aligned with **Xu SDK v0.21.7**).
+Nexus Engine is an all-in-one 2D, 2.5D, and 3D game creation engine (`github.com/nouoxu/nexus`, version `0.3.0`, aligned with **Xu SDK v0.21.7**) built to take games from early prototype to multi-platform release in a single workflow.
 
-The engine is built around composition and explicit lifetimes: 2D/3D rendering and windowing sit directly on top of the Xu standard library `gpu` and `window` packages, while Nexus independently provides the scene tree (`SceneTree` + `RuntimeWorld`), explicit frame graph (`FrameGraph3D` + `TransientTexturePool3D` + `ModernPipeline3D`), Meshlet + Reverse-Z Hi-Z + `R32_UINT` Visibility Buffer, Clustered Forward (`16×16×24`, up to 1,024 lights), Split-Sum GGX IBL, L1 SH + DDGI, GTAO / SSR / Karis Bloom / ACES / TAA, modular software HDR/raster rendering (`soft_hdr_*3d` / `software_*3d`), GPU Compute 3×4 linear skinning and animation state machines, 6-DOF rigid bodies (`MAX_RIGID_BODIES = 1024`) / XPBD / articulated ragdolls / vehicle physics, tiled NavMesh + RVO crowd avoidance, zero-allocation XuScript VM + dual-track C99/Xu AOT, the signed `AssetVfs` / `AssetServer` asset pipeline, Audio DSP and Spatial 2.0, XACP automation control, the XUUI editor (`cmd/project_editor`), and multi-platform export. All 56 3D shaders provide MSL / GLSL 450 / HLSL SM 6.0 source parity and verification (hardware GPU pixel verification currently covers macOS arm64 / Metal, alongside project export for iOS / Android / WeChat Mini Games / Douyin Mini Games).
+## What It's For & Key Benefits
 
-This release uses Xu **0.21.7** (the compiler, standard library, and native bridge tools must come from the same SDK). For historical phone hardware baselines (Android Sony XQ-BE72 / iOS iPhone 8) and mini-program / mini-game details, see the [Multi-Platform Build & Store Distribution Guide](guides/PLATFORMS.md).
+- **2D, 2.5D, and 3D in one engine**: Build side-scrollers, isometric games, or richly lit 3D worlds using the same consistent editor and scene workflow.
+- **Faster iteration with visual tools & AI assistance**: Includes a visual scene editor, live preview, script hot-reload, deterministic replay checks, and AI-assisted scene editing so you spend more time building fun gameplay.
+- **Great visuals, physics & sound out of the box**: Built-in realistic lighting and materials, rigid-body/cloth/vehicle physics, smart pathfinding and crowd avoidance, and spatial audio.
+- **Publish once across platforms**: Export projects for desktop (macOS / Windows / Linux), mobile (iOS / Android), and WeChat / Douyin mini-games.
+- **Safe updates & clean extensibility**: Supports signed asset packs for safe hot updates; deep technical guides on rendering, shaders, and architecture live in `guides/`.
+
+This release uses Xu **0.21.7** (the compiler, standard library, and native bridge tools must come from the same SDK). For mobile baselines and mini-game distribution details, see the [Multi-Platform Build & Store Distribution Guide](guides/PLATFORMS.md).
 
 ## Required Xu SDK
 

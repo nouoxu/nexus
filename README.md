@@ -10,11 +10,17 @@
 
 [English](README.en.md) · [简体中文](README.md)
 
-Nexus Engine 是独立的 Xu 游戏引擎库，模块为 `github.com/nouoxu/nexus`，当前版本 `0.3.0`（对齐 **Xu SDK v0.21.7**）。
+Nexus Engine 是一款一站式 2D / 2.5D / 3D 游戏创作引擎（`github.com/nouoxu/nexus`，当前版本 `0.3.0`，对齐 **Xu SDK v0.21.7**），帮助你从场景搭建、特效与音效制作、脚本调试一路做到多端打包发布。
 
-引擎以组合与显式生命周期为核心架构：2D/3D 渲染与窗口全面建立在 Xu 标准库 `gpu` / `window` 之上；场景树（`SceneTree` + `RuntimeWorld`）、显式帧图（`FrameGraph3D` + `TransientTexturePool3D` + `ModernPipeline3D`）、Meshlet + Reverse-Z Hi-Z + `R32_UINT` Visibility Buffer、Clustered Forward（`16×16×24`，最高 1024 光源）、Split-Sum GGX IBL、L1 SH + DDGI、GTAO / SSR / Karis Bloom / ACES / TAA、模块化软件 HDR/光栅渲染（`soft_hdr_*3d` / `software_*3d`）、GPU Compute 3×4 线性蒙皮与动画状态机、6-DOF 刚体（`MAX_RIGID_BODIES = 1024`）/ XPBD / 关节布娃娃 / 载具物理、分块 NavMesh + RVO 避障、零分配 XuScript VM 与双轨 C99/Xu AOT、`AssetVfs` / `AssetServer` 签名资源包管线、Audio DSP 与 Spatial 2.0、XACP 自动化控制、XUUI 编辑器（`cmd/project_editor`）与多平台导出均由 Nexus 独立提供；全部 56 套 3D 着色器已提供 MSL / GLSL 450 / HLSL SM 6.0 三后端源码与一致性校验（实机 GPU 像素验证当前覆盖 macOS arm64 / Metal，并包含 iOS / Android / 微信小游戏 / 抖音小游戏工程导出）。
+## 主要用途与优点
 
-当前使用 Xu **0.21.7**（编译器、标准库与原生桥接工具必须来自同一 SDK）。关于手机实机历史基线（Android Sony XQ-BE72 / iOS iPhone 8）与小程序/小游戏详情，请查阅 [多平台构建与商店发行指南](guides/PLATFORMS.zh-CN.md)。
+- **2D、2.5D 与 3D 一套引擎搞定**：无论是像素/横版 2D、等距 2.5D 还是逼真光影 3D 游戏，都可以用统一的工作流搭建场景与玩法。
+- **开箱即用的可视化编辑器与AI辅助**：自带场景编辑器、资源管理与实时预览，支持脚本热更新、自动回放校验和 AI 辅助调整场景，迭代更快。
+- **生动的光影、物理与空间音效**：内置现代化光照与材质效果、刚体/布料/载具物理、智能寻路与避障，以及多声道空间音效。
+- **一次开发，多平台发布**：支持导出到桌面端（macOS / Windows / Linux）、手机端（iOS / Android）以及微信小游戏、抖音小游戏。
+- **安全省心，可扩展**：资源包支持签名校验与热更新；底层渲染、着色器一致性与工程规范等技术细节已按主题拆分至 `guides/`。
+
+当前使用 Xu **0.21.7**（编译器、标准库与原生桥接工具必须来自同一 SDK）。手机实机历史基线与小游戏导出说明详见 [多平台构建与商店发行指南](guides/PLATFORMS.zh-CN.md)。
 
 ## 构建所需的 Xu SDK
 
